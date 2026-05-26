@@ -1,0 +1,209 @@
+# Typed semantic alias overrides for codegen.
+#
+# Status:
+# - active policy source for `API-04`
+# - consumed by `rusterix-codegen`
+#
+# Matching rules:
+# - prefer `profile + category + frn`
+# - item-level rules target one generated item by `frn`
+# - optional `item = "040"` acts as a readability guard and must agree with the matched FRN
+# - `item` matches the generated item token (`"040"`, `"SPF"`, `"REF"`, ...) rather than the canonical field-path prefix form
+# - field-level rules target one generated field by `frn + field_path`
+# - `field_path` must use the canonical full `Ixxx/...` form
+# - `field_path` alone is not sufficient because the same canonical path can appear under multiple generated item entries within one binding
+# - edition-specific keys are intentionally out of scope for Stage 1
+# - current generated typed editions can be deduped aliases of shared modules, so edition-specific alias policy would require a topology change rather than a small config tweak
+#
+# Allowed match keys:
+# - `profile = "cat" | "ref"`
+# - `category = <u8>`
+# - `frn = <u16>`
+# - `item = "040"`
+# - `field_path = "I040/RHO"`
+#
+# Allowed action keys:
+# - `item_alias = "..."`
+# - `field_alias = "..."`
+# - `frn_alias = "..."`
+# - `suppress_item_alias = true`
+# - `suppress_field_alias = true`
+# - `suppress_frn_alias = true`
+#
+# Example:
+#
+# [[rule]]
+# match = { profile = "cat", category = 48, frn = 7, item = "040" }
+# item_alias = "measured_position"
+# frn_alias = "MEASURED_POSITION"
+#
+# [[rule]]
+# match = { profile = "cat", category = 48, frn = 7, field_path = "I040/RHO" }
+# field_alias = "range"
+#
+# [[rule]]
+# match = { profile = "cat", category = 21, frn = 14, item = "140" }
+# suppress_item_alias = true
+# suppress_frn_alias = true
+#
+# Curated CAT048 ergonomic aliases for high-traffic long-form item titles.
+
+[[rule]]
+match = { profile = "cat", category = 48, frn = 4, item = "040" }
+item_alias = "measured_position"
+frn_alias = "MEASURED_POSITION"
+
+[[rule]]
+match = { profile = "cat", category = 48, frn = 5, item = "070" }
+item_alias = "mode_3a_code"
+frn_alias = "MODE_3A_CODE"
+
+[[rule]]
+match = { profile = "cat", category = 48, frn = 6, item = "090" }
+item_alias = "flight_level"
+frn_alias = "FLIGHT_LEVEL"
+
+[[rule]]
+match = { profile = "cat", category = 48, frn = 12, item = "042" }
+item_alias = "cartesian_position"
+frn_alias = "CARTESIAN_POSITION"
+
+[[rule]]
+match = { profile = "cat", category = 48, frn = 13, item = "200" }
+item_alias = "track_velocity"
+frn_alias = "TRACK_VELOCITY"
+
+[[rule]]
+match = { profile = "cat", category = 48, frn = 21, item = "230" }
+item_alias = "communications_status"
+frn_alias = "COMMUNICATIONS_STATUS"
+
+# Current Stage 1 suppressions to keep auto-generated collisions explicit and resolved.
+
+[[rule]]
+match = { profile = "cat", category = 1, frn = 4, item = "040" }
+suppress_item_alias = true
+suppress_frn_alias = true
+
+[[rule]]
+match = { profile = "cat", category = 1, frn = 7, item = "070" }
+suppress_item_alias = true
+suppress_frn_alias = true
+
+[[rule]]
+match = { profile = "cat", category = 1, frn = 8, item = "090" }
+suppress_item_alias = true
+suppress_frn_alias = true
+
+[[rule]]
+match = { profile = "cat", category = 1, frn = 9, item = "141" }
+suppress_item_alias = true
+suppress_frn_alias = true
+
+[[rule]]
+match = { profile = "cat", category = 1, frn = 10, item = "130" }
+suppress_item_alias = true
+suppress_frn_alias = true
+
+[[rule]]
+match = { profile = "cat", category = 1, frn = 11, item = "131" }
+suppress_item_alias = true
+suppress_frn_alias = true
+
+[[rule]]
+match = { profile = "cat", category = 1, frn = 12, item = "120" }
+suppress_item_alias = true
+suppress_frn_alias = true
+
+[[rule]]
+match = { profile = "cat", category = 1, frn = 15, item = "050" }
+suppress_item_alias = true
+suppress_frn_alias = true
+
+[[rule]]
+match = { profile = "cat", category = 1, frn = 16, item = "080" }
+suppress_item_alias = true
+suppress_frn_alias = true
+
+[[rule]]
+match = { profile = "cat", category = 1, frn = 17, item = "100" }
+suppress_item_alias = true
+suppress_frn_alias = true
+
+[[rule]]
+match = { profile = "cat", category = 1, frn = 18, item = "060" }
+suppress_item_alias = true
+suppress_frn_alias = true
+
+[[rule]]
+match = { profile = "cat", category = 1, frn = 19, item = "030" }
+suppress_item_alias = true
+suppress_frn_alias = true
+
+[[rule]]
+match = { profile = "cat", category = 1, frn = 22, item = "150" }
+suppress_item_alias = true
+suppress_frn_alias = true
+
+[[rule]]
+match = { profile = "cat", category = 1, frn = 2, field_path = "I020/DS1DS2" }
+suppress_field_alias = true
+
+[[rule]]
+match = { profile = "cat", category = 7, frn = 7, item = "040" }
+suppress_item_alias = true
+suppress_frn_alias = true
+
+[[rule]]
+match = { profile = "cat", category = 7, frn = 11, item = "220" }
+suppress_item_alias = true
+suppress_frn_alias = true
+
+[[rule]]
+match = { profile = "cat", category = 7, frn = 14, item = "161" }
+suppress_item_alias = true
+suppress_frn_alias = true
+
+[[rule]]
+match = { profile = "cat", category = 7, frn = 15, item = "042" }
+suppress_item_alias = true
+suppress_frn_alias = true
+
+[[rule]]
+match = { profile = "cat", category = 7, frn = 16, item = "200" }
+suppress_item_alias = true
+suppress_frn_alias = true
+
+[[rule]]
+match = { profile = "cat", category = 7, frn = 34, item = "SPF" }
+suppress_item_alias = true
+suppress_frn_alias = true
+
+[[rule]]
+match = { profile = "cat", category = 7, frn = 35, item = "REF" }
+suppress_item_alias = true
+suppress_frn_alias = true
+
+[[rule]]
+match = { profile = "cat", category = 7, frn = 11, field_path = "I415/RIM/SM5S" }
+suppress_field_alias = true
+
+[[rule]]
+match = { profile = "cat", category = 7, frn = 11, field_path = "I415/RIM/RCMC" }
+suppress_field_alias = true
+
+[[rule]]
+match = { profile = "cat", category = 15, frn = 18, item = "605" }
+suppress_item_alias = true
+suppress_frn_alias = true
+
+#
+# Validation expectations once API-04 lands:
+# - malformed override entries are generator errors
+# - explicit matches must resolve to exactly one generated item or field
+# - if `item` is present beside `frn`, disagreement is a generator error
+# - conflicting explicit overrides are generator errors
+# - explicit overrides that collide in derived public names are generator errors
+# - collision checks cover getter aliases, `_raw`, builder accessors, `FRN_*`, and `set_*`
+# - unresolved auto-generated alias collisions must become explicit through a checked report or a hard failure
+# - edition-specific override keys are rejected during Stage 1

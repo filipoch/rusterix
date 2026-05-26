@@ -1,0 +1,9 @@
+[package]
+name = "rusterix-runtime"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+rusterix-core = { path = "../rusterix-core" }
+rusterix-generated = { path = "../rusterix-generated" }

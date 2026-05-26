@@ -1,0 +1,33 @@
+[package]
+name = "rusterix-bench"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+rusterix = { path = "../.." }
+rusterix-generated = { path = "../rusterix-generated" }
+rusterix-runtime = { path = "../rusterix-runtime" }
+
+[dev-dependencies]
+criterion = "0.8.2"
+
+[[bench]]
+name = "fast_core"
+harness = false
+
+[[bench]]
+name = "fast_core_view"
+harness = false
+
+[[bench]]
+name = "encode_core"
+harness = false
+
+[[bench]]
+name = "bit_helpers"
+harness = false
+
+[[bench]]
+name = "typed_roundtrip"
+harness = false

@@ -1,0 +1,12 @@
+[bans]
+multiple-versions = "allow"
+wildcards = "allow"
+
+# Runtime boundary gate (RFC 1.1/1.2):
+# run as:
+#   cargo deny --manifest-path crates/rusterix-runtime/Cargo.toml check bans
+deny = [
+    { name = "serde" },
+    { name = "serde_json" },
+    { name = "rusterix-codegen" },
+]

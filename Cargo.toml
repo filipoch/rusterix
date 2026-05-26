@@ -1,0 +1,29 @@
+[package]
+name = "rusterix"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[workspace]
+members = [
+    "crates/rusterix-core",
+    "crates/rusterix-codegen",
+    "crates/rusterix-generated",
+    "crates/rusterix-meta",
+    "crates/rusterix-runtime",
+    "crates/rusterix-bench",
+]
+resolver = "2"
+
+[dependencies]
+rusterix-core = { path = "crates/rusterix-core" }
+rusterix-runtime = { path = "crates/rusterix-runtime" }
+rusterix-generated = { path = "crates/rusterix-generated" }
+rusterix-meta = { path = "crates/rusterix-meta", optional = true }
+
+[features]
+default = []
+meta = ["dep:rusterix-meta"]
+
+[profile.bench]
+debug = 1
