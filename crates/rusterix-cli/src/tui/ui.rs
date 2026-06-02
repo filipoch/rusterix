@@ -238,46 +238,61 @@ fn draw_items(frame: &mut Frame, area: Rect, state: &AppState, engine: Option<&S
 }
 
 fn draw_detail(frame: &mut Frame, area: Rect, state: &AppState, engine: Option<&SemanticEngine>) {
-    let title = match state.detail {
-        DetailView::Hex => "Detail / Hex",
-        DetailView::Semantic => "Detail / Semantic",
-        DetailView::Split => "Detail / Split",
-    };
-    let block = Block::default().borders(Borders::ALL).title(title);
-
-    let lines = match state.selected_handle() {
-        Some(handle) => detail_lines(handle, state, engine),
-        None => vec![Line::from("no record selected")],
+    let Some(handle) = state.selected_handle() else {
+        let para = Paragraph::new("no record selected")
+            .block(Block::default().borders(Borders::ALL).title("Detail"));
+        frame.render_widget(para, area);
+        return;
     };
 
-    let para = Paragraph::new(lines).block(block);
+    match state.detail {
+        DetailView::Hex => {
+            draw_pane(frame, area, "Detail / Hex", hex_view(handle, state));
+        }
+        DetailView::Semantic => {
+            let lines = semantic_view(handle, state, engine).unwrap_or_else(|| {
+                with_note("no semantic decode — showing hex", hex_view(handle, state))
+            });
+            draw_pane(frame, area, "Detail / Semantic", lines);
+        }
+        DetailView::Split => {
+            // Semantic on the left, hex on the right; selected item is
+            // cross-highlighted in both.
+            let halves = Layout::default()
+                .direction(Direction::Horizontal)
+                .constraints([Constraint::Percentage(55), Constraint::Percentage(45)])
+                .split(area);
+            let semantic = semantic_view(handle, state, engine)
+                .unwrap_or_else(|| vec![dim_line("no semantic decode")]);
+            draw_pane(frame, halves[0], "Semantic", semantic);
+            draw_pane(frame, halves[1], "Hex", hex_view(handle, state));
+        }
+    }
+}
+
+/// Renders `lines` into a bordered, titled pane.
+fn draw_pane(frame: &mut Frame, area: Rect, title: &str, lines: Vec<Line<'static>>) {
+    let para = Paragraph::new(lines).block(
+        Block::default()
+            .borders(Borders::ALL)
+            .title(title.to_string()),
+    );
     frame.render_widget(para, area);
 }
 
-/// Builds the detail-pane lines for the selected record per the active view.
-fn detail_lines(
+/// The token (e.g. `I010`) of the currently inspected item, when focus is on
+/// the item list — used to cross-highlight its fields in the semantic view.
+fn highlighted_token(
     handle: &RecordHandle,
     state: &AppState,
     engine: Option<&SemanticEngine>,
-) -> Vec<Line<'static>> {
-    let meta = handle.meta();
-    if meta.items.is_empty() {
-        return vec![Line::from("record has no items")];
+) -> Option<String> {
+    if state.focus != Focus::Items {
+        return None;
     }
-
-    match state.detail {
-        DetailView::Hex => hex_view(handle, state),
-        DetailView::Semantic => semantic_view(handle, engine).unwrap_or_else(|| {
-            with_note("no semantic decode — showing hex", hex_view(handle, state))
-        }),
-        DetailView::Split => {
-            let mut lines = semantic_view(handle, engine)
-                .unwrap_or_else(|| vec![dim_line("no semantic decode")]);
-            lines.push(Line::from("──────── hex ────────"));
-            lines.extend(hex_view(handle, state));
-            lines
-        }
-    }
+    let frn = handle.meta().items.get(state.selected_item)?.frn;
+    let res = engine?.resources(handle.block.binding)?;
+    res.tokens.get(&frn).cloned()
 }
 
 /// Hex of the selected record with the selected item highlighted.
@@ -304,9 +319,11 @@ fn hex_view(handle: &RecordHandle, state: &AppState) -> Vec<Line<'static>> {
     hex::hex_lines(record_bytes, start, highlight)
 }
 
-/// Semantic text of the selected record, or `None` if unavailable.
+/// Semantic text of the selected record, or `None` if unavailable. The fields
+/// of the inspected item (when focus is on the item list) are emphasized.
 fn semantic_view(
     handle: &RecordHandle,
+    state: &AppState,
     engine: Option<&SemanticEngine>,
 ) -> Option<Vec<Line<'static>>> {
     let engine = engine?;
@@ -315,23 +332,42 @@ fn semantic_view(
         .records()
         .iter()
         .find(|r| r.record_idx == handle.record_idx)?;
+
+    let token = highlighted_token(handle, state, Some(engine));
     Some(
-        semantic::render_record(record)
+        semantic::render_record(record, token.as_deref())
             .into_iter()
-            .map(|line| match line {
-                semantic::SemanticLine::Item(item) => Line::from(Span::styled(
-                    item,
-                    Style::default()
-                        .fg(Color::Cyan)
-                        .add_modifier(Modifier::BOLD),
-                )),
-                semantic::SemanticLine::Field(field, value) => Line::from(vec![
-                    Span::raw("  "),
-                    Span::styled(field, Style::default().fg(Color::DarkGray)),
-                    Span::raw(": "),
-                    Span::styled(value, Style::default().fg(Color::White)),
-                ]),
-                semantic::SemanticLine::Note(note) => dim_line(&note),
+            .map(|rl| {
+                let hl = rl.highlight;
+                match rl.line {
+                    semantic::SemanticLine::Item(item) => {
+                        let style = Style::default()
+                            .fg(Color::Cyan)
+                            .add_modifier(Modifier::BOLD);
+                        let style = if hl {
+                            style.add_modifier(Modifier::REVERSED)
+                        } else {
+                            style
+                        };
+                        Line::from(Span::styled(item, style))
+                    }
+                    semantic::SemanticLine::Field(field, value) => {
+                        let value_style = if hl {
+                            Style::default()
+                                .fg(Color::Yellow)
+                                .add_modifier(Modifier::BOLD)
+                        } else {
+                            Style::default().fg(Color::White)
+                        };
+                        Line::from(vec![
+                            Span::raw("  "),
+                            Span::styled(field, Style::default().fg(Color::DarkGray)),
+                            Span::raw(": "),
+                            Span::styled(value, value_style),
+                        ])
+                    }
+                    semantic::SemanticLine::Note(note) => dim_line(&note),
+                }
             })
             .collect(),
     )

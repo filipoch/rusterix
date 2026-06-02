@@ -21,8 +21,11 @@ pub struct BindingResources {
     /// Owns the `BoundDecoder` reached via `codec.decoder()`.
     codec: Codec,
     printer: SemanticRecordPrinter,
-    /// FRN → item token, for item-list labels.
+    /// FRN → human-readable item description, for item-list labels.
     pub labels: BTreeMap<u16, String>,
+    /// FRN → item token (e.g. `I010`), keying into `SemanticRecord::items` so
+    /// the selected item can be cross-highlighted in the semantic view.
+    pub tokens: BTreeMap<u16, String>,
 }
 
 /// Caches semantic resources per binding.
@@ -61,6 +64,7 @@ impl SemanticEngine {
         let codec = untyped::bind(binding).ok()?;
 
         let mut labels = BTreeMap::new();
+        let mut tokens = BTreeMap::new();
         if let Some(items) = self.meta.items(binding_ref) {
             for item in items {
                 if let Some(frn) = item.frn {
@@ -70,6 +74,7 @@ impl SemanticEngine {
                         .clone()
                         .unwrap_or_else(|| item.token.clone());
                     labels.insert(frn, label);
+                    tokens.insert(frn, item.token.clone());
                 }
             }
         }
@@ -78,6 +83,7 @@ impl SemanticEngine {
             codec,
             printer,
             labels,
+            tokens,
         }))
     }
 
@@ -99,7 +105,7 @@ impl SemanticEngine {
     }
 }
 
-/// One rendered line of a semantic record.
+/// One classified line of a semantic record.
 pub enum SemanticLine {
     /// An item header (e.g. `I010 Data Source Identifier`).
     Item(String),
@@ -109,20 +115,34 @@ pub enum SemanticLine {
     Note(String),
 }
 
+/// A rendered line plus whether it belongs to the cross-highlighted item.
+pub struct RenderedLine {
+    pub line: SemanticLine,
+    pub highlight: bool,
+}
+
 /// Renders one semantic record into classified lines for styled display,
-/// mirroring `SemanticBlock::render_text` but for a single record.
-pub fn render_record(record: &SemanticRecord) -> Vec<SemanticLine> {
+/// mirroring `SemanticBlock::render_text` but for a single record. Lines under
+/// the item whose token equals `highlight_token` are flagged for emphasis.
+pub fn render_record(record: &SemanticRecord, highlight_token: Option<&str>) -> Vec<RenderedLine> {
     if record.items.is_empty() {
-        return vec![SemanticLine::Note("(no projected fields)".to_string())];
+        return vec![RenderedLine {
+            line: SemanticLine::Note("(no projected fields)".to_string()),
+            highlight: false,
+        }];
     }
     let mut lines = Vec::new();
     for (item, fields) in &record.items {
-        lines.push(SemanticLine::Item(item.clone()));
+        let hl = highlight_token == Some(item.as_str());
+        lines.push(RenderedLine {
+            line: SemanticLine::Item(item.clone()),
+            highlight: hl,
+        });
         for field in fields {
-            lines.push(SemanticLine::Field(
-                field.field.clone(),
-                format_field_value(&field.value),
-            ));
+            lines.push(RenderedLine {
+                line: SemanticLine::Field(field.field.clone(), format_field_value(&field.value)),
+                highlight: hl,
+            });
         }
     }
     lines
