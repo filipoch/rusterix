@@ -161,7 +161,7 @@ impl AppState {
             selected_global: 0,
             selected_item: 0,
             focus: Focus::Records,
-            detail: DetailView::Hex,
+            detail: DetailView::Semantic,
             blocks: VecDeque::new(),
             records: VecDeque::new(),
             category_stats: BTreeMap::new(),

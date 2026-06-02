@@ -1,0 +1,137 @@
+//! Semantic decode engine: per-binding `SemanticRecordPrinter` + decoder, with
+//! lazy per-block decoding cached in `BlockEntry::semantic`.
+//!
+//! The engine is a render-time resource, kept out of `AppState` so the state
+//! stays pure data. The decoded `SemanticBlock` itself is cached on the block.
+
+use std::cell::RefCell;
+use std::collections::BTreeMap;
+use std::rc::Rc;
+
+use rusterix::binding::Binding;
+use rusterix::meta::{
+    FieldValue, MetaRegistry, SemanticBlock, SemanticRecord, SemanticRecordPrinter,
+};
+use rusterix::untyped::{self, Codec};
+
+use crate::tui::state::BlockEntry;
+
+/// Everything needed to semantically decode and label one binding.
+pub struct BindingResources {
+    /// Owns the `BoundDecoder` reached via `codec.decoder()`.
+    codec: Codec,
+    printer: SemanticRecordPrinter,
+    /// FRN → item token, for item-list labels.
+    pub labels: BTreeMap<u16, String>,
+}
+
+/// Caches semantic resources per binding.
+pub struct SemanticEngine {
+    meta: MetaRegistry,
+    // `Binding` is neither `Ord` nor `Hash`, so key by its unique Display form.
+    cache: RefCell<BTreeMap<String, Option<Rc<BindingResources>>>>,
+}
+
+impl SemanticEngine {
+    /// Builds the engine from the generated metadata registry.
+    pub fn new() -> Result<Self, String> {
+        let meta = MetaRegistry::default_generated()
+            .map_err(|e| format!("failed to load metadata registry: {e}"))?;
+        Ok(Self {
+            meta,
+            cache: RefCell::new(BTreeMap::new()),
+        })
+    }
+
+    /// Returns (building and caching on first use) the resources for a binding,
+    /// or `None` if the binding has no metadata / printer.
+    pub fn resources(&self, binding: Binding) -> Option<Rc<BindingResources>> {
+        let key = binding.to_string();
+        if let Some(slot) = self.cache.borrow().get(&key) {
+            return slot.clone();
+        }
+        let built = self.build(binding);
+        self.cache.borrow_mut().insert(key, built.clone());
+        built
+    }
+
+    fn build(&self, binding: Binding) -> Option<Rc<BindingResources>> {
+        let binding_ref = self.meta.resolve_binding(binding).ok()?;
+        let printer = SemanticRecordPrinter::for_binding(&self.meta, binding_ref).ok()?;
+        let codec = untyped::bind(binding).ok()?;
+
+        let mut labels = BTreeMap::new();
+        if let Some(items) = self.meta.items(binding_ref) {
+            for item in items {
+                if let Some(frn) = item.frn {
+                    labels.insert(frn, item.token.clone());
+                }
+            }
+        }
+
+        Some(Rc::new(BindingResources {
+            codec,
+            printer,
+            labels,
+        }))
+    }
+
+    /// Returns the cached `SemanticBlock` for `entry`, decoding and caching it on
+    /// first inspection. `None` if the binding has no printer or decode fails
+    /// (callers fall back to raw hex).
+    pub fn semantic_block<'a>(&self, entry: &'a BlockEntry) -> Option<&'a SemanticBlock> {
+        if let Some(block) = entry.semantic.get() {
+            return Some(block);
+        }
+        let res = self.resources(entry.binding)?;
+        let decoded = res
+            .printer
+            .decode_block(res.codec.decoder(), &entry.bytes, None)
+            .ok()?;
+        // Ignore the rare race where another caller set it first.
+        let _ = entry.semantic.set(decoded);
+        entry.semantic.get()
+    }
+}
+
+/// Renders one semantic record as text lines (`item` headers + `field: value`),
+/// mirroring `SemanticBlock::render_text` but for a single record.
+pub fn render_record(record: &SemanticRecord) -> Vec<String> {
+    let mut lines = Vec::new();
+    if record.items.is_empty() {
+        lines.push("(no projected fields)".to_string());
+        return lines;
+    }
+    for (item, fields) in &record.items {
+        lines.push(item.clone());
+        for field in fields {
+            lines.push(format!(
+                "  {}: {}",
+                field.field,
+                format_field_value(&field.value)
+            ));
+        }
+    }
+    lines
+}
+
+/// Formats a scalar field value, matching the library's text renderer.
+fn format_field_value(value: &FieldValue) -> String {
+    match value {
+        FieldValue::Bool(v) => v.to_string(),
+        FieldValue::Int(v) => v.to_string(),
+        FieldValue::Float(v) => format!("{v}"),
+        FieldValue::Hex(v) => format!("0x{v}"),
+        FieldValue::Icao6String(v) => v.clone(),
+        FieldValue::OctalString(v) => format!("0o{v}"),
+        FieldValue::RawBits(bytes) => {
+            let mut s = String::from("0x");
+            for b in bytes {
+                use std::fmt::Write as _;
+                let _ = write!(s, "{b:02X}");
+            }
+            s
+        }
+        FieldValue::BdsSemantic(word) => word.to_string(),
+    }
+}

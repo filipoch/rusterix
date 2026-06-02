@@ -9,10 +9,11 @@ use ratatui::widgets::{
 };
 
 use crate::tui::hex;
+use crate::tui::semantic::{self, SemanticEngine};
 use crate::tui::state::{AppState, DetailView, Focus, RecordHandle};
 
 /// Draws the whole UI.
-pub fn draw(frame: &mut Frame, state: &AppState) {
+pub fn draw(frame: &mut Frame, state: &AppState, engine: Option<&SemanticEngine>) {
     let chunks = Layout::default()
         .direction(Direction::Vertical)
         .constraints([
@@ -36,8 +37,8 @@ pub fn draw(frame: &mut Frame, state: &AppState) {
         .direction(Direction::Horizontal)
         .constraints([Constraint::Length(38), Constraint::Min(20)])
         .split(chunks[2]);
-    draw_items(frame, bottom[0], state);
-    draw_detail(frame, bottom[1], state);
+    draw_items(frame, bottom[0], state, engine);
+    draw_detail(frame, bottom[1], state, engine);
 
     draw_footer(frame, chunks[3], state);
 }
@@ -169,9 +170,11 @@ fn draw_records(frame: &mut Frame, area: Rect, state: &AppState) {
     frame.render_stateful_widget(table, area, &mut ts);
 }
 
-fn draw_items(frame: &mut Frame, area: Rect, state: &AppState) {
+fn draw_items(frame: &mut Frame, area: Rect, state: &AppState, engine: Option<&SemanticEngine>) {
     let focused = state.focus == Focus::Items;
     let handle = state.selected_handle();
+
+    let labels = handle.and_then(|h| engine.and_then(|e| e.resources(h.block.binding)));
 
     let items: Vec<ListItem> = match handle {
         Some(h) => h
@@ -180,9 +183,14 @@ fn draw_items(frame: &mut Frame, area: Rect, state: &AppState) {
             .iter()
             .map(|item| {
                 let profile = format!("{:?}", item.profile);
+                let label = labels
+                    .as_ref()
+                    .and_then(|r| r.labels.get(&item.frn))
+                    .map(String::as_str)
+                    .unwrap_or("");
                 ListItem::new(format!(
-                    "FRN {:<3} {:<3} len {}",
-                    item.frn, profile, item.len
+                    "FRN {:<3} {:<3} {:<22} len {}",
+                    item.frn, profile, label, item.len
                 ))
             })
             .collect(),
@@ -205,7 +213,7 @@ fn draw_items(frame: &mut Frame, area: Rect, state: &AppState) {
     frame.render_stateful_widget(list, area, &mut ls);
 }
 
-fn draw_detail(frame: &mut Frame, area: Rect, state: &AppState) {
+fn draw_detail(frame: &mut Frame, area: Rect, state: &AppState, engine: Option<&SemanticEngine>) {
     let title = match state.detail {
         DetailView::Hex => "Detail / Hex",
         DetailView::Semantic => "Detail / Semantic",
@@ -214,7 +222,7 @@ fn draw_detail(frame: &mut Frame, area: Rect, state: &AppState) {
     let block = Block::default().borders(Borders::ALL).title(title);
 
     let lines = match state.selected_handle() {
-        Some(handle) => detail_lines(handle, state),
+        Some(handle) => detail_lines(handle, state, engine),
         None => vec![Line::from("no record selected")],
     };
 
@@ -222,13 +230,35 @@ fn draw_detail(frame: &mut Frame, area: Rect, state: &AppState) {
     frame.render_widget(para, area);
 }
 
-/// Builds the detail-pane lines for the selected record's selected item.
-fn detail_lines(handle: &RecordHandle, state: &AppState) -> Vec<Line<'static>> {
+/// Builds the detail-pane lines for the selected record per the active view.
+fn detail_lines(
+    handle: &RecordHandle,
+    state: &AppState,
+    engine: Option<&SemanticEngine>,
+) -> Vec<Line<'static>> {
     let meta = handle.meta();
     if meta.items.is_empty() {
         return vec![Line::from("record has no items")];
     }
 
+    match state.detail {
+        DetailView::Hex => hex_view(handle, state),
+        DetailView::Semantic => semantic_view(handle, engine).unwrap_or_else(|| {
+            with_note("no semantic decode — showing hex", hex_view(handle, state))
+        }),
+        DetailView::Split => {
+            let mut lines = semantic_view(handle, engine)
+                .unwrap_or_else(|| vec![dim_line("no semantic decode")]);
+            lines.push(Line::from("──────── hex ────────"));
+            lines.extend(hex_view(handle, state));
+            lines
+        }
+    }
+}
+
+/// Hex of the selected record with the selected item highlighted.
+fn hex_view(handle: &RecordHandle, state: &AppState) -> Vec<Line<'static>> {
+    let meta = handle.meta();
     // Record byte span = min offset .. max end across its items.
     let start = meta.items.iter().map(|i| i.off as usize).min().unwrap_or(0);
     let end = meta
@@ -239,8 +269,7 @@ fn detail_lines(handle: &RecordHandle, state: &AppState) -> Vec<Line<'static>> {
         .unwrap_or(start);
     let record_bytes = &handle.block.bytes[start..end];
 
-    let sel = meta.items.get(state.selected_item).copied();
-    let highlight = match sel {
+    let highlight = match meta.items.get(state.selected_item).copied() {
         Some(item) => {
             let hs = item.off as usize - start;
             hs..hs + item.len as usize
@@ -248,14 +277,38 @@ fn detail_lines(handle: &RecordHandle, state: &AppState) -> Vec<Line<'static>> {
         None => 0..0,
     };
 
-    if state.detail == DetailView::Semantic {
-        return vec![Line::from(Span::styled(
-            "semantic decode arrives in milestone 6 (showing hex)",
-            Style::default().fg(Color::DarkGray),
-        ))];
-    }
-
     hex::hex_lines(record_bytes, start, highlight)
+}
+
+/// Semantic text of the selected record, or `None` if unavailable.
+fn semantic_view(
+    handle: &RecordHandle,
+    engine: Option<&SemanticEngine>,
+) -> Option<Vec<Line<'static>>> {
+    let engine = engine?;
+    let block = engine.semantic_block(&handle.block)?;
+    let record = block
+        .records()
+        .iter()
+        .find(|r| r.record_idx == handle.record_idx)?;
+    Some(
+        semantic::render_record(record)
+            .into_iter()
+            .map(Line::from)
+            .collect(),
+    )
+}
+
+fn dim_line(text: &str) -> Line<'static> {
+    Line::from(Span::styled(
+        text.to_string(),
+        Style::default().fg(Color::DarkGray),
+    ))
+}
+
+fn with_note(note: &str, mut lines: Vec<Line<'static>>) -> Vec<Line<'static>> {
+    lines.insert(0, dim_line(note));
+    lines
 }
 
 fn draw_footer(frame: &mut Frame, area: Rect, _state: &AppState) {

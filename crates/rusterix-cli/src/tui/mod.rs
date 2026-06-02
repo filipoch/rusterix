@@ -4,6 +4,7 @@ mod app;
 mod decode;
 mod event;
 mod hex;
+mod semantic;
 mod state;
 mod ui;
 
@@ -30,7 +31,15 @@ pub fn run_file(cmd: FileCommand) -> CliResult<()> {
 
     load_frames(&mut state, &bytes, &mut resolver);
 
-    app::run(state).map_err(|e| CliError::Other(format!("terminal error: {e}")))
+    let engine = match semantic::SemanticEngine::new() {
+        Ok(engine) => Some(engine),
+        Err(err) => {
+            state.message = Some(format!("{err} (hex only)"));
+            None
+        }
+    };
+
+    app::run(state, engine).map_err(|e| CliError::Other(format!("terminal error: {e}")))
 }
 
 /// Splits `bytes` into blocks and decodes each structurally into `state`.
