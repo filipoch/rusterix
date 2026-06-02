@@ -19,28 +19,37 @@ pub fn draw(frame: &mut Frame, state: &AppState, engine: Option<&SemanticEngine>
         .constraints([
             Constraint::Length(3),
             Constraint::Min(6),
-            Constraint::Length(6),
             Constraint::Length(1),
         ])
         .split(frame.area());
 
     draw_status(frame, chunks[0], state);
 
-    let top = Layout::default()
+    // Master (left) / detail (right) split, both full height.
+    let main = Layout::default()
         .direction(Direction::Horizontal)
-        .constraints([Constraint::Length(28), Constraint::Min(20)])
+        .constraints([Constraint::Percentage(58), Constraint::Percentage(42)])
         .split(chunks[1]);
-    draw_categories(frame, top[0], state);
-    draw_records(frame, top[1], state);
 
-    let bottom = Layout::default()
-        .direction(Direction::Horizontal)
-        .constraints([Constraint::Length(38), Constraint::Min(20)])
-        .split(chunks[2]);
-    draw_items(frame, bottom[0], state, engine);
-    draw_detail(frame, bottom[1], state, engine);
+    // Left column: records (most of the height) + a compact categories pane.
+    let cat_rows = state.category_stats.len().max(1) as u16;
+    let cat_height = (cat_rows + 3).clamp(4, 9);
+    let left = Layout::default()
+        .direction(Direction::Vertical)
+        .constraints([Constraint::Min(3), Constraint::Length(cat_height)])
+        .split(main[0]);
+    draw_records(frame, left[0], state);
+    draw_categories(frame, left[1], state);
 
-    draw_footer(frame, chunks[3], state);
+    // Right column: item list on top, detail/semantic filling the rest.
+    let right = Layout::default()
+        .direction(Direction::Vertical)
+        .constraints([Constraint::Percentage(40), Constraint::Percentage(60)])
+        .split(main[1]);
+    draw_items(frame, right[0], state, engine);
+    draw_detail(frame, right[1], state, engine);
+
+    draw_footer(frame, chunks[2], state);
 }
 
 fn draw_status(frame: &mut Frame, area: Rect, state: &AppState) {
@@ -60,15 +69,18 @@ fn draw_status(frame: &mut Frame, area: Rect, state: &AppState) {
         })
         .collect();
 
+    let position = match (state.selected_row(), state.total_records()) {
+        (Some(row), total) => format!("{}/{total}", row + 1),
+        (None, total) => format!("-/{total}"),
+    };
     let mut line = format!(
-        "{} | {} | records: {} | dropped: {} | {mode} {follow}",
+        "{} | {} | rec {position} | dropped: {} | {mode} {follow}",
         state.source_label,
         if bindings.is_empty() {
             "no data".to_string()
         } else {
             bindings.join("  ")
         },
-        state.total_records(),
         state.dropped,
     );
     if let Some(msg) = &state.message {
@@ -182,16 +194,28 @@ fn draw_items(frame: &mut Frame, area: Rect, state: &AppState, engine: Option<&S
             .items
             .iter()
             .map(|item| {
-                let profile = format!("{:?}", item.profile);
+                // Mark REF-profile items; CAT items are the common case and need
+                // no prefix.
+                let prefix = match item.profile {
+                    rusterix::decode::ProfileId::Ref => "REF ",
+                    rusterix::decode::ProfileId::Cat => "",
+                };
                 let label = labels
                     .as_ref()
                     .and_then(|r| r.labels.get(&item.frn))
                     .map(String::as_str)
-                    .unwrap_or("");
-                ListItem::new(format!(
-                    "FRN {:<3} {:<3} {:<22} len {}",
-                    item.frn, profile, label, item.len
-                ))
+                    .unwrap_or("?");
+                ListItem::new(Line::from(vec![
+                    Span::styled(
+                        format!("{prefix}FRN {:<3}", item.frn),
+                        Style::default().fg(Color::Yellow),
+                    ),
+                    Span::raw(format!(" {label}")),
+                    Span::styled(
+                        format!("  ({}B)", item.len),
+                        Style::default().fg(Color::DarkGray),
+                    ),
+                ]))
             })
             .collect(),
         None => Vec::new(),
@@ -294,7 +318,21 @@ fn semantic_view(
     Some(
         semantic::render_record(record)
             .into_iter()
-            .map(Line::from)
+            .map(|line| match line {
+                semantic::SemanticLine::Item(item) => Line::from(Span::styled(
+                    item,
+                    Style::default()
+                        .fg(Color::Cyan)
+                        .add_modifier(Modifier::BOLD),
+                )),
+                semantic::SemanticLine::Field(field, value) => Line::from(vec![
+                    Span::raw("  "),
+                    Span::styled(field, Style::default().fg(Color::DarkGray)),
+                    Span::raw(": "),
+                    Span::styled(value, Style::default().fg(Color::White)),
+                ]),
+                semantic::SemanticLine::Note(note) => dim_line(&note),
+            })
             .collect(),
     )
 }

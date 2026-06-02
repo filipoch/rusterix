@@ -64,7 +64,12 @@ impl SemanticEngine {
         if let Some(items) = self.meta.items(binding_ref) {
             for item in items {
                 if let Some(frn) = item.frn {
-                    labels.insert(frn, item.token.clone());
+                    // Prefer the human-readable description; fall back to the token.
+                    let label = item
+                        .description
+                        .clone()
+                        .unwrap_or_else(|| item.token.clone());
+                    labels.insert(frn, label);
                 }
             }
         }
@@ -94,21 +99,29 @@ impl SemanticEngine {
     }
 }
 
-/// Renders one semantic record as text lines (`item` headers + `field: value`),
+/// One rendered line of a semantic record.
+pub enum SemanticLine {
+    /// An item header (e.g. `I010 Data Source Identifier`).
+    Item(String),
+    /// A `field`, `value` pair under the current item.
+    Field(String, String),
+    /// An informational note (e.g. empty record).
+    Note(String),
+}
+
+/// Renders one semantic record into classified lines for styled display,
 /// mirroring `SemanticBlock::render_text` but for a single record.
-pub fn render_record(record: &SemanticRecord) -> Vec<String> {
-    let mut lines = Vec::new();
+pub fn render_record(record: &SemanticRecord) -> Vec<SemanticLine> {
     if record.items.is_empty() {
-        lines.push("(no projected fields)".to_string());
-        return lines;
+        return vec![SemanticLine::Note("(no projected fields)".to_string())];
     }
+    let mut lines = Vec::new();
     for (item, fields) in &record.items {
-        lines.push(item.clone());
+        lines.push(SemanticLine::Item(item.clone()));
         for field in fields {
-            lines.push(format!(
-                "  {}: {}",
-                field.field,
-                format_field_value(&field.value)
+            lines.push(SemanticLine::Field(
+                field.field.clone(),
+                format_field_value(&field.value),
             ));
         }
     }
