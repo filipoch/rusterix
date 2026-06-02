@@ -1,0 +1,254 @@
+//! Application state and the locked storage model.
+//!
+//! This is the part the plan marks "must not be refactored later":
+//!
+//! - Block bytes are stored once, shared across the block's records via
+//!   `Arc<[u8]>`.
+//! - Items store offsets ([`ItemRef`]), never copied bytes.
+//! - The semantic decode is cached at the block level in a `OnceLock` (filled
+//!   only when a record in the block is inspected). `OnceLock` (not `OnceCell`)
+//!   keeps `BlockEntry: Sync` so `Arc<BlockEntry>` can cross the reader→UI
+//!   channel in live mode.
+//! - Selection is keyed by a stable `global_idx`, immune to ring eviction.
+
+use std::collections::{BTreeMap, VecDeque};
+use std::sync::{Arc, OnceLock};
+
+use rusterix::binding::Binding;
+use rusterix::decode::ProfileId;
+use rusterix::meta::SemanticBlock;
+
+/// A reference to one decoded item within a block, by offset (no copied bytes).
+#[derive(Debug, Clone, Copy)]
+pub struct ItemRef {
+    pub profile: ProfileId,
+    pub frn: u16,
+    pub off: u32,
+    pub len: u16,
+}
+
+impl ItemRef {
+    /// Slices this item's raw bytes out of its block.
+    pub fn slice<'b>(&self, block: &'b [u8]) -> &'b [u8] {
+        let start = self.off as usize;
+        let end = start + self.len as usize;
+        &block[start..end]
+    }
+}
+
+/// A few hand-extracted fields for the records table, filled during the
+/// structural pass without invoking the field engine.
+#[derive(Debug, Default, Clone, Copy)]
+pub struct SummaryFields {
+    pub sac: Option<u8>,
+    pub sic: Option<u8>,
+    /// Time of day in seconds, if the category exposes it in a known FRN.
+    pub time_of_day: Option<f64>,
+}
+
+/// Per-record structural metadata: cheap, carries no decoded payload.
+#[derive(Debug, Clone)]
+pub struct RecordMeta {
+    pub items: Vec<ItemRef>,
+    pub summary: SummaryFields,
+}
+
+/// One ASTERIX block: decoded structurally once on ingest; decoded
+/// semantically lazily and cached here.
+#[derive(Debug)]
+pub struct BlockEntry {
+    pub global_block_idx: u64,
+    pub bytes: Arc<[u8]>,
+    pub category: u8,
+    pub binding: Binding,
+    pub records: Vec<RecordMeta>,
+    /// Filled only when a record in this block is inspected.
+    pub semantic: OnceLock<SemanticBlock>,
+}
+
+/// A table row: stable identity plus a pointer back into its block. Cheap.
+#[derive(Debug, Clone)]
+pub struct RecordHandle {
+    pub global_idx: u64,
+    pub block: Arc<BlockEntry>,
+    pub record_idx: usize,
+}
+
+impl RecordHandle {
+    pub fn meta(&self) -> &RecordMeta {
+        &self.block.records[self.record_idx]
+    }
+}
+
+/// Per-category running counters shown in the status/category panes.
+#[derive(Debug, Clone)]
+pub struct CategoryStats {
+    pub binding: Binding,
+    pub records: u64,
+    pub errors: u64,
+}
+
+/// A decode error row for the error log.
+#[derive(Debug, Clone)]
+pub struct DecodeErrorRow {
+    pub global_block_idx: u64,
+    pub category: u8,
+    pub message: String,
+}
+
+/// Which pane currently has focus (two-level master→detail).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Focus {
+    Records,
+    Items,
+}
+
+/// How the detail pane renders the selected item / record.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DetailView {
+    /// Raw hex of the selected item.
+    Hex,
+    /// Semantic text of the selected record (milestone 6).
+    Semantic,
+    /// Both side by side.
+    Split,
+}
+
+impl DetailView {
+    /// Cycles through the views in a stable order.
+    pub fn next(self) -> Self {
+        match self {
+            DetailView::Semantic => DetailView::Hex,
+            DetailView::Hex => DetailView::Split,
+            DetailView::Split => DetailView::Semantic,
+        }
+    }
+}
+
+/// The full application state.
+pub struct AppState {
+    pub source_label: String,
+    /// Freeze display updates (ingest continues into the ring).
+    pub paused: bool,
+    /// Tail newest (true) vs. inspect a fixed position (false).
+    pub follow: bool,
+    /// Stable identity of the selected record; survives ring eviction.
+    pub selected_global: u64,
+    /// Selected item index within the focused record.
+    pub selected_item: usize,
+    pub focus: Focus,
+    pub detail: DetailView,
+    pub blocks: VecDeque<Arc<BlockEntry>>,
+    /// Table order; references into `blocks`.
+    pub records: VecDeque<RecordHandle>,
+    pub category_stats: BTreeMap<u8, CategoryStats>,
+    pub errors: VecDeque<DecodeErrorRow>,
+    pub max_records: usize,
+    /// Records dropped from the front of the ring (surfaced in the status bar).
+    pub dropped: u64,
+    /// Set when the user requests quit.
+    pub should_quit: bool,
+    /// Transient status message for the message line.
+    pub message: Option<String>,
+}
+
+impl AppState {
+    pub fn new(source_label: String, max_records: usize) -> Self {
+        Self {
+            source_label,
+            paused: false,
+            follow: true,
+            selected_global: 0,
+            selected_item: 0,
+            focus: Focus::Records,
+            detail: DetailView::Hex,
+            blocks: VecDeque::new(),
+            records: VecDeque::new(),
+            category_stats: BTreeMap::new(),
+            errors: VecDeque::new(),
+            max_records: max_records.max(1),
+            dropped: 0,
+            should_quit: false,
+            message: None,
+        }
+    }
+
+    /// Appends one decoded block and its records, evicting the oldest records
+    /// (and unreferenced blocks) to honor `max_records`.
+    pub fn push_block(&mut self, block: Arc<BlockEntry>) {
+        let stats = self
+            .category_stats
+            .entry(block.category)
+            .or_insert_with(|| CategoryStats {
+                binding: block.binding,
+                records: 0,
+                errors: 0,
+            });
+        stats.records += block.records.len() as u64;
+
+        for record_idx in 0..block.records.len() {
+            let global_idx = self.records.back().map_or(0, |h| h.global_idx + 1);
+            self.records.push_back(RecordHandle {
+                global_idx,
+                block: Arc::clone(&block),
+                record_idx,
+            });
+        }
+        self.blocks.push_back(block);
+        self.evict();
+
+        if self.follow
+            && let Some(last) = self.records.back()
+        {
+            self.selected_global = last.global_idx;
+        }
+    }
+
+    /// Records a decode error for a block.
+    pub fn push_error(&mut self, row: DecodeErrorRow) {
+        if let Some(stats) = self.category_stats.get_mut(&row.category) {
+            stats.errors += 1;
+        }
+        self.errors.push_back(row);
+        while self.errors.len() > 1000 {
+            self.errors.pop_front();
+        }
+    }
+
+    /// Trims the record ring to `max_records`, dropping unreferenced blocks.
+    fn evict(&mut self) {
+        while self.records.len() > self.max_records {
+            self.records.pop_front();
+            self.dropped += 1;
+        }
+        // Drop blocks no longer referenced by the front of the record ring.
+        let oldest_block = self.records.front().map(|h| h.block.global_block_idx);
+        while let Some(front) = self.blocks.front() {
+            match oldest_block {
+                Some(oldest) if front.global_block_idx >= oldest => break,
+                None => break,
+                _ => {
+                    self.blocks.pop_front();
+                }
+            }
+        }
+    }
+
+    /// The currently selected record handle, resolved from `selected_global`.
+    pub fn selected_handle(&self) -> Option<&RecordHandle> {
+        self.records
+            .iter()
+            .find(|h| h.global_idx == self.selected_global)
+            .or_else(|| self.records.back())
+    }
+
+    /// Position of the selection within the current record ring.
+    pub fn selected_row(&self) -> Option<usize> {
+        let target = self.selected_handle()?.global_idx;
+        self.records.iter().position(|h| h.global_idx == target)
+    }
+
+    pub fn total_records(&self) -> usize {
+        self.records.len()
+    }
+}

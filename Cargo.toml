@@ -12,6 +12,7 @@ members = [
     "crates/rusterix-meta",
     "crates/rusterix-runtime",
     "crates/rusterix-bench",
+    "crates/rusterix-cli",
 ]
 resolver = "2"
 

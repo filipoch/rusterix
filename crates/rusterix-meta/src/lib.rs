@@ -43,7 +43,9 @@ pub(crate) use selector::{
     compare_compiled_typed_rules, levenshtein_distance, looks_like_binding_token,
     parse_rule_selector_and_target, selector_path_belongs_to_item,
 };
-pub use semantic_printer::{SemanticPrinterBuildError, SemanticRecordPrinter};
+pub use semantic_printer::{
+    SemanticBlock, SemanticField, SemanticPrinterBuildError, SemanticRecord, SemanticRecordPrinter,
+};
 pub use typed_plan::CompiledTypedExtractionPlan;
 pub(crate) use typed_plan::TypedBdsSelectorKind;
 

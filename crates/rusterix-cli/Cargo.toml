@@ -1,0 +1,17 @@
+[package]
+name = "rusterix-cli"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[[bin]]
+name = "rusterix"
+path = "src/main.rs"
+
+[dependencies]
+rusterix = { path = "../..", features = ["meta"] }
+clap = { version = "4", features = ["derive"] }
+thiserror = "2"
+# Use ratatui's re-exported crossterm (do not add crossterm directly) to avoid
+# two crossterm versions in the tree.
+ratatui = "0.29"

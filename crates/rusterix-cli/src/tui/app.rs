@@ -1,0 +1,33 @@
+//! Terminal lifecycle and the event loop.
+
+use std::io;
+use std::time::Duration;
+
+use ratatui::DefaultTerminal;
+use ratatui::crossterm::event::{self, Event, KeyEventKind};
+
+use crate::tui::event::handle_key;
+use crate::tui::state::AppState;
+use crate::tui::ui;
+
+/// Runs the TUI to completion, restoring the terminal on exit.
+pub fn run(mut state: AppState) -> io::Result<()> {
+    let mut terminal = ratatui::init();
+    let result = run_loop(&mut terminal, &mut state);
+    ratatui::restore();
+    result
+}
+
+fn run_loop(terminal: &mut DefaultTerminal, state: &mut AppState) -> io::Result<()> {
+    while !state.should_quit {
+        terminal.draw(|frame| ui::draw(frame, state))?;
+
+        if event::poll(Duration::from_millis(200))?
+            && let Event::Key(key) = event::read()?
+            && key.kind == KeyEventKind::Press
+        {
+            handle_key(state, key);
+        }
+    }
+    Ok(())
+}
