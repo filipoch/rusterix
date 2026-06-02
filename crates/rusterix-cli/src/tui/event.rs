@@ -13,9 +13,10 @@ pub fn handle_key(state: &mut AppState, key: KeyEvent) {
             state.paused = !state.paused;
         }
         KeyCode::Char('v') => state.detail = state.detail.next(),
+        KeyCode::Char('L') => state.layout = state.layout.next(),
         KeyCode::Up | KeyCode::Char('k') => move_up(state),
         KeyCode::Down | KeyCode::Char('j') => move_down(state),
-        KeyCode::Tab | KeyCode::Enter => enter_items(state),
+        KeyCode::Tab | KeyCode::Enter => enter_detail(state),
         KeyCode::Esc => state.focus = Focus::Records,
         KeyCode::Char('G') | KeyCode::End => follow_newest(state),
         KeyCode::Char('g') | KeyCode::Home => goto_oldest(state),
@@ -29,8 +30,8 @@ pub fn handle_key(state: &mut AppState, key: KeyEvent) {
     }
 }
 
-fn enter_items(state: &mut AppState) {
-    state.focus = Focus::Items;
+fn enter_detail(state: &mut AppState) {
+    state.focus = Focus::Detail;
     state.selected_item = 0;
 }
 
@@ -59,7 +60,7 @@ fn move_up(state: &mut AppState) {
                 state.follow = false;
             }
         }
-        Focus::Items => {
+        Focus::Detail => {
             state.selected_item = state.selected_item.saturating_sub(1);
         }
     }
@@ -77,7 +78,7 @@ fn move_down(state: &mut AppState) {
                 }
             }
         }
-        Focus::Items => {
+        Focus::Detail => {
             let item_count = state.selected_handle().map_or(0, |h| h.meta().items.len());
             if state.selected_item + 1 < item_count {
                 state.selected_item += 1;

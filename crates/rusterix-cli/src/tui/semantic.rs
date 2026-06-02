@@ -105,51 +105,18 @@ impl SemanticEngine {
     }
 }
 
-/// One classified line of a semantic record.
-pub enum SemanticLine {
-    /// An item header (e.g. `I010 Data Source Identifier`).
-    Item(String),
-    /// A `field`, `value` pair under the current item.
-    Field(String, String),
-    /// An informational note (e.g. empty record).
-    Note(String),
-}
-
-/// A rendered line plus whether it belongs to the cross-highlighted item.
-pub struct RenderedLine {
-    pub line: SemanticLine,
-    pub highlight: bool,
-}
-
-/// Renders one semantic record into classified lines for styled display,
-/// mirroring `SemanticBlock::render_text` but for a single record. Lines under
-/// the item whose token equals `highlight_token` are flagged for emphasis.
-pub fn render_record(record: &SemanticRecord, highlight_token: Option<&str>) -> Vec<RenderedLine> {
-    if record.items.is_empty() {
-        return vec![RenderedLine {
-            line: SemanticLine::Note("(no projected fields)".to_string()),
-            highlight: false,
-        }];
-    }
-    let mut lines = Vec::new();
-    for (item, fields) in &record.items {
-        let hl = highlight_token == Some(item.as_str());
-        lines.push(RenderedLine {
-            line: SemanticLine::Item(item.clone()),
-            highlight: hl,
-        });
-        for field in fields {
-            lines.push(RenderedLine {
-                line: SemanticLine::Field(field.field.clone(), format_field_value(&field.value)),
-                highlight: hl,
-            });
-        }
-    }
-    lines
+/// Looks up the decoded record at `record_idx` within `entry`'s semantic block.
+pub fn record_for<'a>(
+    engine: &SemanticEngine,
+    entry: &'a BlockEntry,
+    record_idx: usize,
+) -> Option<&'a SemanticRecord> {
+    let block = engine.semantic_block(entry)?;
+    block.records().iter().find(|r| r.record_idx == record_idx)
 }
 
 /// Formats a scalar field value, matching the library's text renderer.
-fn format_field_value(value: &FieldValue) -> String {
+pub fn format_field_value(value: &FieldValue) -> String {
     match value {
         FieldValue::Bool(v) => v.to_string(),
         FieldValue::Int(v) => v.to_string(),

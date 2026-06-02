@@ -4,15 +4,13 @@ use ratatui::Frame;
 use ratatui::layout::{Constraint, Direction, Layout, Rect};
 use ratatui::style::{Color, Modifier, Style};
 use ratatui::text::{Line, Span};
-use ratatui::widgets::{
-    Block, Borders, Cell, List, ListItem, ListState, Paragraph, Row, Table, TableState,
-};
+use ratatui::widgets::{Block, Borders, Cell, Paragraph, Row, Table, TableState};
 
 use crate::tui::hex;
 use crate::tui::semantic::{self, SemanticEngine};
-use crate::tui::state::{AppState, DetailView, Focus, RecordHandle};
+use crate::tui::state::{AppState, DetailView, Focus, LayoutMode, RecordHandle};
 
-/// Draws the whole UI.
+/// Draws the whole UI, arranging panes per the active layout.
 pub fn draw(frame: &mut Frame, state: &AppState, engine: Option<&SemanticEngine>) {
     let chunks = Layout::default()
         .direction(Direction::Vertical)
@@ -25,29 +23,34 @@ pub fn draw(frame: &mut Frame, state: &AppState, engine: Option<&SemanticEngine>
 
     draw_status(frame, chunks[0], state);
 
-    // Master (left) / detail (right) split, both full height.
-    let main = Layout::default()
-        .direction(Direction::Horizontal)
-        .constraints([Constraint::Percentage(58), Constraint::Percentage(42)])
-        .split(chunks[1]);
-
-    // Left column: records (most of the height) + a compact categories pane.
-    let cat_rows = state.category_stats.len().max(1) as u16;
-    let cat_height = (cat_rows + 3).clamp(4, 9);
-    let left = Layout::default()
-        .direction(Direction::Vertical)
-        .constraints([Constraint::Min(3), Constraint::Length(cat_height)])
-        .split(main[0]);
-    draw_records(frame, left[0], state);
-    draw_categories(frame, left[1], state);
-
-    // Right column: item list on top, detail/semantic filling the rest.
-    let right = Layout::default()
-        .direction(Direction::Vertical)
-        .constraints([Constraint::Percentage(40), Constraint::Percentage(60)])
-        .split(main[1]);
-    draw_items(frame, right[0], state, engine);
-    draw_detail(frame, right[1], state, engine);
+    let body = chunks[1];
+    // The detail area's internal split direction depends on its shape: wide and
+    // short → side by side; narrow and tall → stacked.
+    let detail_horizontal = match state.layout {
+        LayoutMode::Stacked => {
+            let split = Layout::default()
+                .direction(Direction::Vertical)
+                .constraints([Constraint::Percentage(55), Constraint::Percentage(45)])
+                .split(body);
+            draw_records(frame, split[0], state);
+            (split[1], true)
+        }
+        LayoutMode::Side => {
+            let split = Layout::default()
+                .direction(Direction::Horizontal)
+                .constraints([Constraint::Percentage(58), Constraint::Percentage(42)])
+                .split(body);
+            draw_records(frame, split[0], state);
+            (split[1], false)
+        }
+    };
+    draw_detail(
+        frame,
+        detail_horizontal.0,
+        state,
+        engine,
+        detail_horizontal.1,
+    );
 
     draw_footer(frame, chunks[2], state);
 }
@@ -56,16 +59,17 @@ fn draw_status(frame: &mut Frame, area: Rect, state: &AppState) {
     let mode = if state.paused { "PAUSED" } else { "LIVE" };
     let follow = if state.follow { "follow" } else { "inspect" };
 
-    let bindings: Vec<String> = state
+    // Per-category counters folded into the status line (replaces a pane).
+    let cats: Vec<String> = state
         .category_stats
         .values()
         .map(|s| {
             let edition = s.binding.edition;
+            let mut t = format!("CAT{:03}→v{edition} {} rec", s.binding.category, s.records);
             if s.errors > 0 {
-                format!("CAT{:03}→v{edition} ({} err)", s.binding.category, s.errors)
-            } else {
-                format!("CAT{:03}→v{edition}", s.binding.category)
+                t.push_str(&format!(", {} err", s.errors));
             }
+            t
         })
         .collect();
 
@@ -76,10 +80,10 @@ fn draw_status(frame: &mut Frame, area: Rect, state: &AppState) {
     let mut line = format!(
         "{} | {} | rec {position} | dropped: {} | {mode} {follow}",
         state.source_label,
-        if bindings.is_empty() {
+        if cats.is_empty() {
             "no data".to_string()
         } else {
-            bindings.join("  ")
+            cats.join("  ")
         },
         state.dropped,
     );
@@ -90,36 +94,6 @@ fn draw_status(frame: &mut Frame, area: Rect, state: &AppState) {
 
     let para = Paragraph::new(line).block(Block::default().borders(Borders::ALL).title("Status"));
     frame.render_widget(para, area);
-}
-
-fn draw_categories(frame: &mut Frame, area: Rect, state: &AppState) {
-    let rows: Vec<Row> = state
-        .category_stats
-        .values()
-        .map(|s| {
-            Row::new(vec![
-                Cell::from(format!("CAT{:03}", s.binding.category)),
-                Cell::from(s.records.to_string()),
-                Cell::from(s.errors.to_string()),
-            ])
-        })
-        .collect();
-
-    let table = Table::new(
-        rows,
-        [
-            Constraint::Length(7),
-            Constraint::Length(9),
-            Constraint::Length(6),
-        ],
-    )
-    .header(
-        Row::new(vec!["cat", "records", "err"])
-            .style(Style::default().add_modifier(Modifier::BOLD)),
-    )
-    .block(Block::default().borders(Borders::ALL).title("Categories"));
-
-    frame.render_widget(table, area);
 }
 
 fn draw_records(frame: &mut Frame, area: Rect, state: &AppState) {
@@ -153,7 +127,6 @@ fn draw_records(frame: &mut Frame, area: Rect, state: &AppState) {
         .collect();
 
     let title = format!("Records ({})", state.total_records());
-    let border_style = pane_border(focused);
     let table = Table::new(
         rows,
         [
@@ -173,7 +146,7 @@ fn draw_records(frame: &mut Frame, area: Rect, state: &AppState) {
     .block(
         Block::default()
             .borders(Borders::ALL)
-            .border_style(border_style)
+            .border_style(pane_border(focused))
             .title(title),
     );
 
@@ -182,62 +155,15 @@ fn draw_records(frame: &mut Frame, area: Rect, state: &AppState) {
     frame.render_stateful_widget(table, area, &mut ts);
 }
 
-fn draw_items(frame: &mut Frame, area: Rect, state: &AppState, engine: Option<&SemanticEngine>) {
-    let focused = state.focus == Focus::Items;
-    let handle = state.selected_handle();
-
-    let labels = handle.and_then(|h| engine.and_then(|e| e.resources(h.block.binding)));
-
-    let items: Vec<ListItem> = match handle {
-        Some(h) => h
-            .meta()
-            .items
-            .iter()
-            .map(|item| {
-                // Mark REF-profile items; CAT items are the common case and need
-                // no prefix.
-                let prefix = match item.profile {
-                    rusterix::decode::ProfileId::Ref => "REF ",
-                    rusterix::decode::ProfileId::Cat => "",
-                };
-                let label = labels
-                    .as_ref()
-                    .and_then(|r| r.labels.get(&item.frn))
-                    .map(String::as_str)
-                    .unwrap_or("?");
-                ListItem::new(Line::from(vec![
-                    Span::styled(
-                        format!("{prefix}FRN {:<3}", item.frn),
-                        Style::default().fg(Color::Yellow),
-                    ),
-                    Span::raw(format!(" {label}")),
-                    Span::styled(
-                        format!("  ({}B)", item.len),
-                        Style::default().fg(Color::DarkGray),
-                    ),
-                ]))
-            })
-            .collect(),
-        None => Vec::new(),
-    };
-
-    let list = List::new(items)
-        .highlight_style(highlight_style(focused))
-        .block(
-            Block::default()
-                .borders(Borders::ALL)
-                .border_style(pane_border(focused))
-                .title("Items"),
-        );
-
-    let mut ls = ListState::default();
-    if handle.is_some() {
-        ls.select(Some(state.selected_item));
-    }
-    frame.render_stateful_widget(list, area, &mut ls);
-}
-
-fn draw_detail(frame: &mut Frame, area: Rect, state: &AppState, engine: Option<&SemanticEngine>) {
+/// Draws the detail area: the semantic tree and/or hex, per the detail view.
+fn draw_detail(
+    frame: &mut Frame,
+    area: Rect,
+    state: &AppState,
+    engine: Option<&SemanticEngine>,
+    horizontal: bool,
+) {
+    let focused = state.focus == Focus::Detail;
     let Some(handle) = state.selected_handle() else {
         let para = Paragraph::new("no record selected")
             .block(Block::default().borders(Borders::ALL).title("Detail"));
@@ -246,56 +172,187 @@ fn draw_detail(frame: &mut Frame, area: Rect, state: &AppState, engine: Option<&
     };
 
     match state.detail {
-        DetailView::Hex => {
-            draw_pane(frame, area, "Detail / Hex", hex_view(handle, state));
-        }
-        DetailView::Semantic => {
-            let lines = semantic_view(handle, state, engine).unwrap_or_else(|| {
-                with_note("no semantic decode — showing hex", hex_view(handle, state))
-            });
-            draw_pane(frame, area, "Detail / Semantic", lines);
-        }
+        DetailView::Hex => draw_pane(frame, area, "Hex", focused, hex_view(handle, state)),
+        DetailView::Semantic => draw_pane(
+            frame,
+            area,
+            "Semantic",
+            focused,
+            semantic_tree(handle, state, engine),
+        ),
         DetailView::Split => {
-            // Semantic on the left, hex on the right; selected item is
-            // cross-highlighted in both.
+            let dir = if horizontal {
+                Direction::Horizontal
+            } else {
+                Direction::Vertical
+            };
             let halves = Layout::default()
-                .direction(Direction::Horizontal)
-                .constraints([Constraint::Percentage(55), Constraint::Percentage(45)])
+                .direction(dir)
+                .constraints([Constraint::Percentage(58), Constraint::Percentage(42)])
                 .split(area);
-            let semantic = semantic_view(handle, state, engine)
-                .unwrap_or_else(|| vec![dim_line("no semantic decode")]);
-            draw_pane(frame, halves[0], "Semantic", semantic);
-            draw_pane(frame, halves[1], "Hex", hex_view(handle, state));
+            draw_pane(
+                frame,
+                halves[0],
+                "Semantic",
+                focused,
+                semantic_tree(handle, state, engine),
+            );
+            draw_pane(frame, halves[1], "Hex", focused, hex_view(handle, state));
         }
     }
 }
 
-/// Renders `lines` into a bordered, titled pane.
-fn draw_pane(frame: &mut Frame, area: Rect, title: &str, lines: Vec<Line<'static>>) {
+/// Renders `lines` into a bordered, titled pane (highlighting the border when
+/// the detail area is focused).
+fn draw_pane(frame: &mut Frame, area: Rect, title: &str, focused: bool, lines: Vec<Line<'static>>) {
     let para = Paragraph::new(lines).block(
         Block::default()
             .borders(Borders::ALL)
+            .border_style(pane_border(focused))
             .title(title.to_string()),
     );
     frame.render_widget(para, area);
 }
 
-/// The token (e.g. `I010`) of the currently inspected item, when focus is on
-/// the item list — used to cross-highlight its fields in the semantic view.
-fn highlighted_token(
+/// Builds the semantic tree for the selected record: one header per item (FRN,
+/// token, description, byte length) with its decoded fields nested beneath.
+/// This subsumes the old item list. Items are shown in FRN (wire) order so the
+/// tree lines up with the hex offsets. The inspected item is highlighted.
+fn semantic_tree(
     handle: &RecordHandle,
     state: &AppState,
     engine: Option<&SemanticEngine>,
-) -> Option<String> {
-    if state.focus != Focus::Items {
-        return None;
+) -> Vec<Line<'static>> {
+    let meta = handle.meta();
+    if meta.items.is_empty() {
+        return vec![dim_line("record has no items")];
     }
-    let frn = handle.meta().items.get(state.selected_item)?.frn;
-    let res = engine?.resources(handle.block.binding)?;
-    res.tokens.get(&frn).cloned()
+
+    let resources = engine.and_then(|e| e.resources(handle.block.binding));
+    let record = engine.and_then(|e| semantic::record_for(e, &handle.block, handle.record_idx));
+    let select_active = state.focus == Focus::Detail;
+
+    let mut lines = Vec::new();
+    let mut shown_tokens = Vec::new();
+
+    for (idx, item) in meta.items.iter().enumerate() {
+        let selected = select_active && idx == state.selected_item;
+        let token = resources.as_ref().and_then(|r| r.tokens.get(&item.frn));
+        let desc = resources.as_ref().and_then(|r| r.labels.get(&item.frn));
+
+        lines.push(item_header(
+            item.frn,
+            item.len,
+            token.map(String::as_str),
+            desc.map(String::as_str),
+            selected,
+        ));
+
+        if let (Some(token), Some(record)) = (token, record) {
+            shown_tokens.push(token.clone());
+            if let Some(fields) = record.items.get(token) {
+                for field in fields {
+                    lines.push(field_line(
+                        &field.field,
+                        &semantic::format_field_value(&field.value),
+                        selected,
+                    ));
+                }
+            }
+        }
+    }
+
+    // Surface any decoded items that didn't map to a structural FRN (e.g.
+    // nested constructs) so no decoded data is silently dropped.
+    if let Some(record) = record {
+        for (token, fields) in &record.items {
+            if shown_tokens.iter().any(|t| t == token) {
+                continue;
+            }
+            lines.push(item_header_token(token, false));
+            for field in fields {
+                lines.push(field_line(
+                    &field.field,
+                    &semantic::format_field_value(&field.value),
+                    false,
+                ));
+            }
+        }
+    }
+
+    lines
 }
 
-/// Hex of the selected record with the selected item highlighted.
+/// An item header line: `FRN n  TOKEN  Description  (lenB)`.
+fn item_header(
+    frn: u16,
+    len: u16,
+    token: Option<&str>,
+    desc: Option<&str>,
+    selected: bool,
+) -> Line<'static> {
+    let mut spans = vec![Span::styled(
+        format!("FRN {frn:<3}"),
+        Style::default().fg(Color::Yellow),
+    )];
+    if let Some(token) = token {
+        spans.push(Span::styled(
+            format!(" {token:<5}"),
+            Style::default()
+                .fg(Color::Cyan)
+                .add_modifier(Modifier::BOLD),
+        ));
+    }
+    if let Some(desc) = desc {
+        spans.push(Span::raw(format!(" {desc}")));
+    }
+    spans.push(Span::styled(
+        format!("  ({len}B)"),
+        Style::default().fg(Color::DarkGray),
+    ));
+
+    let line = Line::from(spans);
+    if selected {
+        line.style(Style::default().add_modifier(Modifier::REVERSED))
+    } else {
+        line
+    }
+}
+
+/// An item header for a decoded token with no structural FRN.
+fn item_header_token(token: &str, selected: bool) -> Line<'static> {
+    let line = Line::from(Span::styled(
+        token.to_string(),
+        Style::default()
+            .fg(Color::Cyan)
+            .add_modifier(Modifier::BOLD),
+    ));
+    if selected {
+        line.style(Style::default().add_modifier(Modifier::REVERSED))
+    } else {
+        line
+    }
+}
+
+/// A `field: value` line nested under an item.
+fn field_line(field: &str, value: &str, highlight: bool) -> Line<'static> {
+    let value_style = if highlight {
+        Style::default()
+            .fg(Color::Yellow)
+            .add_modifier(Modifier::BOLD)
+    } else {
+        Style::default().fg(Color::White)
+    };
+    Line::from(vec![
+        Span::raw("    "),
+        Span::styled(field.to_string(), Style::default().fg(Color::DarkGray)),
+        Span::raw(": "),
+        Span::styled(value.to_string(), value_style),
+    ])
+}
+
+/// Hex of the selected record. When the detail is focused, the inspected item's
+/// bytes are highlighted.
 fn hex_view(handle: &RecordHandle, state: &AppState) -> Vec<Line<'static>> {
     let meta = handle.meta();
     // Record byte span = min offset .. max end across its items.
@@ -308,69 +365,19 @@ fn hex_view(handle: &RecordHandle, state: &AppState) -> Vec<Line<'static>> {
         .unwrap_or(start);
     let record_bytes = &handle.block.bytes[start..end];
 
-    let highlight = match meta.items.get(state.selected_item).copied() {
-        Some(item) => {
-            let hs = item.off as usize - start;
-            hs..hs + item.len as usize
+    let highlight = if state.focus == Focus::Detail {
+        match meta.items.get(state.selected_item).copied() {
+            Some(item) => {
+                let hs = item.off as usize - start;
+                hs..hs + item.len as usize
+            }
+            None => 0..0,
         }
-        None => 0..0,
+    } else {
+        0..0
     };
 
     hex::hex_lines(record_bytes, start, highlight)
-}
-
-/// Semantic text of the selected record, or `None` if unavailable. The fields
-/// of the inspected item (when focus is on the item list) are emphasized.
-fn semantic_view(
-    handle: &RecordHandle,
-    state: &AppState,
-    engine: Option<&SemanticEngine>,
-) -> Option<Vec<Line<'static>>> {
-    let engine = engine?;
-    let block = engine.semantic_block(&handle.block)?;
-    let record = block
-        .records()
-        .iter()
-        .find(|r| r.record_idx == handle.record_idx)?;
-
-    let token = highlighted_token(handle, state, Some(engine));
-    Some(
-        semantic::render_record(record, token.as_deref())
-            .into_iter()
-            .map(|rl| {
-                let hl = rl.highlight;
-                match rl.line {
-                    semantic::SemanticLine::Item(item) => {
-                        let style = Style::default()
-                            .fg(Color::Cyan)
-                            .add_modifier(Modifier::BOLD);
-                        let style = if hl {
-                            style.add_modifier(Modifier::REVERSED)
-                        } else {
-                            style
-                        };
-                        Line::from(Span::styled(item, style))
-                    }
-                    semantic::SemanticLine::Field(field, value) => {
-                        let value_style = if hl {
-                            Style::default()
-                                .fg(Color::Yellow)
-                                .add_modifier(Modifier::BOLD)
-                        } else {
-                            Style::default().fg(Color::White)
-                        };
-                        Line::from(vec![
-                            Span::raw("  "),
-                            Span::styled(field, Style::default().fg(Color::DarkGray)),
-                            Span::raw(": "),
-                            Span::styled(value, value_style),
-                        ])
-                    }
-                    semantic::SemanticLine::Note(note) => dim_line(&note),
-                }
-            })
-            .collect(),
-    )
 }
 
 fn dim_line(text: &str) -> Line<'static> {
@@ -380,14 +387,8 @@ fn dim_line(text: &str) -> Line<'static> {
     ))
 }
 
-fn with_note(note: &str, mut lines: Vec<Line<'static>>) -> Vec<Line<'static>> {
-    lines.insert(0, dim_line(note));
-    lines
-}
-
 fn draw_footer(frame: &mut Frame, area: Rect, _state: &AppState) {
-    let footer =
-        "q quit | p pause | j/k move | tab dive | esc back | G newest | v view | / filter | ? help";
+    let footer = "q quit | p pause | j/k move | tab dive | esc back | G newest | v view | L layout | / filter | ? help";
     let para = Paragraph::new(footer).style(Style::default().fg(Color::DarkGray));
     frame.render_widget(para, area);
 }

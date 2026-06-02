@@ -97,20 +97,23 @@ pub struct DecodeErrorRow {
 }
 
 /// Which pane currently has focus (two-level master→detail).
+///
+/// `Detail` focuses the semantic tree, which doubles as the item navigator:
+/// moving the cursor there selects an item and cross-highlights its bytes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Focus {
     Records,
-    Items,
+    Detail,
 }
 
-/// How the detail pane renders the selected item / record.
+/// What the detail area shows.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DetailView {
-    /// Raw hex of the selected item.
+    /// Raw hex only.
     Hex,
-    /// Semantic text of the selected record (milestone 6).
+    /// Semantic tree only.
     Semantic,
-    /// Both side by side.
+    /// Semantic tree and hex together.
     Split,
 }
 
@@ -118,9 +121,27 @@ impl DetailView {
     /// Cycles through the views in a stable order.
     pub fn next(self) -> Self {
         match self {
+            DetailView::Split => DetailView::Semantic,
             DetailView::Semantic => DetailView::Hex,
             DetailView::Hex => DetailView::Split,
-            DetailView::Split => DetailView::Semantic,
+        }
+    }
+}
+
+/// Overall pane arrangement, cycled by the user.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LayoutMode {
+    /// Records on top, detail on the bottom (Wireshark-style).
+    Stacked,
+    /// Records on the left, detail on the right.
+    Side,
+}
+
+impl LayoutMode {
+    pub fn next(self) -> Self {
+        match self {
+            LayoutMode::Stacked => LayoutMode::Side,
+            LayoutMode::Side => LayoutMode::Stacked,
         }
     }
 }
@@ -138,6 +159,7 @@ pub struct AppState {
     pub selected_item: usize,
     pub focus: Focus,
     pub detail: DetailView,
+    pub layout: LayoutMode,
     pub blocks: VecDeque<Arc<BlockEntry>>,
     /// Table order; references into `blocks`.
     pub records: VecDeque<RecordHandle>,
@@ -161,7 +183,8 @@ impl AppState {
             selected_global: 0,
             selected_item: 0,
             focus: Focus::Records,
-            detail: DetailView::Semantic,
+            detail: DetailView::Split,
+            layout: LayoutMode::Stacked,
             blocks: VecDeque::new(),
             records: VecDeque::new(),
             category_stats: BTreeMap::new(),
