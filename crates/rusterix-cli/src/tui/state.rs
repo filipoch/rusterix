@@ -229,6 +229,8 @@ pub struct AppState {
     /// Last-drawn pane rectangles, recorded each frame for mouse hit-testing.
     pub records_area: Cell<Rect>,
     pub detail_area: Cell<Rect>,
+    /// First visible record index in the records viewport (for click→row).
+    pub records_offset: Cell<usize>,
 }
 
 impl AppState {
@@ -262,6 +264,7 @@ impl AppState {
             message: None,
             records_area: Cell::new(Rect::default()),
             detail_area: Cell::new(Rect::default()),
+            records_offset: Cell::new(0),
         }
     }
 

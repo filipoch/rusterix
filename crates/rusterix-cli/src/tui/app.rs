@@ -5,9 +5,12 @@ use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant};
 
 use ratatui::DefaultTerminal;
-use ratatui::crossterm::event::{self, Event, KeyEventKind};
+use ratatui::crossterm::event::{
+    self, DisableMouseCapture, EnableMouseCapture, Event, KeyEventKind,
+};
+use ratatui::crossterm::execute;
 
-use crate::tui::event::handle_key;
+use crate::tui::event::{handle_key, handle_mouse};
 use crate::tui::live::LiveSource;
 use crate::tui::semantic::SemanticEngine;
 use crate::tui::state::{AppState, PendingAction};
@@ -22,7 +25,9 @@ pub fn run(
     live: Option<LiveSource>,
 ) -> io::Result<()> {
     let mut terminal = ratatui::init();
+    let _ = execute!(std::io::stdout(), EnableMouseCapture);
     let result = run_loop(&mut terminal, &mut state, engine.as_ref(), live.as_ref());
+    let _ = execute!(std::io::stdout(), DisableMouseCapture);
     ratatui::restore();
     result
 }
@@ -63,11 +68,12 @@ fn run_loop(
         } else {
             200
         };
-        if event::poll(Duration::from_millis(timeout))?
-            && let Event::Key(key) = event::read()?
-            && key.kind == KeyEventKind::Press
-        {
-            handle_key(state, key);
+        if event::poll(Duration::from_millis(timeout))? {
+            match event::read()? {
+                Event::Key(key) if key.kind == KeyEventKind::Press => handle_key(state, key),
+                Event::Mouse(mouse) => handle_mouse(state, mouse),
+                _ => {}
+            }
         }
     }
     Ok(())

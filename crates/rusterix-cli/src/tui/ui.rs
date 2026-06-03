@@ -149,6 +149,7 @@ fn draw_records(frame: &mut Frame, area: Rect, state: &AppState) {
         .saturating_sub(view_h.saturating_sub(1))
         .min(total.saturating_sub(view_h));
     let end = (offset + view_h).min(total);
+    state.records_offset.set(offset);
 
     let rows: Vec<Row> = state
         .visible

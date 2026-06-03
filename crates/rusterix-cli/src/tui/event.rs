@@ -1,6 +1,7 @@
-//! Keyboard handling. Maps key events onto [`AppState`] transitions.
+//! Keyboard and mouse handling. Maps input events onto [`AppState`] transitions.
 
-use ratatui::crossterm::event::{KeyCode, KeyEvent};
+use ratatui::crossterm::event::{KeyCode, KeyEvent, MouseButton, MouseEvent, MouseEventKind};
+use ratatui::layout::Rect;
 
 use crate::tui::filter::Filter;
 use crate::tui::state::{AppState, Focus, Overlay, PendingAction, Prompt};
@@ -113,37 +114,101 @@ fn goto_oldest(state: &mut AppState) {
 
 fn move_up(state: &mut AppState) {
     match state.focus {
-        Focus::Records => {
-            if let Some(row) = state.selected_row()
-                && row > 0
-            {
-                state.selected_global = state.visible[row - 1].global_idx;
-                state.follow = false;
-            }
-        }
-        Focus::Detail => {
-            state.selected_item = state.selected_item.saturating_sub(1);
-        }
+        Focus::Records => records_move(state, false),
+        Focus::Detail => detail_move(state, false),
     }
 }
 
 fn move_down(state: &mut AppState) {
     match state.focus {
-        Focus::Records => {
-            if let Some(row) = state.selected_row() {
-                let last = state.visible.len().saturating_sub(1);
-                if row < last {
-                    state.selected_global = state.visible[row + 1].global_idx;
-                    // Reaching the newest row re-engages follow.
-                    state.follow = row + 1 == last;
-                }
-            }
-        }
-        Focus::Detail => {
-            let item_count = state.selected_handle().map_or(0, |h| h.meta().items.len());
-            if state.selected_item + 1 < item_count {
-                state.selected_item += 1;
-            }
-        }
+        Focus::Records => records_move(state, true),
+        Focus::Detail => detail_move(state, true),
     }
+}
+
+/// Moves the record selection one row (independent of focus), used by both
+/// keyboard and the mouse wheel.
+fn records_move(state: &mut AppState, down: bool) {
+    let Some(row) = state.selected_row() else {
+        return;
+    };
+    if down {
+        let last = state.visible.len().saturating_sub(1);
+        if row < last {
+            state.selected_global = state.visible[row + 1].global_idx;
+            // Reaching the newest row re-engages follow.
+            state.follow = row + 1 == last;
+        }
+    } else if row > 0 {
+        state.selected_global = state.visible[row - 1].global_idx;
+        state.follow = false;
+    }
+}
+
+/// Moves the item cursor within the selected record.
+fn detail_move(state: &mut AppState, down: bool) {
+    if down {
+        let item_count = state.selected_handle().map_or(0, |h| h.meta().items.len());
+        if state.selected_item + 1 < item_count {
+            state.selected_item += 1;
+        }
+    } else {
+        state.selected_item = state.selected_item.saturating_sub(1);
+    }
+}
+
+/// Applies one mouse event: wheel scrolls the pane under the cursor; left-click
+/// focuses a pane and selects the clicked record row.
+pub fn handle_mouse(state: &mut AppState, mouse: MouseEvent) {
+    if state.prompt.is_some() || state.overlay.is_some() {
+        return;
+    }
+    let (col, row) = (mouse.column, mouse.row);
+    let in_records = contains(state.records_area.get(), col, row);
+    let in_detail = contains(state.detail_area.get(), col, row);
+
+    match mouse.kind {
+        MouseEventKind::ScrollDown => {
+            if in_detail {
+                detail_move(state, true);
+            } else if in_records {
+                records_move(state, true);
+            }
+        }
+        MouseEventKind::ScrollUp => {
+            if in_detail {
+                detail_move(state, false);
+            } else if in_records {
+                records_move(state, false);
+            }
+        }
+        MouseEventKind::Down(MouseButton::Left) => {
+            if in_records {
+                click_record(state, row);
+            } else if in_detail {
+                state.focus = Focus::Detail;
+            }
+        }
+        _ => {}
+    }
+}
+
+/// Selects the record row under `row` (screen coordinate) and focuses Records.
+fn click_record(state: &mut AppState, row: u16) {
+    let area = state.records_area.get();
+    // Data starts after the top border (1) and the header (1).
+    let data_start = area.y + 2;
+    if row < data_start {
+        return;
+    }
+    let target = state.records_offset.get() + (row - data_start) as usize;
+    if target < state.visible.len() {
+        state.selected_global = state.visible[target].global_idx;
+        state.focus = Focus::Records;
+        state.follow = target == state.visible.len() - 1;
+    }
+}
+
+fn contains(rect: Rect, col: u16, row: u16) -> bool {
+    col >= rect.x && col < rect.x + rect.width && row >= rect.y && row < rect.y + rect.height
 }
