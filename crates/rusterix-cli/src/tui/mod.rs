@@ -32,6 +32,7 @@ pub fn run_file(cmd: FileCommand) -> CliResult<()> {
 
     let mut state = AppState::new(cmd.path.display().to_string(), cmd.max_records);
     state.source = SourceKind::File;
+    state.file_total = std::fs::metadata(&cmd.path).ok().map(|m| m.len());
     let engine = build_engine(&mut state);
 
     app::run(state, engine, Some(live)).map_err(|e| CliError::Other(format!("terminal error: {e}")))

@@ -5,8 +5,8 @@ use ratatui::layout::{Constraint, Direction, Layout, Margin, Rect};
 use ratatui::style::{Style, Stylize};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{
-    Block, Borders, Cell, Clear, HighlightSpacing, Paragraph, Row, Scrollbar, ScrollbarOrientation,
-    ScrollbarState, Table, TableState,
+    Block, Borders, Cell, Clear, Gauge, HighlightSpacing, Paragraph, Row, Scrollbar,
+    ScrollbarOrientation, ScrollbarState, Sparkline, Table, TableState,
 };
 
 use crate::tui::hex;
@@ -18,18 +18,38 @@ use crate::tui::theme;
 
 /// Draws the whole UI, arranging panes per the active layout.
 pub fn draw(frame: &mut Frame, state: &AppState, engine: Option<&SemanticEngine>) {
+    // A thin meter row appears while a file streams in (load gauge) or for live
+    // UDP (records/s sparkline).
+    let show_meter = match state.source {
+        SourceKind::File => state.loading,
+        SourceKind::Udp => true,
+    };
+
     let chunks = Layout::default()
         .direction(Direction::Vertical)
-        .constraints([
-            Constraint::Length(3),
-            Constraint::Min(6),
-            Constraint::Length(1),
-        ])
+        .constraints(if show_meter {
+            vec![
+                Constraint::Length(3),
+                Constraint::Length(1),
+                Constraint::Min(6),
+                Constraint::Length(1),
+            ]
+        } else {
+            vec![
+                Constraint::Length(3),
+                Constraint::Min(6),
+                Constraint::Length(1),
+            ]
+        })
         .split(frame.area());
 
     draw_status(frame, chunks[0], state);
-
-    let body = chunks[1];
+    let (body, footer) = if show_meter {
+        draw_meter(frame, chunks[1], state);
+        (chunks[2], chunks[3])
+    } else {
+        (chunks[1], chunks[2])
+    };
     // The detail area's internal split direction depends on its shape: wide and
     // short → side by side; narrow and tall → stacked.
     let (detail_area, detail_horizontal) = match state.layout {
@@ -54,10 +74,49 @@ pub fn draw(frame: &mut Frame, state: &AppState, engine: Option<&SemanticEngine>
     state.detail_area.set(detail_area);
     draw_detail(frame, detail_area, state, engine, detail_horizontal);
 
-    draw_footer(frame, chunks[2], state);
+    draw_footer(frame, footer, state);
 
     if let Some(overlay) = state.overlay {
         draw_overlay(frame, state, overlay);
+    }
+}
+
+/// Draws the thin meter row: a load gauge while a file streams, or a records/s
+/// sparkline for live UDP.
+fn draw_meter(frame: &mut Frame, area: Rect, state: &AppState) {
+    match state.source {
+        SourceKind::File => {
+            let ratio = match state.file_total {
+                Some(total) if total > 0 => (state.live_bytes as f64 / total as f64).min(1.0),
+                _ => 0.0,
+            };
+            let gauge = Gauge::default()
+                .gauge_style(Style::default().fg(theme::ACCENT))
+                .ratio(ratio)
+                .label(format!(
+                    "loading {:.0}%  ({} / {})",
+                    ratio * 100.0,
+                    human_bytes(state.live_bytes),
+                    state.file_total.map(human_bytes).unwrap_or_default(),
+                ));
+            frame.render_widget(gauge, area);
+        }
+        SourceKind::Udp => {
+            let data: Vec<u64> = state.rate_ring.iter().copied().collect();
+            let last = data.last().copied().unwrap_or(0);
+            let cols = Layout::default()
+                .direction(Direction::Horizontal)
+                .constraints([Constraint::Length(16), Constraint::Min(0)])
+                .split(area);
+            frame.render_widget(
+                Paragraph::new(format!("rec/s {last:<8}").dark_gray()),
+                cols[0],
+            );
+            let spark = Sparkline::default()
+                .data(&data)
+                .style(Style::default().fg(theme::ACCENT));
+            frame.render_widget(spark, cols[1]);
+        }
     }
 }
 
@@ -102,6 +161,7 @@ fn draw_status(frame: &mut Frame, area: Rect, state: &AppState) {
         format!(" | rec {position} | dropped: {} | ", state.dropped).dark_gray(),
         Span::styled(format!("{mode} {follow}"), theme::mode_style(state.paused)),
     ];
+    // Byte/datagram totals (the load %/rate live in the meter row below).
     match state.source {
         SourceKind::Udp => spans.push(
             format!(
@@ -111,9 +171,6 @@ fn draw_status(frame: &mut Frame, area: Rect, state: &AppState) {
             )
             .into(),
         ),
-        SourceKind::File if state.loading => {
-            spans.push(format!(" | loading… {}", human_bytes(state.live_bytes)).yellow());
-        }
         SourceKind::File => {}
     }
     if !state.errors.is_empty() {

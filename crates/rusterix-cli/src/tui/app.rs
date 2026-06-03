@@ -39,9 +39,21 @@ fn run_loop(
     live: Option<&LiveSource>,
 ) -> io::Result<()> {
     let mut last_refilter = Instant::now();
+    let mut last_rate = Instant::now();
+    let mut last_ingested = 0u64;
     while !state.should_quit {
         if let Some(live) = live {
             drain_live(state, live);
+        }
+        // Sample records/s once a second for the rate sparkline.
+        if last_rate.elapsed() >= Duration::from_secs(1) {
+            let delta = state.total_ingested.saturating_sub(last_ingested);
+            state.rate_ring.push_back(delta);
+            while state.rate_ring.len() > 120 {
+                state.rate_ring.pop_front();
+            }
+            last_ingested = state.total_ingested;
+            last_rate = Instant::now();
         }
         if let Some(action) = state.pending_action.take() {
             perform_action(state, engine, action);

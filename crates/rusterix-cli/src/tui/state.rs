@@ -218,6 +218,12 @@ pub struct AppState {
     /// Live byte/datagram counters (channel-fed sources).
     pub live_bytes: u64,
     pub live_datagrams: u64,
+    /// Total capture size in bytes (file mode), for the load gauge.
+    pub file_total: Option<u64>,
+    /// Cumulative records ingested (monotonic; for the rate sparkline).
+    pub total_ingested: u64,
+    /// Records-per-second over recent seconds (newest at the back).
+    pub rate_ring: VecDeque<u64>,
     /// Where records come from (affects status display).
     pub source: SourceKind,
     /// True while a file reader is still streaming (cleared at EOF).
@@ -266,6 +272,9 @@ impl AppState {
             dropped: 0,
             live_bytes: 0,
             live_datagrams: 0,
+            file_total: None,
+            total_ingested: 0,
+            rate_ring: VecDeque::new(),
             source: SourceKind::File,
             loading: false,
             should_quit: false,
@@ -293,6 +302,7 @@ impl AppState {
                 errors: 0,
             });
         stats.records += block.records.len() as u64;
+        self.total_ingested += block.records.len() as u64;
 
         for record_idx in 0..block.records.len() {
             let global_idx = self.records.back().map_or(0, |h| h.global_idx + 1);
