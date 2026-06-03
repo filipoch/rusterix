@@ -45,12 +45,13 @@ pub fn mode_style(paused: bool) -> Style {
 /// A stable, readable color for an ASTERIX category, so rows/labels can be
 /// color-coded by CAT in mixed feeds.
 pub fn category_color(category: u8) -> Color {
+    // Reds are intentionally excluded so category colors never read as errors.
     const PALETTE: [Color; 6] = [
         Color::Cyan,
         Color::Green,
         Color::Magenta,
         Color::Blue,
-        Color::LightRed,
+        Color::LightCyan,
         Color::LightYellow,
     ];
     PALETTE[(category as usize) % PALETTE.len()]
