@@ -14,7 +14,7 @@ clap = { version = "4", features = ["derive"] }
 thiserror = "2"
 # Use ratatui's re-exported crossterm (do not add crossterm directly) to avoid
 # two crossterm versions in the tree.
-ratatui = "0.29"
+ratatui = "0.30"
 
 [dev-dependencies]
 # Used by integration tests to craft small ASTERIX fixtures via the encode API.

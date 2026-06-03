@@ -675,7 +675,9 @@ fn draw_overlay(frame: &mut Frame, _state: &AppState, overlay: Overlay) {
     let (title, lines) = match overlay {
         Overlay::Help => ("Help — keys (any key closes)", help_lines()),
     };
-    let area = centered_rect(72, 72, frame.area());
+    let area = frame
+        .area()
+        .centered(Constraint::Percentage(72), Constraint::Percentage(72));
     frame.render_widget(Clear, area);
     let para = Paragraph::new(lines).block(
         Block::default()
@@ -728,26 +730,6 @@ fn error_lines(state: &AppState) -> Vec<Line<'static>> {
             ])
         })
         .collect()
-}
-
-/// A rect centered in `area`, sized as a percentage of it.
-fn centered_rect(pct_x: u16, pct_y: u16, area: Rect) -> Rect {
-    let v = Layout::default()
-        .direction(Direction::Vertical)
-        .constraints([
-            Constraint::Percentage((100 - pct_y) / 2),
-            Constraint::Percentage(pct_y),
-            Constraint::Percentage((100 - pct_y) / 2),
-        ])
-        .split(area);
-    Layout::default()
-        .direction(Direction::Horizontal)
-        .constraints([
-            Constraint::Percentage((100 - pct_x) / 2),
-            Constraint::Percentage(pct_x),
-            Constraint::Percentage((100 - pct_x) / 2),
-        ])
-        .split(v[1])[1]
 }
 
 /// Compact human-readable byte count (e.g. `1.2 MB`).
