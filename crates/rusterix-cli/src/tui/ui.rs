@@ -131,18 +131,18 @@ fn draw_status(frame: &mut Frame, area: Rect, state: &AppState) {
     };
     let follow = if state.follow { "follow" } else { "inspect" };
 
-    let cats: Vec<String> = state
-        .category_stats
-        .values()
-        .map(|s| {
-            let edition = s.binding.edition;
-            let mut t = format!("CAT{:03}→v{edition} {} rec", s.binding.category, s.records);
-            if s.errors > 0 {
-                t.push_str(&format!(", {} err", s.errors));
-            }
-            t
-        })
-        .collect();
+    // Compact category summary: spell out one or two; otherwise count them
+    // (the full per-category breakdown lives in the Stats tab).
+    let cat_summary = match state.category_stats.len() {
+        0 => "no data".to_string(),
+        1..=2 => state
+            .category_stats
+            .values()
+            .map(|s| format!("CAT{:03}→v{}", s.binding.category, s.binding.edition))
+            .collect::<Vec<_>>()
+            .join("  "),
+        n => format!("{n} categories"),
+    };
 
     let position = match (state.selected_row(), state.total_records()) {
         (Some(row), total) => format!("{}/{total}", row + 1),
@@ -153,11 +153,7 @@ fn draw_status(frame: &mut Frame, area: Rect, state: &AppState) {
     let mut spans = vec![
         state.source_label.clone().bold(),
         " | ".dark_gray(),
-        if cats.is_empty() {
-            "no data".dark_gray()
-        } else {
-            cats.join("  ").into()
-        },
+        cat_summary.into(),
         format!(" | rec {position} | dropped: {} | ", state.dropped).dark_gray(),
         Span::styled(format!("{mode} {follow}"), theme::mode_style(state.paused)),
     ];
@@ -385,17 +381,45 @@ fn draw_inspect(
     }
 }
 
-/// The Stats tab: a per-category record-count bar chart.
+/// The Stats tab: a per-category breakdown (binding, records, errors) above a
+/// record-count bar chart.
 fn draw_stats(frame: &mut Frame, area: Rect, state: &AppState) {
     let block = Block::default()
         .borders(Borders::ALL)
         .border_style(theme::pane_border(state.focus == Focus::Detail))
-        .title("Stats — records by category");
+        .title("Stats — categories");
+    let inner = block.inner(area);
+    frame.render_widget(block, area);
 
     if state.category_stats.is_empty() {
-        frame.render_widget(Paragraph::new("no data".dark_gray()).block(block), area);
+        frame.render_widget(Paragraph::new("no data".dark_gray()), inner);
         return;
     }
+
+    let ncats = state.category_stats.len() as u16;
+    let parts = Layout::default()
+        .direction(Direction::Vertical)
+        .constraints([Constraint::Length(ncats), Constraint::Min(3)])
+        .split(inner);
+
+    // Per-category list: binding, records, errors (color-coded by category).
+    let lines: Vec<Line> = state
+        .category_stats
+        .values()
+        .map(|s| {
+            let mut spans = vec![
+                format!("CAT{:03}→v{}", s.binding.category, s.binding.edition)
+                    .fg(theme::category_color(s.binding.category))
+                    .bold(),
+                format!("  {} rec", s.records).into(),
+            ];
+            if s.errors > 0 {
+                spans.push(format!("  {} err", s.errors).red());
+            }
+            Line::from(spans)
+        })
+        .collect();
+    frame.render_widget(Paragraph::new(lines), parts[0]);
 
     let labels: Vec<(String, u64)> = state
         .category_stats
@@ -403,7 +427,6 @@ fn draw_stats(frame: &mut Frame, area: Rect, state: &AppState) {
         .map(|(cat, s)| (format!("CAT{cat:03}"), s.records))
         .collect();
     let data: Vec<(&str, u64)> = labels.iter().map(|(l, v)| (l.as_str(), *v)).collect();
-
     let chart = BarChart::default()
         .data(&data)
         .bar_width(9)
@@ -413,9 +436,8 @@ fn draw_stats(frame: &mut Frame, area: Rect, state: &AppState) {
             Style::default()
                 .fg(ratatui::style::Color::Black)
                 .bg(theme::ACCENT),
-        )
-        .block(block);
-    frame.render_widget(chart, area);
+        );
+    frame.render_widget(chart, parts[1]);
 }
 
 /// Draws the hex pane and records its geometry for click→item mapping.
