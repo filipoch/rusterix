@@ -7,7 +7,7 @@ use ratatui::layout::Rect;
 
 use crate::tui::filter::Filter;
 use crate::tui::hex;
-use crate::tui::state::{AppState, Focus, Overlay, PendingAction, Prompt};
+use crate::tui::state::{AppState, DetailTab, Focus, Overlay, PendingAction, Prompt};
 
 /// Applies one key press to the state.
 pub fn handle_key(state: &mut AppState, key: KeyEvent) {
@@ -51,6 +51,8 @@ pub fn handle_key(state: &mut AppState, key: KeyEvent) {
         KeyCode::PageUp => page(state, false, false),
         KeyCode::Char('v') => state.detail = state.detail.next(),
         KeyCode::Char('L') => state.layout = state.layout.next(),
+        KeyCode::Char(']') => state.detail_tab = state.detail_tab.next(),
+        KeyCode::Char('[') => state.detail_tab = state.detail_tab.prev(),
         KeyCode::Up | KeyCode::Char('k') => move_up(state),
         KeyCode::Down | KeyCode::Char('j') => move_down(state),
         KeyCode::Tab | KeyCode::Enter => enter_detail(state),
@@ -61,7 +63,14 @@ pub fn handle_key(state: &mut AppState, key: KeyEvent) {
         KeyCode::Char('s') => state.pending_action = Some(PendingAction::SaveBlock),
         KeyCode::Char('e') => state.pending_action = Some(PendingAction::ExportVisible),
         KeyCode::Char('?') => state.overlay = Some(Overlay::Help),
-        KeyCode::Char('E') => state.overlay = Some(Overlay::Errors),
+        KeyCode::Char('E') => {
+            state.detail_tab = DetailTab::Errors;
+            state.focus = Focus::Detail;
+        }
+        KeyCode::Char('C') => {
+            state.detail_tab = DetailTab::Stats;
+            state.focus = Focus::Detail;
+        }
         _ => {}
     }
 }
@@ -115,6 +124,7 @@ fn apply_prompt(state: &mut AppState) {
 
 fn enter_detail(state: &mut AppState) {
     state.focus = Focus::Detail;
+    state.detail_tab = DetailTab::Inspect;
     state.selected_item = 0;
 }
 
@@ -328,6 +338,7 @@ fn click_record(state: &mut AppState, row: u16) {
         // Clicking the already-selected row (while Records is focused) dives in.
         if state.focus == Focus::Records && state.selected_global == global {
             state.focus = Focus::Detail;
+            state.detail_tab = DetailTab::Inspect;
             state.selected_item = 0;
         } else {
             state.selected_global = global;

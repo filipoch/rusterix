@@ -2,17 +2,17 @@
 
 use ratatui::Frame;
 use ratatui::layout::{Constraint, Direction, Layout, Margin, Rect};
-use ratatui::style::{Style, Stylize};
+use ratatui::style::{Modifier, Style, Stylize};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{
-    Block, Borders, Cell, Clear, Gauge, HighlightSpacing, Paragraph, Row, Scrollbar,
-    ScrollbarOrientation, ScrollbarState, Sparkline, Table, TableState,
+    BarChart, Block, Borders, Cell, Clear, Gauge, HighlightSpacing, Paragraph, Row, Scrollbar,
+    ScrollbarOrientation, ScrollbarState, Sparkline, Table, TableState, Tabs,
 };
 
 use crate::tui::hex;
 use crate::tui::semantic::{self, SemanticEngine};
 use crate::tui::state::{
-    AppState, DetailView, Focus, LayoutMode, Overlay, RecordHandle, SourceKind,
+    AppState, DetailTab, DetailView, Focus, LayoutMode, Overlay, RecordHandle, SourceKind,
 };
 use crate::tui::theme;
 
@@ -303,8 +303,55 @@ fn draw_records(frame: &mut Frame, area: Rect, state: &AppState) {
     }
 }
 
-/// Draws the detail area: the semantic tree and/or hex, per the detail view.
+/// Draws the detail area: a tab bar (Inspect / Errors / Stats) plus the
+/// selected tab's content.
 fn draw_detail(
+    frame: &mut Frame,
+    area: Rect,
+    state: &AppState,
+    engine: Option<&SemanticEngine>,
+    horizontal: bool,
+) {
+    let rows = Layout::default()
+        .direction(Direction::Vertical)
+        .constraints([Constraint::Length(1), Constraint::Min(0)])
+        .split(area);
+    draw_tab_bar(frame, rows[0], state);
+    let content = rows[1];
+
+    match state.detail_tab {
+        DetailTab::Inspect => draw_inspect(frame, content, state, engine, horizontal),
+        DetailTab::Errors => {
+            // Clear stale inspect geometry so clicks don't mis-resolve.
+            state.semantic_area.set(Rect::default());
+            state.hex_area.set(Rect::default());
+            let focused = state.focus == Focus::Detail;
+            draw_pane(frame, content, "Errors", focused, error_lines(state));
+        }
+        DetailTab::Stats => {
+            state.semantic_area.set(Rect::default());
+            state.hex_area.set(Rect::default());
+            draw_stats(frame, content, state);
+        }
+    }
+}
+
+/// Draws the detail tab bar.
+fn draw_tab_bar(frame: &mut Frame, area: Rect, state: &AppState) {
+    let titles = ["Inspect", "Errors", "Stats"];
+    let tabs = Tabs::new(titles)
+        .select(state.detail_tab.index())
+        .highlight_style(
+            Style::default()
+                .fg(theme::ACCENT)
+                .add_modifier(Modifier::BOLD),
+        )
+        .divider("│");
+    frame.render_widget(tabs, area);
+}
+
+/// The Inspect tab: semantic tree and/or hex, per the detail view.
+fn draw_inspect(
     frame: &mut Frame,
     area: Rect,
     state: &AppState,
@@ -336,6 +383,39 @@ fn draw_detail(
             draw_hex(frame, halves[1], handle, state, focused);
         }
     }
+}
+
+/// The Stats tab: a per-category record-count bar chart.
+fn draw_stats(frame: &mut Frame, area: Rect, state: &AppState) {
+    let block = Block::default()
+        .borders(Borders::ALL)
+        .border_style(theme::pane_border(state.focus == Focus::Detail))
+        .title("Stats — records by category");
+
+    if state.category_stats.is_empty() {
+        frame.render_widget(Paragraph::new("no data".dark_gray()).block(block), area);
+        return;
+    }
+
+    let labels: Vec<(String, u64)> = state
+        .category_stats
+        .iter()
+        .map(|(cat, s)| (format!("CAT{cat:03}"), s.records))
+        .collect();
+    let data: Vec<(&str, u64)> = labels.iter().map(|(l, v)| (l.as_str(), *v)).collect();
+
+    let chart = BarChart::default()
+        .data(&data)
+        .bar_width(9)
+        .bar_gap(2)
+        .bar_style(Style::default().fg(theme::ACCENT))
+        .value_style(
+            Style::default()
+                .fg(ratatui::style::Color::Black)
+                .bg(theme::ACCENT),
+        )
+        .block(block);
+    frame.render_widget(chart, area);
 }
 
 /// Draws the hex pane and records its geometry for click→item mapping.
@@ -568,22 +648,14 @@ fn hex_view(handle: &RecordHandle, state: &AppState) -> Vec<Line<'static>> {
     hex::hex_lines(record_bytes, start, highlight)
 }
 
-/// Draws a centered modal overlay (help or error log) over the UI.
-fn draw_overlay(frame: &mut Frame, state: &AppState, overlay: Overlay) {
+/// Draws the centered help overlay over the UI.
+fn draw_overlay(frame: &mut Frame, _state: &AppState, overlay: Overlay) {
     let (title, lines) = match overlay {
         Overlay::Help => ("Help — keys (any key closes)", help_lines()),
-        Overlay::Errors => ("Decode errors (any key closes)", error_lines(state)),
     };
     let area = centered_rect(72, 72, frame.area());
     frame.render_widget(Clear, area);
-
-    // Errors may overflow; scroll to keep the most recent visible. Help fits.
-    let inner = area.height.saturating_sub(2) as usize;
-    let scroll = match overlay {
-        Overlay::Errors => lines.len().saturating_sub(inner),
-        Overlay::Help => 0,
-    };
-    let para = Paragraph::new(lines).scroll((scroll as u16, 0)).block(
+    let para = Paragraph::new(lines).block(
         Block::default()
             .borders(Borders::ALL)
             .border_style(Style::default().fg(theme::ACCENT))
@@ -593,23 +665,25 @@ fn draw_overlay(frame: &mut Frame, state: &AppState, overlay: Overlay) {
 }
 
 fn help_lines() -> Vec<Line<'static>> {
-    const KEYS: [(&str, &str); 16] = [
+    const KEYS: [(&str, &str); 18] = [
         ("q", "quit"),
         ("p", "pause/resume (ingest continues)"),
         ("j / k, ↑ / ↓", "move in the focused pane"),
-        ("mouse wheel", "scroll the focused pane"),
-        ("click", "select a row / focus a pane"),
+        ("PgUp/PgDn, ^u/^d", "page / half-page jump"),
+        ("mouse wheel", "scroll the pane under the cursor"),
+        ("click", "select row / item; click selected row to dive"),
         ("tab / enter", "dive Records → Detail"),
         ("esc", "back to Records / close prompt"),
         ("G / End", "jump to newest, follow"),
         ("g / Home", "jump to oldest"),
         ("v", "cycle detail view (split / semantic / hex)"),
         ("L", "cycle layout (stacked / side)"),
+        ("[ / ]", "switch detail tab (Inspect/Errors/Stats)"),
         ("/", "filter (cat=, frn=, sac=, sic=, text=)"),
-        ("s", "save selected raw block"),
-        ("e", "export visible records"),
-        ("E", "error log"),
+        ("s / e", "save block / export visible"),
+        ("E / C", "Errors tab / Stats tab"),
         ("?", "this help"),
+        ("", ""),
     ];
     KEYS.iter()
         .map(|(key, desc)| Line::from(vec![format!("  {key:<14}").yellow().bold(), (*desc).into()]))
@@ -683,6 +757,6 @@ fn draw_footer(frame: &mut Frame, area: Rect, state: &AppState) {
         return;
     }
 
-    let footer = "q quit | p pause | j/k move | tab dive | G newest | v view | L layout | / filter | s save | e export | E errors | ? help";
+    let footer = "q quit | p pause | j/k move | tab dive | G newest | v view | L layout | [ ] tabs | / filter | s save | e export | ? help";
     frame.render_widget(Paragraph::new(footer.dark_gray()), area);
 }

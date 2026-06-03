@@ -161,7 +161,30 @@ pub enum SourceKind {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Overlay {
     Help,
+}
+
+/// Which view the detail area shows, selected by a tab bar.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DetailTab {
+    Inspect,
     Errors,
+    Stats,
+}
+
+impl DetailTab {
+    pub const ALL: [DetailTab; 3] = [DetailTab::Inspect, DetailTab::Errors, DetailTab::Stats];
+
+    pub fn index(self) -> usize {
+        Self::ALL.iter().position(|t| *t == self).unwrap_or(0)
+    }
+
+    pub fn next(self) -> Self {
+        Self::ALL[(self.index() + 1) % Self::ALL.len()]
+    }
+
+    pub fn prev(self) -> Self {
+        Self::ALL[(self.index() + Self::ALL.len() - 1) % Self::ALL.len()]
+    }
 }
 
 /// Overall pane arrangement, cycled by the user.
@@ -195,6 +218,7 @@ pub struct AppState {
     pub selected_item: usize,
     pub focus: Focus,
     pub detail: DetailView,
+    pub detail_tab: DetailTab,
     pub layout: LayoutMode,
     pub blocks: VecDeque<Arc<BlockEntry>>,
     /// Full ring of records; `visible` is the filtered projection shown.
@@ -257,6 +281,7 @@ impl AppState {
             selected_item: 0,
             focus: Focus::Records,
             detail: DetailView::Split,
+            detail_tab: DetailTab::Inspect,
             layout: LayoutMode::Stacked,
             blocks: VecDeque::new(),
             records: VecDeque::new(),
