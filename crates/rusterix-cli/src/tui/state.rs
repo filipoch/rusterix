@@ -148,6 +148,13 @@ pub enum PendingAction {
     ExportVisible,
 }
 
+/// Where this session's records come from.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SourceKind {
+    File,
+    Udp,
+}
+
 /// A modal overlay drawn over the main UI.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Overlay {
@@ -206,11 +213,13 @@ pub struct AppState {
     pub max_records: usize,
     /// Records dropped from the front of the ring (surfaced in the status bar).
     pub dropped: u64,
-    /// Live byte/datagram counters (live mode only).
+    /// Live byte/datagram counters (channel-fed sources).
     pub live_bytes: u64,
     pub live_datagrams: u64,
-    /// Whether this session ingests from a live source.
-    pub live: bool,
+    /// Where records come from (affects status display).
+    pub source: SourceKind,
+    /// True while a file reader is still streaming (cleared at EOF).
+    pub loading: bool,
     /// Set when the user requests quit.
     pub should_quit: bool,
     /// Transient status message for the message line.
@@ -242,7 +251,8 @@ impl AppState {
             dropped: 0,
             live_bytes: 0,
             live_datagrams: 0,
-            live: false,
+            source: SourceKind::File,
+            loading: false,
             should_quit: false,
             message: None,
         }

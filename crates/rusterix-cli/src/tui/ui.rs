@@ -8,7 +8,9 @@ use ratatui::widgets::{Block, Borders, Cell, Clear, Paragraph, Row, Table, Table
 
 use crate::tui::hex;
 use crate::tui::semantic::{self, SemanticEngine};
-use crate::tui::state::{AppState, DetailView, Focus, LayoutMode, Overlay, RecordHandle};
+use crate::tui::state::{
+    AppState, DetailView, Focus, LayoutMode, Overlay, RecordHandle, SourceKind,
+};
 
 /// Draws the whole UI, arranging panes per the active layout.
 pub fn draw(frame: &mut Frame, state: &AppState, engine: Option<&SemanticEngine>) {
@@ -60,7 +62,14 @@ pub fn draw(frame: &mut Frame, state: &AppState, engine: Option<&SemanticEngine>
 }
 
 fn draw_status(frame: &mut Frame, area: Rect, state: &AppState) {
-    let mode = if state.paused { "PAUSED" } else { "LIVE" };
+    let mode = if state.paused {
+        "PAUSED"
+    } else {
+        match state.source {
+            SourceKind::Udp => "LIVE",
+            SourceKind::File => "FILE",
+        }
+    };
     let follow = if state.follow { "follow" } else { "inspect" };
 
     // Per-category counters folded into the status line (replaces a pane).
@@ -91,12 +100,16 @@ fn draw_status(frame: &mut Frame, area: Rect, state: &AppState) {
         },
         state.dropped,
     );
-    if state.live {
-        line.push_str(&format!(
+    match state.source {
+        SourceKind::Udp => line.push_str(&format!(
             " | {} dgrams, {}",
             state.live_datagrams,
             human_bytes(state.live_bytes)
-        ));
+        )),
+        SourceKind::File if state.loading => {
+            line.push_str(&format!(" | loading… {}", human_bytes(state.live_bytes)));
+        }
+        SourceKind::File => {}
     }
     if !state.errors.is_empty() {
         line.push_str(&format!(" | {} errors (E)", state.errors.len()));
@@ -117,9 +130,21 @@ fn draw_records(frame: &mut Frame, area: Rect, state: &AppState) {
     let selected_row = state.selected_row();
     let focused = state.focus == Focus::Records;
 
+    // Window to the viewport: build rows only for what's visible on screen, not
+    // for the whole (potentially 100k-row) set. Borders take 2 rows, header 1.
+    let view_h = area.height.saturating_sub(3) as usize;
+    let total = state.visible.len();
+    let sel = selected_row.unwrap_or(0);
+    let offset = sel
+        .saturating_sub(view_h.saturating_sub(1))
+        .min(total.saturating_sub(view_h));
+    let end = (offset + view_h).min(total);
+
     let rows: Vec<Row> = state
         .visible
         .iter()
+        .skip(offset)
+        .take(end - offset)
         .map(|h| {
             let meta = h.meta();
             let summary = &meta.summary;
@@ -182,8 +207,9 @@ fn draw_records(frame: &mut Frame, area: Rect, state: &AppState) {
             .title(title),
     );
 
+    // Selection is relative to the windowed slice.
     let mut ts = TableState::default();
-    ts.select(selected_row);
+    ts.select(selected_row.map(|row| row.saturating_sub(offset)));
     frame.render_stateful_widget(table, area, &mut ts);
 }
 

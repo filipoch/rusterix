@@ -2,13 +2,13 @@
 
 use std::io;
 use std::sync::atomic::Ordering;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use ratatui::DefaultTerminal;
 use ratatui::crossterm::event::{self, Event, KeyEventKind};
 
 use crate::tui::event::handle_key;
-use crate::tui::live::{IngestMsg, LiveSource};
+use crate::tui::live::LiveSource;
 use crate::tui::semantic::SemanticEngine;
 use crate::tui::state::{AppState, PendingAction};
 use crate::tui::{export, ui};
@@ -33,6 +33,7 @@ fn run_loop(
     engine: Option<&SemanticEngine>,
     live: Option<&LiveSource>,
 ) -> io::Result<()> {
+    let mut last_refilter = Instant::now();
     while !state.should_quit {
         if let Some(live) = live {
             drain_live(state, live);
@@ -41,14 +42,27 @@ fn run_loop(
             perform_action(state, engine, action);
         }
         // While paused, the displayed (filtered) view stays frozen even as the
-        // ring keeps ingesting.
-        if state.refilter_needed && !state.paused {
+        // ring keeps ingesting. While a file streams in, throttle the (O(ring))
+        // refilter so it doesn't dominate the frame; the view still refreshes
+        // ~10x/s.
+        if state.refilter_needed
+            && !state.paused
+            && (!state.loading || last_refilter.elapsed() >= Duration::from_millis(100))
+        {
             state.refilter(engine);
+            last_refilter = Instant::now();
         }
         terminal.draw(|frame| ui::draw(frame, state, engine))?;
 
-        // Shorter poll in live mode so new data appears promptly.
-        let timeout = if live.is_some() { 100 } else { 200 };
+        // Poll fast while a file streams in (keeps the channel drained and the
+        // UI responsive), moderately for live UDP, slowly when idle.
+        let timeout = if state.loading {
+            16
+        } else if live.is_some() {
+            100
+        } else {
+            200
+        };
         if event::poll(Duration::from_millis(timeout))?
             && let Event::Key(key) = event::read()?
             && key.kind == KeyEventKind::Press
@@ -80,12 +94,21 @@ fn perform_action(state: &mut AppState, engine: Option<&SemanticEngine>, action:
 fn drain_live(state: &mut AppState, live: &LiveSource) {
     state.live_bytes = live.stats.bytes.load(Ordering::Relaxed);
     state.live_datagrams = live.stats.datagrams.load(Ordering::Relaxed);
+    state.loading = !live.stats.done.load(Ordering::Relaxed);
 
-    // Bound work per frame so a fast feed cannot starve the UI.
+    // Drain batches the reader produced. push_block is cheap relative to the
+    // reader's decode, so the channel stays small; the cap only bounds a single
+    // frame's worst case.
     for _ in 0..10_000 {
         match live.rx.try_recv() {
-            Ok(IngestMsg::Block(block)) => state.push_block(block),
-            Ok(IngestMsg::Error(row)) => state.push_error(row),
+            Ok(batch) => {
+                for block in batch.blocks {
+                    state.push_block(block);
+                }
+                for row in batch.errors {
+                    state.push_error(row);
+                }
+            }
             Err(_) => break,
         }
     }
