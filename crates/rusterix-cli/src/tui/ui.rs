@@ -449,7 +449,7 @@ fn draw_footer(frame: &mut Frame, area: Rect, state: &AppState) {
         return;
     }
 
-    let footer = "q quit | p pause | j/k move | tab dive | esc back | G newest | v view | L layout | / filter | ? help";
+    let footer = "q quit | p pause | j/k move | tab dive | G newest | v view | L layout | / filter | s save | e export | ? help";
     let para = Paragraph::new(footer).style(Style::default().fg(Color::DarkGray));
     frame.render_widget(para, area);
 }

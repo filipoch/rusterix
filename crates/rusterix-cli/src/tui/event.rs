@@ -3,7 +3,7 @@
 use ratatui::crossterm::event::{KeyCode, KeyEvent};
 
 use crate::tui::filter::Filter;
-use crate::tui::state::{AppState, Focus, Prompt};
+use crate::tui::state::{AppState, Focus, PendingAction, Prompt};
 
 /// Applies one key press to the state.
 pub fn handle_key(state: &mut AppState, key: KeyEvent) {
@@ -26,6 +26,8 @@ pub fn handle_key(state: &mut AppState, key: KeyEvent) {
         KeyCode::Char('G') | KeyCode::End => follow_newest(state),
         KeyCode::Char('g') | KeyCode::Home => goto_oldest(state),
         KeyCode::Char('/') => open_filter_prompt(state),
+        KeyCode::Char('s') => state.pending_action = Some(PendingAction::SaveBlock),
+        KeyCode::Char('e') => state.pending_action = Some(PendingAction::ExportVisible),
         KeyCode::Char('?') => {
             state.message = Some("help overlay arrives in a later milestone".into());
         }

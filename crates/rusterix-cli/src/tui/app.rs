@@ -10,8 +10,8 @@ use ratatui::crossterm::event::{self, Event, KeyEventKind};
 use crate::tui::event::handle_key;
 use crate::tui::live::{IngestMsg, LiveSource};
 use crate::tui::semantic::SemanticEngine;
-use crate::tui::state::AppState;
-use crate::tui::ui;
+use crate::tui::state::{AppState, PendingAction};
+use crate::tui::{export, ui};
 
 /// Runs the TUI to completion, restoring the terminal on exit.
 ///
@@ -37,6 +37,9 @@ fn run_loop(
         if let Some(live) = live {
             drain_live(state, live);
         }
+        if let Some(action) = state.pending_action.take() {
+            perform_action(state, engine, action);
+        }
         // While paused, the displayed (filtered) view stays frozen even as the
         // ring keeps ingesting.
         if state.refilter_needed && !state.paused {
@@ -54,6 +57,22 @@ fn run_loop(
         }
     }
     Ok(())
+}
+
+/// Runs a deferred save/export action, reporting the outcome via the message
+/// line.
+fn perform_action(state: &mut AppState, engine: Option<&SemanticEngine>, action: PendingAction) {
+    let result = match action {
+        PendingAction::SaveBlock => {
+            export::save_selected_block(state).map(|path| format!("saved {}", path.display()))
+        }
+        PendingAction::ExportVisible => export::export_visible(state, engine)
+            .map(|(path, n)| format!("exported {n} records to {}", path.display())),
+    };
+    state.message = Some(match result {
+        Ok(msg) => msg,
+        Err(err) => format!("error: {err}"),
+    });
 }
 
 /// Drains decoded blocks/errors from the reader into the ring. Ingest continues

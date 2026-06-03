@@ -138,6 +138,16 @@ pub struct Prompt {
     pub input: String,
 }
 
+/// A deferred action performed by the app loop (which holds the semantic
+/// engine), requested from key handling.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PendingAction {
+    /// Save the selected record's raw block to a file.
+    SaveBlock,
+    /// Export the visible (filtered) records to a text file.
+    ExportVisible,
+}
+
 /// Overall pane arrangement, cycled by the user.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LayoutMode {
@@ -180,6 +190,8 @@ pub struct AppState {
     pub refilter_needed: bool,
     /// Active text prompt, if any.
     pub prompt: Option<Prompt>,
+    /// A deferred save/export action to run on the next loop turn.
+    pub pending_action: Option<PendingAction>,
     pub category_stats: BTreeMap<u8, CategoryStats>,
     pub errors: VecDeque<DecodeErrorRow>,
     pub max_records: usize,
@@ -213,6 +225,7 @@ impl AppState {
             filter: Filter::default(),
             refilter_needed: true,
             prompt: None,
+            pending_action: None,
             category_stats: BTreeMap::new(),
             errors: VecDeque::new(),
             max_records: max_records.max(1),

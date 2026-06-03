@@ -115,6 +115,25 @@ pub fn record_for<'a>(
     block.records().iter().find(|r| r.record_idx == record_idx)
 }
 
+/// Renders a record as indented multi-line plain text (item headers + fields),
+/// used for export.
+pub fn record_plaintext(record: &SemanticRecord) -> String {
+    let mut out = String::new();
+    for (item, fields) in &record.items {
+        out.push_str("  ");
+        out.push_str(item);
+        out.push('\n');
+        for field in fields {
+            out.push_str(&format!(
+                "    {}: {}\n",
+                field.field,
+                format_field_value(&field.value)
+            ));
+        }
+    }
+    out
+}
+
 /// Flattens a record's items and fields into one searchable string (used by the
 /// `text=` filter).
 pub fn record_text(record: &SemanticRecord) -> String {

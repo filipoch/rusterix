@@ -3,6 +3,7 @@
 mod app;
 mod decode;
 mod event;
+mod export;
 mod filter;
 mod hex;
 mod live;
