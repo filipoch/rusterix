@@ -11,7 +11,7 @@
 //!   channel in live mode.
 //! - Selection is keyed by a stable `global_idx`, immune to ring eviction.
 
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::collections::{BTreeMap, VecDeque};
 use std::sync::{Arc, OnceLock};
 
@@ -231,6 +231,11 @@ pub struct AppState {
     pub detail_area: Cell<Rect>,
     /// First visible record index in the records viewport (for click→row).
     pub records_offset: Cell<usize>,
+    /// Semantic pane geometry and per-line→item map, for click→item.
+    pub semantic_area: Cell<Rect>,
+    pub semantic_scroll: Cell<usize>,
+    /// For each rendered semantic line, the item index it belongs to (if any).
+    pub semantic_line_items: RefCell<Vec<Option<usize>>>,
 }
 
 impl AppState {
@@ -265,6 +270,9 @@ impl AppState {
             records_area: Cell::new(Rect::default()),
             detail_area: Cell::new(Rect::default()),
             records_offset: Cell::new(0),
+            semantic_area: Cell::new(Rect::default()),
+            semantic_scroll: Cell::new(0),
+            semantic_line_items: RefCell::new(Vec::new()),
         }
     }
 

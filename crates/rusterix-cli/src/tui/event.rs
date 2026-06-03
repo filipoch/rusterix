@@ -185,11 +185,27 @@ pub fn handle_mouse(state: &mut AppState, mouse: MouseEvent) {
         MouseEventKind::Down(MouseButton::Left) => {
             if in_records {
                 click_record(state, row);
+            } else if contains(state.semantic_area.get(), col, row) {
+                click_semantic(state, row);
             } else if in_detail {
                 state.focus = Focus::Detail;
             }
         }
         _ => {}
+    }
+}
+
+/// Selects the item (FRN) under `row` in the semantic pane and focuses Detail.
+fn click_semantic(state: &mut AppState, row: u16) {
+    state.focus = Focus::Detail;
+    let area = state.semantic_area.get();
+    let content_start = area.y + 1; // skip the top border
+    if row < content_start {
+        return;
+    }
+    let line = state.semantic_scroll.get() + (row - content_start) as usize;
+    if let Some(Some(item)) = state.semantic_line_items.borrow().get(line).copied() {
+        state.selected_item = item;
     }
 }
 

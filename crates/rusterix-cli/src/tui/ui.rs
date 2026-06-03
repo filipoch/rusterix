@@ -284,12 +284,16 @@ fn draw_semantic(
     engine: Option<&SemanticEngine>,
     focused: bool,
 ) {
-    let (lines, selected_line) = semantic_tree(handle, state, engine);
+    let (lines, selected_line, line_items) = semantic_tree(handle, state, engine);
     let inner = area.height.saturating_sub(2) as usize;
     let scroll = match selected_line {
         Some(line) if inner > 0 && line >= inner => line - inner + 1,
         _ => 0,
     };
+    // Record geometry + line→item map so a click can select the item under it.
+    state.semantic_area.set(area);
+    state.semantic_scroll.set(scroll);
+    *state.semantic_line_items.borrow_mut() = line_items;
     draw_scrolled(frame, area, "Semantic", focused, lines, scroll);
 }
 
@@ -347,10 +351,14 @@ fn semantic_tree(
     handle: &RecordHandle,
     state: &AppState,
     engine: Option<&SemanticEngine>,
-) -> (Vec<Line<'static>>, Option<usize>) {
+) -> (Vec<Line<'static>>, Option<usize>, Vec<Option<usize>>) {
     let meta = handle.meta();
     if meta.items.is_empty() {
-        return (vec!["record has no items".dark_gray().into()], None);
+        return (
+            vec!["record has no items".dark_gray().into()],
+            None,
+            vec![None],
+        );
     }
 
     let resources = engine.and_then(|e| e.resources(handle.block.binding));
@@ -358,6 +366,8 @@ fn semantic_tree(
     let select_active = state.focus == Focus::Detail;
 
     let mut lines = Vec::new();
+    // Parallel to `lines`: which item index each line belongs to (for clicks).
+    let mut line_items: Vec<Option<usize>> = Vec::new();
     let mut shown_tokens = Vec::new();
     let mut selected_line = None;
 
@@ -376,6 +386,7 @@ fn semantic_tree(
             desc.map(String::as_str),
             selected,
         ));
+        line_items.push(Some(idx));
 
         if let (Some(token), Some(record)) = (token, record)
             && let Some(fields) = record.items.get(token)
@@ -387,29 +398,33 @@ fn semantic_tree(
                     &semantic::format_field_value(&field.value),
                     selected,
                 ));
+                line_items.push(Some(idx));
             }
         }
     }
 
     // Surface any decoded items that didn't map to a structural FRN (e.g. nested
-    // constructs) so no decoded data is silently dropped.
+    // constructs) so no decoded data is silently dropped. These aren't
+    // selectable items, so they map to None.
     if let Some(record) = record {
         for (token, fields) in &record.items {
             if shown_tokens.iter().any(|t| t == token) {
                 continue;
             }
             lines.push(Line::from(token.clone().cyan().bold()));
+            line_items.push(None);
             for field in fields {
                 lines.push(field_line(
                     &field.field,
                     &semantic::format_field_value(&field.value),
                     false,
                 ));
+                line_items.push(None);
             }
         }
     }
 
-    (lines, selected_line)
+    (lines, selected_line, line_items)
 }
 
 /// An item header line: `FRN n  TOKEN  Description  (lenB)`.
