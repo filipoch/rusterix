@@ -236,6 +236,9 @@ pub struct AppState {
     pub semantic_scroll: Cell<usize>,
     /// For each rendered semantic line, the item index it belongs to (if any).
     pub semantic_line_items: RefCell<Vec<Option<usize>>>,
+    /// Hex pane geometry and the block offset of its first byte, for click→item.
+    pub hex_area: Cell<Rect>,
+    pub hex_start: Cell<usize>,
 }
 
 impl AppState {
@@ -273,6 +276,8 @@ impl AppState {
             semantic_area: Cell::new(Rect::default()),
             semantic_scroll: Cell::new(0),
             semantic_line_items: RefCell::new(Vec::new()),
+            hex_area: Cell::new(Rect::default()),
+            hex_start: Cell::new(0),
         }
     }
 

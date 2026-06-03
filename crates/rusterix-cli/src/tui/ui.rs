@@ -145,11 +145,17 @@ fn draw_records(frame: &mut Frame, area: Rect, state: &AppState) {
     let view_h = area.height.saturating_sub(3) as usize;
     let total = state.visible.len();
     let sel = selected_row.unwrap_or(0);
-    let offset = sel
-        .saturating_sub(view_h.saturating_sub(1))
-        .min(total.saturating_sub(view_h));
-    let end = (offset + view_h).min(total);
+    // Stable viewport: keep the previous offset and only scroll when the
+    // selection leaves it, so the selected row doesn't jump around and a click
+    // lands on the same record on a second press.
+    let mut offset = state.records_offset.get().min(total.saturating_sub(view_h));
+    if sel < offset {
+        offset = sel;
+    } else if view_h > 0 && sel >= offset + view_h {
+        offset = sel + 1 - view_h;
+    }
     state.records_offset.set(offset);
+    let end = (offset + view_h).min(total);
 
     let rows: Vec<Row> = state
         .visible
@@ -257,7 +263,7 @@ fn draw_detail(
     };
 
     match state.detail {
-        DetailView::Hex => draw_pane(frame, area, "Hex", focused, hex_view(handle, state)),
+        DetailView::Hex => draw_hex(frame, area, handle, state, focused),
         DetailView::Semantic => draw_semantic(frame, area, handle, state, engine, focused),
         DetailView::Split => {
             let dir = if horizontal {
@@ -270,9 +276,23 @@ fn draw_detail(
                 .constraints([Constraint::Percentage(58), Constraint::Percentage(42)])
                 .split(area);
             draw_semantic(frame, halves[0], handle, state, engine, focused);
-            draw_pane(frame, halves[1], "Hex", focused, hex_view(handle, state));
+            draw_hex(frame, halves[1], handle, state, focused);
         }
     }
+}
+
+/// Draws the hex pane and records its geometry for click→item mapping.
+fn draw_hex(frame: &mut Frame, area: Rect, handle: &RecordHandle, state: &AppState, focused: bool) {
+    let start = handle
+        .meta()
+        .items
+        .iter()
+        .map(|i| i.off as usize)
+        .min()
+        .unwrap_or(0);
+    state.hex_area.set(area);
+    state.hex_start.set(start);
+    draw_pane(frame, area, "Hex", focused, hex_view(handle, state));
 }
 
 /// Draws the semantic tree, auto-scrolling so the inspected item stays visible.

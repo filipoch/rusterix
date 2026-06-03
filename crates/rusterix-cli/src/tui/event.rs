@@ -1,9 +1,12 @@
 //! Keyboard and mouse handling. Maps input events onto [`AppState`] transitions.
 
-use ratatui::crossterm::event::{KeyCode, KeyEvent, MouseButton, MouseEvent, MouseEventKind};
+use ratatui::crossterm::event::{
+    KeyCode, KeyEvent, KeyModifiers, MouseButton, MouseEvent, MouseEventKind,
+};
 use ratatui::layout::Rect;
 
 use crate::tui::filter::Filter;
+use crate::tui::hex;
 use crate::tui::state::{AppState, Focus, Overlay, PendingAction, Prompt};
 
 /// Applies one key press to the state.
@@ -25,9 +28,27 @@ pub fn handle_key(state: &mut AppState, key: KeyEvent) {
     }
 
     state.message = None;
+
+    // Ctrl-d / Ctrl-u: half-page jump in the focused pane.
+    if key.modifiers.contains(KeyModifiers::CONTROL) {
+        match key.code {
+            KeyCode::Char('d') => {
+                page(state, true, true);
+                return;
+            }
+            KeyCode::Char('u') => {
+                page(state, false, true);
+                return;
+            }
+            _ => {}
+        }
+    }
+
     match key.code {
         KeyCode::Char('q') => state.should_quit = true,
         KeyCode::Char('p') => state.paused = !state.paused,
+        KeyCode::PageDown => page(state, true, false),
+        KeyCode::PageUp => page(state, false, false),
         KeyCode::Char('v') => state.detail = state.detail.next(),
         KeyCode::Char('L') => state.layout = state.layout.next(),
         KeyCode::Up | KeyCode::Char('k') => move_up(state),
@@ -145,6 +166,24 @@ fn records_move(state: &mut AppState, down: bool) {
     }
 }
 
+/// Jumps a (half-)page in the focused pane.
+fn page(state: &mut AppState, down: bool, half: bool) {
+    let pane_h = match state.focus {
+        Focus::Records => state.records_area.get().height.saturating_sub(3) as usize,
+        Focus::Detail => state.semantic_area.get().height.saturating_sub(2) as usize,
+    };
+    let mut steps = pane_h.max(1);
+    if half {
+        steps = (steps / 2).max(1);
+    }
+    for _ in 0..steps {
+        match state.focus {
+            Focus::Records => records_move(state, down),
+            Focus::Detail => detail_move(state, down),
+        }
+    }
+}
+
 /// Moves the item cursor within the selected record.
 fn detail_move(state: &mut AppState, down: bool) {
     if down {
@@ -183,15 +222,81 @@ pub fn handle_mouse(state: &mut AppState, mouse: MouseEvent) {
             }
         }
         MouseEventKind::Down(MouseButton::Left) => {
-            if in_records {
+            if on_records_scrollbar(state, col, row) {
+                scrollbar_jump(state, row);
+            } else if in_records {
                 click_record(state, row);
             } else if contains(state.semantic_area.get(), col, row) {
                 click_semantic(state, row);
+            } else if contains(state.hex_area.get(), col, row) {
+                click_hex(state, col, row);
             } else if in_detail {
                 state.focus = Focus::Detail;
             }
         }
+        // Dragging on the records scrollbar scrubs the selection.
+        MouseEventKind::Drag(MouseButton::Left) if on_records_scrollbar(state, col, row) => {
+            scrollbar_jump(state, row);
+        }
         _ => {}
+    }
+}
+
+/// Whether (col,row) is on the records scrollbar (rightmost column, when shown).
+fn on_records_scrollbar(state: &AppState, col: u16, row: u16) -> bool {
+    let area = state.records_area.get();
+    let view_h = area.height.saturating_sub(3) as usize;
+    if state.visible.len() <= view_h || area.width == 0 {
+        return false; // no scrollbar drawn
+    }
+    let track_top = area.y + 1;
+    let track_bottom = area.y + area.height.saturating_sub(1);
+    col == area.x + area.width - 1 && row >= track_top && row < track_bottom
+}
+
+/// Jumps the record selection proportionally to a scrollbar position.
+fn scrollbar_jump(state: &mut AppState, row: u16) {
+    let total = state.visible.len();
+    if total == 0 {
+        return;
+    }
+    let area = state.records_area.get();
+    let track_top = area.y + 1;
+    let track_h = area.height.saturating_sub(2).max(1);
+    let rel = row.saturating_sub(track_top).min(track_h - 1) as f64;
+    let frac = rel / (track_h - 1).max(1) as f64;
+    let target = ((total - 1) as f64 * frac).round() as usize;
+    state.selected_global = state.visible[target].global_idx;
+    state.focus = Focus::Records;
+    state.follow = target == total - 1;
+}
+
+/// Selects the item whose byte was clicked in the hex pane, focusing Detail.
+fn click_hex(state: &mut AppState, col: u16, row: u16) {
+    state.focus = Focus::Detail;
+    let area = state.hex_area.get();
+    let (row_start, col_start) = (area.y + 1, area.x + 1);
+    if row < row_start || col < col_start {
+        return;
+    }
+    let line = (row - row_start) as usize;
+    let col_in = (col - col_start) as usize;
+    if col_in < hex::ROW_PREFIX {
+        return;
+    }
+    let byte_in_row = (col_in - hex::ROW_PREFIX) / hex::BYTE_STRIDE;
+    if byte_in_row >= hex::BYTES_PER_ROW {
+        return; // clicked in the ascii gutter
+    }
+    let offset = state.hex_start.get() + line * hex::BYTES_PER_ROW + byte_in_row;
+    let idx = state.selected_handle().and_then(|h| {
+        h.meta().items.iter().position(|i| {
+            let s = i.off as usize;
+            offset >= s && offset < s + i.len as usize
+        })
+    });
+    if let Some(idx) = idx {
+        state.selected_item = idx;
     }
 }
 
@@ -219,9 +324,16 @@ fn click_record(state: &mut AppState, row: u16) {
     }
     let target = state.records_offset.get() + (row - data_start) as usize;
     if target < state.visible.len() {
-        state.selected_global = state.visible[target].global_idx;
-        state.focus = Focus::Records;
-        state.follow = target == state.visible.len() - 1;
+        let global = state.visible[target].global_idx;
+        // Clicking the already-selected row (while Records is focused) dives in.
+        if state.focus == Focus::Records && state.selected_global == global {
+            state.focus = Focus::Detail;
+            state.selected_item = 0;
+        } else {
+            state.selected_global = global;
+            state.focus = Focus::Records;
+            state.follow = target == state.visible.len() - 1;
+        }
     }
 }
 

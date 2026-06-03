@@ -5,9 +5,15 @@ use std::ops::Range;
 use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
 
-const BYTES_PER_ROW: usize = 16;
+pub const BYTES_PER_ROW: usize = 16;
+/// Columns before the first hex pair: 6-digit address + two spaces.
+pub const ROW_PREFIX: usize = 8;
+/// Columns per byte in the hex column (`hh ` → 3).
+pub const BYTE_STRIDE: usize = 3;
 
-/// Plain, unstyled hex dump. Stable output, used for tests and fallbacks.
+/// Plain, unstyled hex dump. Stable output, kept for tests and as a future
+/// plain-text export fallback.
+#[allow(dead_code)]
 ///
 /// Each row is `OOOOOO  hh hh ..  |ascii|`, base address `base`.
 pub fn hex_dump(data: &[u8], base: usize) -> String {
