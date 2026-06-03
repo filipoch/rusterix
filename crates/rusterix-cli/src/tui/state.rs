@@ -148,6 +148,13 @@ pub enum PendingAction {
     ExportVisible,
 }
 
+/// A modal overlay drawn over the main UI.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Overlay {
+    Help,
+    Errors,
+}
+
 /// Overall pane arrangement, cycled by the user.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LayoutMode {
@@ -192,6 +199,8 @@ pub struct AppState {
     pub prompt: Option<Prompt>,
     /// A deferred save/export action to run on the next loop turn.
     pub pending_action: Option<PendingAction>,
+    /// Active modal overlay, if any.
+    pub overlay: Option<Overlay>,
     pub category_stats: BTreeMap<u8, CategoryStats>,
     pub errors: VecDeque<DecodeErrorRow>,
     pub max_records: usize,
@@ -226,6 +235,7 @@ impl AppState {
             refilter_needed: true,
             prompt: None,
             pending_action: None,
+            overlay: None,
             category_stats: BTreeMap::new(),
             errors: VecDeque::new(),
             max_records: max_records.max(1),

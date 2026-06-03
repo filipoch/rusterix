@@ -4,11 +4,11 @@ use ratatui::Frame;
 use ratatui::layout::{Constraint, Direction, Layout, Rect};
 use ratatui::style::{Color, Modifier, Style};
 use ratatui::text::{Line, Span};
-use ratatui::widgets::{Block, Borders, Cell, Paragraph, Row, Table, TableState};
+use ratatui::widgets::{Block, Borders, Cell, Clear, Paragraph, Row, Table, TableState};
 
 use crate::tui::hex;
 use crate::tui::semantic::{self, SemanticEngine};
-use crate::tui::state::{AppState, DetailView, Focus, LayoutMode, RecordHandle};
+use crate::tui::state::{AppState, DetailView, Focus, LayoutMode, Overlay, RecordHandle};
 
 /// Draws the whole UI, arranging panes per the active layout.
 pub fn draw(frame: &mut Frame, state: &AppState, engine: Option<&SemanticEngine>) {
@@ -53,6 +53,10 @@ pub fn draw(frame: &mut Frame, state: &AppState, engine: Option<&SemanticEngine>
     );
 
     draw_footer(frame, chunks[2], state);
+
+    if let Some(overlay) = state.overlay {
+        draw_overlay(frame, state, overlay);
+    }
 }
 
 fn draw_status(frame: &mut Frame, area: Rect, state: &AppState) {
@@ -93,6 +97,9 @@ fn draw_status(frame: &mut Frame, area: Rect, state: &AppState) {
             state.live_datagrams,
             human_bytes(state.live_bytes)
         ));
+    }
+    if !state.errors.is_empty() {
+        line.push_str(&format!(" | {} errors (E)", state.errors.len()));
     }
     if !state.filter.is_empty() {
         line.push_str(&format!(" | filter: {}", state.filter.raw));
@@ -197,14 +204,8 @@ fn draw_detail(
     };
 
     match state.detail {
-        DetailView::Hex => draw_pane(frame, area, "Hex", focused, hex_view(handle, state)),
-        DetailView::Semantic => draw_pane(
-            frame,
-            area,
-            "Semantic",
-            focused,
-            semantic_tree(handle, state, engine),
-        ),
+        DetailView::Hex => draw_pane(frame, area, "Hex", focused, hex_view(handle, state), 0),
+        DetailView::Semantic => draw_semantic(frame, area, handle, state, engine, focused),
         DetailView::Split => {
             let dir = if horizontal {
                 Direction::Horizontal
@@ -215,22 +216,42 @@ fn draw_detail(
                 .direction(dir)
                 .constraints([Constraint::Percentage(58), Constraint::Percentage(42)])
                 .split(area);
-            draw_pane(
-                frame,
-                halves[0],
-                "Semantic",
-                focused,
-                semantic_tree(handle, state, engine),
-            );
-            draw_pane(frame, halves[1], "Hex", focused, hex_view(handle, state));
+            draw_semantic(frame, halves[0], handle, state, engine, focused);
+            draw_pane(frame, halves[1], "Hex", focused, hex_view(handle, state), 0);
         }
     }
 }
 
+/// Draws the semantic tree, auto-scrolling so the inspected item stays visible.
+fn draw_semantic(
+    frame: &mut Frame,
+    area: Rect,
+    handle: &RecordHandle,
+    state: &AppState,
+    engine: Option<&SemanticEngine>,
+    focused: bool,
+) {
+    let (lines, selected_line) = semantic_tree(handle, state, engine);
+    // Keep the selected item's header within the pane's inner height.
+    let inner = area.height.saturating_sub(2) as usize;
+    let scroll = match selected_line {
+        Some(line) if inner > 0 && line >= inner => (line - inner + 1) as u16,
+        _ => 0,
+    };
+    draw_pane(frame, area, "Semantic", focused, lines, scroll);
+}
+
 /// Renders `lines` into a bordered, titled pane (highlighting the border when
-/// the detail area is focused).
-fn draw_pane(frame: &mut Frame, area: Rect, title: &str, focused: bool, lines: Vec<Line<'static>>) {
-    let para = Paragraph::new(lines).block(
+/// the detail area is focused), vertically scrolled by `scroll` rows.
+fn draw_pane(
+    frame: &mut Frame,
+    area: Rect,
+    title: &str,
+    focused: bool,
+    lines: Vec<Line<'static>>,
+    scroll: u16,
+) {
+    let para = Paragraph::new(lines).scroll((scroll, 0)).block(
         Block::default()
             .borders(Borders::ALL)
             .border_style(pane_border(focused))
@@ -247,10 +268,10 @@ fn semantic_tree(
     handle: &RecordHandle,
     state: &AppState,
     engine: Option<&SemanticEngine>,
-) -> Vec<Line<'static>> {
+) -> (Vec<Line<'static>>, Option<usize>) {
     let meta = handle.meta();
     if meta.items.is_empty() {
-        return vec![dim_line("record has no items")];
+        return (vec![dim_line("record has no items")], None);
     }
 
     let resources = engine.and_then(|e| e.resources(handle.block.binding));
@@ -259,9 +280,13 @@ fn semantic_tree(
 
     let mut lines = Vec::new();
     let mut shown_tokens = Vec::new();
+    let mut selected_line = None;
 
     for (idx, item) in meta.items.iter().enumerate() {
         let selected = select_active && idx == state.selected_item;
+        if selected {
+            selected_line = Some(lines.len());
+        }
         let token = resources.as_ref().and_then(|r| r.tokens.get(&item.frn));
         let desc = resources.as_ref().and_then(|r| r.labels.get(&item.frn));
 
@@ -305,7 +330,7 @@ fn semantic_tree(
         }
     }
 
-    lines
+    (lines, selected_line)
 }
 
 /// An item header line: `FRN n  TOKEN  Description  (lenB)`.
@@ -405,6 +430,96 @@ fn hex_view(handle: &RecordHandle, state: &AppState) -> Vec<Line<'static>> {
     hex::hex_lines(record_bytes, start, highlight)
 }
 
+/// Draws a centered modal overlay (help or error log) over the UI.
+fn draw_overlay(frame: &mut Frame, state: &AppState, overlay: Overlay) {
+    let (title, lines) = match overlay {
+        Overlay::Help => ("Help — keys (any key closes)", help_lines()),
+        Overlay::Errors => ("Decode errors (any key closes)", error_lines(state)),
+    };
+    let area = centered_rect(70, 70, frame.area());
+    frame.render_widget(Clear, area);
+    let para = Paragraph::new(lines).block(
+        Block::default()
+            .borders(Borders::ALL)
+            .border_style(Style::default().fg(Color::Cyan))
+            .title(title),
+    );
+    frame.render_widget(para, area);
+}
+
+fn help_lines() -> Vec<Line<'static>> {
+    const KEYS: [(&str, &str); 13] = [
+        ("q", "quit"),
+        ("p", "pause/resume (ingest continues)"),
+        ("j / k, ↑ / ↓", "move in the focused pane"),
+        ("tab / enter", "dive Records → Detail"),
+        ("esc", "back to Records / close prompt"),
+        ("G / End", "jump to newest, follow"),
+        ("g / Home", "jump to oldest"),
+        ("v", "cycle detail view (split / semantic / hex)"),
+        ("L", "cycle layout (stacked / side)"),
+        ("/", "filter prompt (cat=, frn=, sac=, sic=, text=)"),
+        ("s", "save selected raw block"),
+        ("e", "export visible records"),
+        ("? / E", "this help / error log"),
+    ];
+    KEYS.iter()
+        .map(|(key, desc)| {
+            Line::from(vec![
+                Span::styled(
+                    format!("  {key:<14}"),
+                    Style::default()
+                        .fg(Color::Yellow)
+                        .add_modifier(Modifier::BOLD),
+                ),
+                Span::raw(*desc),
+            ])
+        })
+        .collect()
+}
+
+fn error_lines(state: &AppState) -> Vec<Line<'static>> {
+    if state.errors.is_empty() {
+        return vec![dim_line("  no decode errors")];
+    }
+    // Show the most recent errors first.
+    state
+        .errors
+        .iter()
+        .rev()
+        .take(200)
+        .map(|row| {
+            Line::from(vec![
+                Span::styled(
+                    format!("  blk#{} CAT{:03}  ", row.global_block_idx, row.category),
+                    Style::default().fg(Color::Red),
+                ),
+                Span::raw(row.message.clone()),
+            ])
+        })
+        .collect()
+}
+
+/// A rect centered in `area`, sized as a percentage of it.
+fn centered_rect(pct_x: u16, pct_y: u16, area: Rect) -> Rect {
+    let v = Layout::default()
+        .direction(Direction::Vertical)
+        .constraints([
+            Constraint::Percentage((100 - pct_y) / 2),
+            Constraint::Percentage(pct_y),
+            Constraint::Percentage((100 - pct_y) / 2),
+        ])
+        .split(area);
+    Layout::default()
+        .direction(Direction::Horizontal)
+        .constraints([
+            Constraint::Percentage((100 - pct_x) / 2),
+            Constraint::Percentage(pct_x),
+            Constraint::Percentage((100 - pct_x) / 2),
+        ])
+        .split(v[1])[1]
+}
+
 /// Compact human-readable byte count (e.g. `1.2 MB`).
 fn human_bytes(bytes: u64) -> String {
     const UNITS: [&str; 4] = ["B", "KB", "MB", "GB"];
@@ -449,7 +564,7 @@ fn draw_footer(frame: &mut Frame, area: Rect, state: &AppState) {
         return;
     }
 
-    let footer = "q quit | p pause | j/k move | tab dive | G newest | v view | L layout | / filter | s save | e export | ? help";
+    let footer = "q quit | p pause | j/k move | tab dive | G newest | v view | L layout | / filter | s save | e export | E errors | ? help";
     let para = Paragraph::new(footer).style(Style::default().fg(Color::DarkGray));
     frame.render_widget(para, area);
 }

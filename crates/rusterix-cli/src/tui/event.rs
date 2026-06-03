@@ -3,13 +3,23 @@
 use ratatui::crossterm::event::{KeyCode, KeyEvent};
 
 use crate::tui::filter::Filter;
-use crate::tui::state::{AppState, Focus, PendingAction, Prompt};
+use crate::tui::state::{AppState, Focus, Overlay, PendingAction, Prompt};
 
 /// Applies one key press to the state.
 pub fn handle_key(state: &mut AppState, key: KeyEvent) {
     // While a prompt is open, keystrokes edit it.
     if state.prompt.is_some() {
         handle_prompt_key(state, key);
+        return;
+    }
+
+    // A modal overlay captures input: quit still works, anything else dismisses.
+    if state.overlay.is_some() {
+        if matches!(key.code, KeyCode::Char('q')) {
+            state.should_quit = true;
+        } else {
+            state.overlay = None;
+        }
         return;
     }
 
@@ -28,9 +38,8 @@ pub fn handle_key(state: &mut AppState, key: KeyEvent) {
         KeyCode::Char('/') => open_filter_prompt(state),
         KeyCode::Char('s') => state.pending_action = Some(PendingAction::SaveBlock),
         KeyCode::Char('e') => state.pending_action = Some(PendingAction::ExportVisible),
-        KeyCode::Char('?') => {
-            state.message = Some("help overlay arrives in a later milestone".into());
-        }
+        KeyCode::Char('?') => state.overlay = Some(Overlay::Help),
+        KeyCode::Char('E') => state.overlay = Some(Overlay::Errors),
         _ => {}
     }
 }
