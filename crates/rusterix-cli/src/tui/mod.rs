@@ -9,6 +9,7 @@ mod hex;
 mod live;
 mod semantic;
 mod state;
+mod theme;
 mod ui;
 
 use crate::asterix::{self, CodecCache};

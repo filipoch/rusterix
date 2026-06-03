@@ -1,16 +1,20 @@
 //! Ratatui rendering. Pure projection of [`AppState`]; never decodes.
 
 use ratatui::Frame;
-use ratatui::layout::{Constraint, Direction, Layout, Rect};
-use ratatui::style::{Color, Modifier, Style};
+use ratatui::layout::{Constraint, Direction, Layout, Margin, Rect};
+use ratatui::style::{Style, Stylize};
 use ratatui::text::{Line, Span};
-use ratatui::widgets::{Block, Borders, Cell, Clear, Paragraph, Row, Table, TableState};
+use ratatui::widgets::{
+    Block, Borders, Cell, Clear, HighlightSpacing, Paragraph, Row, Scrollbar, ScrollbarOrientation,
+    ScrollbarState, Table, TableState,
+};
 
 use crate::tui::hex;
 use crate::tui::semantic::{self, SemanticEngine};
 use crate::tui::state::{
     AppState, DetailView, Focus, LayoutMode, Overlay, RecordHandle, SourceKind,
 };
+use crate::tui::theme;
 
 /// Draws the whole UI, arranging panes per the active layout.
 pub fn draw(frame: &mut Frame, state: &AppState, engine: Option<&SemanticEngine>) {
@@ -28,7 +32,7 @@ pub fn draw(frame: &mut Frame, state: &AppState, engine: Option<&SemanticEngine>
     let body = chunks[1];
     // The detail area's internal split direction depends on its shape: wide and
     // short → side by side; narrow and tall → stacked.
-    let detail_horizontal = match state.layout {
+    let (detail_area, detail_horizontal) = match state.layout {
         LayoutMode::Stacked => {
             let split = Layout::default()
                 .direction(Direction::Vertical)
@@ -46,13 +50,9 @@ pub fn draw(frame: &mut Frame, state: &AppState, engine: Option<&SemanticEngine>
             (split[1], false)
         }
     };
-    draw_detail(
-        frame,
-        detail_horizontal.0,
-        state,
-        engine,
-        detail_horizontal.1,
-    );
+    // Record the detail region for mouse hit-testing.
+    state.detail_area.set(detail_area);
+    draw_detail(frame, detail_area, state, engine, detail_horizontal);
 
     draw_footer(frame, chunks[2], state);
 
@@ -72,7 +72,6 @@ fn draw_status(frame: &mut Frame, area: Rect, state: &AppState) {
     };
     let follow = if state.follow { "follow" } else { "inspect" };
 
-    // Per-category counters folded into the status line (replaces a pane).
     let cats: Vec<String> = state
         .category_stats
         .values()
@@ -90,48 +89,59 @@ fn draw_status(frame: &mut Frame, area: Rect, state: &AppState) {
         (Some(row), total) => format!("{}/{total}", row + 1),
         (None, total) => format!("-/{total}"),
     };
-    let mut line = format!(
-        "{} | {} | rec {position} | dropped: {} | {mode} {follow}",
-        state.source_label,
+
+    // Build a styled status line.
+    let mut spans = vec![
+        state.source_label.clone().bold(),
+        " | ".dark_gray(),
         if cats.is_empty() {
-            "no data".to_string()
+            "no data".dark_gray()
         } else {
-            cats.join("  ")
+            cats.join("  ").into()
         },
-        state.dropped,
-    );
+        format!(" | rec {position} | dropped: {} | ", state.dropped).dark_gray(),
+        Span::styled(format!("{mode} {follow}"), theme::mode_style(state.paused)),
+    ];
     match state.source {
-        SourceKind::Udp => line.push_str(&format!(
-            " | {} dgrams, {}",
-            state.live_datagrams,
-            human_bytes(state.live_bytes)
-        )),
+        SourceKind::Udp => spans.push(
+            format!(
+                " | {} dgrams, {}",
+                state.live_datagrams,
+                human_bytes(state.live_bytes)
+            )
+            .into(),
+        ),
         SourceKind::File if state.loading => {
-            line.push_str(&format!(" | loading… {}", human_bytes(state.live_bytes)));
+            spans.push(format!(" | loading… {}", human_bytes(state.live_bytes)).yellow());
         }
         SourceKind::File => {}
     }
     if !state.errors.is_empty() {
-        line.push_str(&format!(" | {} errors (E)", state.errors.len()));
+        spans.push(format!(" | {} errors (E)", state.errors.len()).red());
     }
     if !state.filter.is_empty() {
-        line.push_str(&format!(" | filter: {}", state.filter.raw));
+        spans.push(format!(" | filter: {}", state.filter.raw).cyan());
     }
     if let Some(msg) = &state.message {
-        line.push_str(" | ");
-        line.push_str(msg);
+        spans.push(" | ".dark_gray());
+        spans.push(msg.clone().into());
     }
 
-    let para = Paragraph::new(line).block(Block::default().borders(Borders::ALL).title("Status"));
+    let para = Paragraph::new(Line::from(spans)).block(
+        Block::default()
+            .borders(Borders::ALL)
+            .title("Status".bold()),
+    );
     frame.render_widget(para, area);
 }
 
 fn draw_records(frame: &mut Frame, area: Rect, state: &AppState) {
+    state.records_area.set(area);
     let selected_row = state.selected_row();
     let focused = state.focus == Focus::Records;
 
-    // Window to the viewport: build rows only for what's visible on screen, not
-    // for the whole (potentially 100k-row) set. Borders take 2 rows, header 1.
+    // Window to the viewport: build rows only for what's on screen, not the
+    // whole (potentially 100k-row) set. Borders take 2 rows, header 1.
     let view_h = area.height.saturating_sub(3) as usize;
     let total = state.visible.len();
     let sel = selected_row.unwrap_or(0);
@@ -144,7 +154,7 @@ fn draw_records(frame: &mut Frame, area: Rect, state: &AppState) {
         .visible
         .iter()
         .skip(offset)
-        .take(end - offset)
+        .take(end.saturating_sub(offset))
         .map(|h| {
             let meta = h.meta();
             let summary = &meta.summary;
@@ -159,7 +169,12 @@ fn draw_records(frame: &mut Frame, area: Rect, state: &AppState) {
             let frns: Vec<String> = meta.items.iter().map(|i| i.frn.to_string()).collect();
             Row::new(vec![
                 Cell::from(h.global_idx.to_string()),
-                Cell::from(h.block.category.to_string()),
+                Cell::from(
+                    h.block
+                        .category
+                        .to_string()
+                        .fg(theme::category_color(h.block.category)),
+                ),
                 Cell::from(meta.items.len().to_string()),
                 Cell::from(src),
                 Cell::from(tod),
@@ -184,6 +199,12 @@ fn draw_records(frame: &mut Frame, area: Rect, state: &AppState) {
             state.total_records()
         )
     };
+    let range = if total > 0 {
+        format!(" {}/{} ", sel + 1, total)
+    } else {
+        String::new()
+    };
+
     let table = Table::new(
         rows,
         [
@@ -195,22 +216,27 @@ fn draw_records(frame: &mut Frame, area: Rect, state: &AppState) {
             Constraint::Min(10),
         ],
     )
-    .header(
-        Row::new(vec!["#", "cat", "itm", "sac/sic", "tod", "frns"])
-            .style(Style::default().add_modifier(Modifier::BOLD)),
-    )
-    .row_highlight_style(highlight_style(focused))
+    .column_spacing(1)
+    .header(Row::new(vec!["#", "cat", "itm", "sac/sic", "tod", "frns"]).bold())
+    .row_highlight_style(theme::selected(focused))
+    .highlight_symbol(if focused { "▶ " } else { "  " })
+    .highlight_spacing(HighlightSpacing::Always)
     .block(
         Block::default()
             .borders(Borders::ALL)
-            .border_style(pane_border(focused))
-            .title(title),
+            .border_style(theme::pane_border(focused))
+            .title(title)
+            .title_bottom(Line::from(range).right_aligned()),
     );
 
     // Selection is relative to the windowed slice.
     let mut ts = TableState::default();
     ts.select(selected_row.map(|row| row.saturating_sub(offset)));
     frame.render_stateful_widget(table, area, &mut ts);
+
+    if total > view_h {
+        render_scrollbar(frame, area, sel, total);
+    }
 }
 
 /// Draws the detail area: the semantic tree and/or hex, per the detail view.
@@ -223,14 +249,14 @@ fn draw_detail(
 ) {
     let focused = state.focus == Focus::Detail;
     let Some(handle) = state.selected_handle() else {
-        let para = Paragraph::new("no record selected")
+        let para = Paragraph::new("no record selected".dark_gray())
             .block(Block::default().borders(Borders::ALL).title("Detail"));
         frame.render_widget(para, area);
         return;
     };
 
     match state.detail {
-        DetailView::Hex => draw_pane(frame, area, "Hex", focused, hex_view(handle, state), 0),
+        DetailView::Hex => draw_pane(frame, area, "Hex", focused, hex_view(handle, state)),
         DetailView::Semantic => draw_semantic(frame, area, handle, state, engine, focused),
         DetailView::Split => {
             let dir = if horizontal {
@@ -243,7 +269,7 @@ fn draw_detail(
                 .constraints([Constraint::Percentage(58), Constraint::Percentage(42)])
                 .split(area);
             draw_semantic(frame, halves[0], handle, state, engine, focused);
-            draw_pane(frame, halves[1], "Hex", focused, hex_view(handle, state), 0);
+            draw_pane(frame, halves[1], "Hex", focused, hex_view(handle, state));
         }
     }
 }
@@ -258,38 +284,64 @@ fn draw_semantic(
     focused: bool,
 ) {
     let (lines, selected_line) = semantic_tree(handle, state, engine);
-    // Keep the selected item's header within the pane's inner height.
     let inner = area.height.saturating_sub(2) as usize;
     let scroll = match selected_line {
-        Some(line) if inner > 0 && line >= inner => (line - inner + 1) as u16,
+        Some(line) if inner > 0 && line >= inner => line - inner + 1,
         _ => 0,
     };
-    draw_pane(frame, area, "Semantic", focused, lines, scroll);
+    draw_scrolled(frame, area, "Semantic", focused, lines, scroll);
 }
 
-/// Renders `lines` into a bordered, titled pane (highlighting the border when
-/// the detail area is focused), vertically scrolled by `scroll` rows.
-fn draw_pane(
+/// Renders `lines` into a bordered pane with no scroll (short content).
+fn draw_pane(frame: &mut Frame, area: Rect, title: &str, focused: bool, lines: Vec<Line<'static>>) {
+    draw_scrolled(frame, area, title, focused, lines, 0);
+}
+
+/// Renders `lines` into a bordered, titled pane scrolled by `scroll` rows, with
+/// a scrollbar when the content overflows.
+fn draw_scrolled(
     frame: &mut Frame,
     area: Rect,
     title: &str,
     focused: bool,
     lines: Vec<Line<'static>>,
-    scroll: u16,
+    scroll: usize,
 ) {
-    let para = Paragraph::new(lines).scroll((scroll, 0)).block(
+    let total = lines.len();
+    let para = Paragraph::new(lines).scroll((scroll as u16, 0)).block(
         Block::default()
             .borders(Borders::ALL)
-            .border_style(pane_border(focused))
+            .border_style(theme::pane_border(focused))
             .title(title.to_string()),
     );
     frame.render_widget(para, area);
+
+    let inner = area.height.saturating_sub(2) as usize;
+    if total > inner {
+        render_scrollbar(frame, area, scroll, total);
+    }
+}
+
+/// Renders a vertical scrollbar inside `area`'s right border.
+fn render_scrollbar(frame: &mut Frame, area: Rect, position: usize, content_len: usize) {
+    let mut sb_state = ScrollbarState::new(content_len).position(position);
+    let scrollbar = Scrollbar::new(ScrollbarOrientation::VerticalRight)
+        .begin_symbol(Some("↑"))
+        .end_symbol(Some("↓"));
+    frame.render_stateful_widget(
+        scrollbar,
+        area.inner(Margin {
+            vertical: 1,
+            horizontal: 0,
+        }),
+        &mut sb_state,
+    );
 }
 
 /// Builds the semantic tree for the selected record: one header per item (FRN,
 /// token, description, byte length) with its decoded fields nested beneath.
-/// This subsumes the old item list. Items are shown in FRN (wire) order so the
-/// tree lines up with the hex offsets. The inspected item is highlighted.
+/// Items are shown in FRN (wire) order so the tree lines up with the hex
+/// offsets. The inspected item is highlighted.
 fn semantic_tree(
     handle: &RecordHandle,
     state: &AppState,
@@ -297,7 +349,7 @@ fn semantic_tree(
 ) -> (Vec<Line<'static>>, Option<usize>) {
     let meta = handle.meta();
     if meta.items.is_empty() {
-        return (vec![dim_line("record has no items")], None);
+        return (vec!["record has no items".dark_gray().into()], None);
     }
 
     let resources = engine.and_then(|e| e.resources(handle.block.binding));
@@ -324,28 +376,28 @@ fn semantic_tree(
             selected,
         ));
 
-        if let (Some(token), Some(record)) = (token, record) {
+        if let (Some(token), Some(record)) = (token, record)
+            && let Some(fields) = record.items.get(token)
+        {
             shown_tokens.push(token.clone());
-            if let Some(fields) = record.items.get(token) {
-                for field in fields {
-                    lines.push(field_line(
-                        &field.field,
-                        &semantic::format_field_value(&field.value),
-                        selected,
-                    ));
-                }
+            for field in fields {
+                lines.push(field_line(
+                    &field.field,
+                    &semantic::format_field_value(&field.value),
+                    selected,
+                ));
             }
         }
     }
 
-    // Surface any decoded items that didn't map to a structural FRN (e.g.
-    // nested constructs) so no decoded data is silently dropped.
+    // Surface any decoded items that didn't map to a structural FRN (e.g. nested
+    // constructs) so no decoded data is silently dropped.
     if let Some(record) = record {
         for (token, fields) in &record.items {
             if shown_tokens.iter().any(|t| t == token) {
                 continue;
             }
-            lines.push(item_header_token(token, false));
+            lines.push(Line::from(token.clone().cyan().bold()));
             for field in fields {
                 lines.push(field_line(
                     &field.field,
@@ -367,63 +419,31 @@ fn item_header(
     desc: Option<&str>,
     selected: bool,
 ) -> Line<'static> {
-    let mut spans = vec![Span::styled(
-        format!("FRN {frn:<3}"),
-        Style::default().fg(Color::Yellow),
-    )];
+    let mut spans = vec![format!("FRN {frn:<3}").yellow()];
     if let Some(token) = token {
-        spans.push(Span::styled(
-            format!(" {token:<5}"),
-            Style::default()
-                .fg(Color::Cyan)
-                .add_modifier(Modifier::BOLD),
-        ));
+        spans.push(format!(" {token:<5}").cyan().bold());
     }
     if let Some(desc) = desc {
-        spans.push(Span::raw(format!(" {desc}")));
+        spans.push(format!(" {desc}").into());
     }
-    spans.push(Span::styled(
-        format!("  ({len}B)"),
-        Style::default().fg(Color::DarkGray),
-    ));
+    spans.push(format!("  ({len}B)").dark_gray());
 
     let line = Line::from(spans);
-    if selected {
-        line.style(Style::default().add_modifier(Modifier::REVERSED))
-    } else {
-        line
-    }
-}
-
-/// An item header for a decoded token with no structural FRN.
-fn item_header_token(token: &str, selected: bool) -> Line<'static> {
-    let line = Line::from(Span::styled(
-        token.to_string(),
-        Style::default()
-            .fg(Color::Cyan)
-            .add_modifier(Modifier::BOLD),
-    ));
-    if selected {
-        line.style(Style::default().add_modifier(Modifier::REVERSED))
-    } else {
-        line
-    }
+    if selected { line.reversed() } else { line }
 }
 
 /// A `field: value` line nested under an item.
 fn field_line(field: &str, value: &str, highlight: bool) -> Line<'static> {
-    let value_style = if highlight {
-        Style::default()
-            .fg(Color::Yellow)
-            .add_modifier(Modifier::BOLD)
+    let value_span = if highlight {
+        value.to_string().yellow().bold()
     } else {
-        Style::default().fg(Color::White)
+        value.to_string().white()
     };
     Line::from(vec![
-        Span::raw("    "),
-        Span::styled(field.to_string(), Style::default().fg(Color::DarkGray)),
-        Span::raw(": "),
-        Span::styled(value.to_string(), value_style),
+        "    ".into(),
+        field.to_string().dark_gray(),
+        ": ".into(),
+        value_span,
     ])
 }
 
@@ -431,7 +451,6 @@ fn field_line(field: &str, value: &str, highlight: bool) -> Line<'static> {
 /// bytes are highlighted.
 fn hex_view(handle: &RecordHandle, state: &AppState) -> Vec<Line<'static>> {
     let meta = handle.meta();
-    // Record byte span = min offset .. max end across its items.
     let start = meta.items.iter().map(|i| i.off as usize).min().unwrap_or(0);
     let end = meta
         .items
@@ -462,65 +481,61 @@ fn draw_overlay(frame: &mut Frame, state: &AppState, overlay: Overlay) {
         Overlay::Help => ("Help — keys (any key closes)", help_lines()),
         Overlay::Errors => ("Decode errors (any key closes)", error_lines(state)),
     };
-    let area = centered_rect(70, 70, frame.area());
+    let area = centered_rect(72, 72, frame.area());
     frame.render_widget(Clear, area);
-    let para = Paragraph::new(lines).block(
+
+    // Errors may overflow; scroll to keep the most recent visible. Help fits.
+    let inner = area.height.saturating_sub(2) as usize;
+    let scroll = match overlay {
+        Overlay::Errors => lines.len().saturating_sub(inner),
+        Overlay::Help => 0,
+    };
+    let para = Paragraph::new(lines).scroll((scroll as u16, 0)).block(
         Block::default()
             .borders(Borders::ALL)
-            .border_style(Style::default().fg(Color::Cyan))
-            .title(title),
+            .border_style(Style::default().fg(theme::ACCENT))
+            .title(title.bold()),
     );
     frame.render_widget(para, area);
 }
 
 fn help_lines() -> Vec<Line<'static>> {
-    const KEYS: [(&str, &str); 13] = [
+    const KEYS: [(&str, &str); 16] = [
         ("q", "quit"),
         ("p", "pause/resume (ingest continues)"),
         ("j / k, ↑ / ↓", "move in the focused pane"),
+        ("mouse wheel", "scroll the focused pane"),
+        ("click", "select a row / focus a pane"),
         ("tab / enter", "dive Records → Detail"),
         ("esc", "back to Records / close prompt"),
         ("G / End", "jump to newest, follow"),
         ("g / Home", "jump to oldest"),
         ("v", "cycle detail view (split / semantic / hex)"),
         ("L", "cycle layout (stacked / side)"),
-        ("/", "filter prompt (cat=, frn=, sac=, sic=, text=)"),
+        ("/", "filter (cat=, frn=, sac=, sic=, text=)"),
         ("s", "save selected raw block"),
         ("e", "export visible records"),
-        ("? / E", "this help / error log"),
+        ("E", "error log"),
+        ("?", "this help"),
     ];
     KEYS.iter()
-        .map(|(key, desc)| {
-            Line::from(vec![
-                Span::styled(
-                    format!("  {key:<14}"),
-                    Style::default()
-                        .fg(Color::Yellow)
-                        .add_modifier(Modifier::BOLD),
-                ),
-                Span::raw(*desc),
-            ])
-        })
+        .map(|(key, desc)| Line::from(vec![format!("  {key:<14}").yellow().bold(), (*desc).into()]))
         .collect()
 }
 
 fn error_lines(state: &AppState) -> Vec<Line<'static>> {
     if state.errors.is_empty() {
-        return vec![dim_line("  no decode errors")];
+        return vec!["  no decode errors".dark_gray().into()];
     }
-    // Show the most recent errors first.
     state
         .errors
         .iter()
         .rev()
-        .take(200)
+        .take(500)
         .map(|row| {
             Line::from(vec![
-                Span::styled(
-                    format!("  blk#{} CAT{:03}  ", row.global_block_idx, row.category),
-                    Style::default().fg(Color::Red),
-                ),
-                Span::raw(row.message.clone()),
+                format!("  blk#{} CAT{:03}  ", row.global_block_idx, row.category).red(),
+                row.message.clone().into(),
             ])
         })
         .collect()
@@ -562,54 +577,19 @@ fn human_bytes(bytes: u64) -> String {
     }
 }
 
-fn dim_line(text: &str) -> Line<'static> {
-    Line::from(Span::styled(
-        text.to_string(),
-        Style::default().fg(Color::DarkGray),
-    ))
-}
-
 fn draw_footer(frame: &mut Frame, area: Rect, state: &AppState) {
     // When a prompt is open, the footer becomes the input line.
     if let Some(prompt) = &state.prompt {
         let line = Line::from(vec![
-            Span::styled(
-                format!("{}> ", prompt.label),
-                Style::default()
-                    .fg(Color::Yellow)
-                    .add_modifier(Modifier::BOLD),
-            ),
-            Span::raw(prompt.input.clone()),
-            Span::styled("_", Style::default().add_modifier(Modifier::SLOW_BLINK)),
-            Span::styled(
-                "   (enter apply · esc cancel)",
-                Style::default().fg(Color::DarkGray),
-            ),
+            format!("{}> ", prompt.label).yellow().bold(),
+            prompt.input.clone().into(),
+            "_".slow_blink(),
+            "   (enter apply · esc cancel)".dark_gray(),
         ]);
         frame.render_widget(Paragraph::new(line), area);
         return;
     }
 
     let footer = "q quit | p pause | j/k move | tab dive | G newest | v view | L layout | / filter | s save | e export | E errors | ? help";
-    let para = Paragraph::new(footer).style(Style::default().fg(Color::DarkGray));
-    frame.render_widget(para, area);
-}
-
-fn pane_border(focused: bool) -> Style {
-    if focused {
-        Style::default().fg(Color::Cyan)
-    } else {
-        Style::default()
-    }
-}
-
-fn highlight_style(focused: bool) -> Style {
-    if focused {
-        Style::default()
-            .bg(Color::Cyan)
-            .fg(Color::Black)
-            .add_modifier(Modifier::BOLD)
-    } else {
-        Style::default().add_modifier(Modifier::REVERSED)
-    }
+    frame.render_widget(Paragraph::new(footer.dark_gray()), area);
 }

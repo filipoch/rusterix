@@ -11,9 +11,11 @@
 //!   channel in live mode.
 //! - Selection is keyed by a stable `global_idx`, immune to ring eviction.
 
+use std::cell::Cell;
 use std::collections::{BTreeMap, VecDeque};
 use std::sync::{Arc, OnceLock};
 
+use ratatui::layout::Rect;
 use rusterix::binding::Binding;
 use rusterix::decode::ProfileId;
 use rusterix::meta::SemanticBlock;
@@ -224,6 +226,9 @@ pub struct AppState {
     pub should_quit: bool,
     /// Transient status message for the message line.
     pub message: Option<String>,
+    /// Last-drawn pane rectangles, recorded each frame for mouse hit-testing.
+    pub records_area: Cell<Rect>,
+    pub detail_area: Cell<Rect>,
 }
 
 impl AppState {
@@ -255,6 +260,8 @@ impl AppState {
             loading: false,
             should_quit: false,
             message: None,
+            records_area: Cell::new(Rect::default()),
+            detail_area: Cell::new(Rect::default()),
         }
     }
 
