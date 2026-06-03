@@ -87,6 +87,13 @@ fn draw_status(frame: &mut Frame, area: Rect, state: &AppState) {
         },
         state.dropped,
     );
+    if state.live {
+        line.push_str(&format!(
+            " | {} dgrams, {}",
+            state.live_datagrams,
+            human_bytes(state.live_bytes)
+        ));
+    }
     if !state.filter.is_empty() {
         line.push_str(&format!(" | filter: {}", state.filter.raw));
     }
@@ -129,8 +136,15 @@ fn draw_records(frame: &mut Frame, area: Rect, state: &AppState) {
         })
         .collect();
 
-    let title = if state.filter.is_empty() {
+    let title = if state.visible_count() == state.total_records() {
         format!("Records ({})", state.total_records())
+    } else if state.filter.is_empty() {
+        // Counts diverge while paused (ring keeps filling, view is frozen).
+        format!(
+            "Records ({} shown / {} held)",
+            state.visible_count(),
+            state.total_records()
+        )
     } else {
         format!(
             "Records ({} / {} matched)",
@@ -389,6 +403,22 @@ fn hex_view(handle: &RecordHandle, state: &AppState) -> Vec<Line<'static>> {
     };
 
     hex::hex_lines(record_bytes, start, highlight)
+}
+
+/// Compact human-readable byte count (e.g. `1.2 MB`).
+fn human_bytes(bytes: u64) -> String {
+    const UNITS: [&str; 4] = ["B", "KB", "MB", "GB"];
+    let mut value = bytes as f64;
+    let mut unit = 0;
+    while value >= 1024.0 && unit < UNITS.len() - 1 {
+        value /= 1024.0;
+        unit += 1;
+    }
+    if unit == 0 {
+        format!("{bytes} B")
+    } else {
+        format!("{value:.1} {}", UNITS[unit])
+    }
 }
 
 fn dim_line(text: &str) -> Line<'static> {

@@ -5,6 +5,7 @@ mod decode;
 mod event;
 mod filter;
 mod hex;
+mod live;
 mod semantic;
 mod state;
 mod ui;
@@ -12,10 +13,11 @@ mod ui;
 use std::sync::Arc;
 
 use crate::asterix::{self, CodecCache, Frames, StopReason};
-use crate::cli::FileCommand;
+use crate::cli::{FileCommand, UdpCommand};
 use crate::error::{CliError, CliResult};
 use crate::source;
 use crate::tui::decode::{CategoryResolver, structural_decode};
+use crate::tui::live::LiveSource;
 use crate::tui::state::{AppState, DecodeErrorRow};
 
 /// Loads a capture file into [`AppState`] and launches the TUI.
@@ -40,7 +42,38 @@ pub fn run_file(cmd: FileCommand) -> CliResult<()> {
         }
     };
 
-    app::run(state, engine).map_err(|e| CliError::Other(format!("terminal error: {e}")))
+    app::run(state, engine, None).map_err(|e| CliError::Other(format!("terminal error: {e}")))
+}
+
+/// Binds a UDP source and launches the TUI with a background reader thread.
+pub fn run_udp(cmd: UdpCommand) -> CliResult<()> {
+    let resolver = match asterix::resolve_fixed_codec(&cmd.decode)? {
+        Some(codec) => CategoryResolver::Fixed(codec),
+        None => CategoryResolver::Auto(CodecCache::new()),
+    };
+
+    let socket = source::bind_udp(&cmd.addr, &cmd.interface)?;
+    let live = LiveSource::spawn(socket, resolver);
+
+    let multicast = source::is_multicast(&cmd.addr).unwrap_or(false);
+    let label = if multicast {
+        format!("udp {} (mcast via {})", cmd.addr, cmd.interface)
+    } else {
+        format!("udp {}", cmd.addr)
+    };
+
+    let mut state = AppState::new(label, cmd.max_records);
+    state.live = true;
+
+    let engine = match semantic::SemanticEngine::new() {
+        Ok(engine) => Some(engine),
+        Err(err) => {
+            state.message = Some(format!("{err} (hex only)"));
+            None
+        }
+    };
+
+    app::run(state, engine, Some(live)).map_err(|e| CliError::Other(format!("terminal error: {e}")))
 }
 
 /// Splits `bytes` into blocks and decodes each structurally into `state`.

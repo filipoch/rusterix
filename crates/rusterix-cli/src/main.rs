@@ -23,13 +23,7 @@ fn main() {
 fn run(cli: Cli) -> CliResult<()> {
     match cli.command {
         Command::File(cmd) => tui::run_file(cmd),
-        Command::Udp(cmd) => {
-            println!(
-                "udp: addr={} interface={} cat={:?} binding={:?} max_records={}",
-                cmd.addr, cmd.interface, cmd.decode.cat, cmd.decode.binding, cmd.max_records,
-            );
-            Err(CliError::NotImplemented("udp TUI"))
-        }
+        Command::Udp(cmd) => tui::run_udp(cmd),
         Command::Decode(cmd) => decode::run(cmd),
         Command::Meta(_) => Err(CliError::NotImplemented("meta")),
         Command::Rewrite(_) => Err(CliError::NotImplemented("rewrite")),
