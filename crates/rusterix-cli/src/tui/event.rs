@@ -2,16 +2,21 @@
 
 use ratatui::crossterm::event::{KeyCode, KeyEvent};
 
-use crate::tui::state::{AppState, Focus};
+use crate::tui::filter::Filter;
+use crate::tui::state::{AppState, Focus, Prompt};
 
 /// Applies one key press to the state.
 pub fn handle_key(state: &mut AppState, key: KeyEvent) {
+    // While a prompt is open, keystrokes edit it.
+    if state.prompt.is_some() {
+        handle_prompt_key(state, key);
+        return;
+    }
+
     state.message = None;
     match key.code {
         KeyCode::Char('q') => state.should_quit = true,
-        KeyCode::Char('p') => {
-            state.paused = !state.paused;
-        }
+        KeyCode::Char('p') => state.paused = !state.paused,
         KeyCode::Char('v') => state.detail = state.detail.next(),
         KeyCode::Char('L') => state.layout = state.layout.next(),
         KeyCode::Up | KeyCode::Char('k') => move_up(state),
@@ -20,13 +25,58 @@ pub fn handle_key(state: &mut AppState, key: KeyEvent) {
         KeyCode::Esc => state.focus = Focus::Records,
         KeyCode::Char('G') | KeyCode::End => follow_newest(state),
         KeyCode::Char('g') | KeyCode::Home => goto_oldest(state),
+        KeyCode::Char('/') => open_filter_prompt(state),
         KeyCode::Char('?') => {
             state.message = Some("help overlay arrives in a later milestone".into());
         }
-        KeyCode::Char('/') => {
-            state.message = Some("filter prompt arrives in milestone 7".into());
+        _ => {}
+    }
+}
+
+fn open_filter_prompt(state: &mut AppState) {
+    state.message = None;
+    state.prompt = Some(Prompt {
+        label: "filter",
+        input: state.filter.raw.clone(),
+    });
+}
+
+fn handle_prompt_key(state: &mut AppState, key: KeyEvent) {
+    match key.code {
+        KeyCode::Esc => {
+            state.prompt = None;
+        }
+        KeyCode::Enter => apply_prompt(state),
+        KeyCode::Backspace => {
+            if let Some(prompt) = state.prompt.as_mut() {
+                prompt.input.pop();
+            }
+        }
+        KeyCode::Char(c) => {
+            if let Some(prompt) = state.prompt.as_mut() {
+                prompt.input.push(c);
+            }
         }
         _ => {}
+    }
+}
+
+fn apply_prompt(state: &mut AppState) {
+    let Some(prompt) = state.prompt.as_ref() else {
+        return;
+    };
+    match Filter::parse(&prompt.input) {
+        Ok(filter) => {
+            state.filter = filter;
+            state.prompt = None;
+            state.refilter_needed = true;
+            // Show results from the newest match.
+            state.follow = true;
+            state.focus = Focus::Records;
+            state.message = None;
+        }
+        // Keep the prompt open on error so the user can fix it.
+        Err(err) => state.message = Some(err),
     }
 }
 
@@ -38,14 +88,14 @@ fn enter_detail(state: &mut AppState) {
 fn follow_newest(state: &mut AppState) {
     state.follow = true;
     state.focus = Focus::Records;
-    if let Some(last) = state.records.back() {
+    if let Some(last) = state.visible.last() {
         state.selected_global = last.global_idx;
     }
 }
 
 fn goto_oldest(state: &mut AppState) {
     state.follow = false;
-    if let Some(first) = state.records.front() {
+    if let Some(first) = state.visible.first() {
         state.selected_global = first.global_idx;
     }
 }
@@ -56,7 +106,7 @@ fn move_up(state: &mut AppState) {
             if let Some(row) = state.selected_row()
                 && row > 0
             {
-                state.selected_global = state.records[row - 1].global_idx;
+                state.selected_global = state.visible[row - 1].global_idx;
                 state.follow = false;
             }
         }
@@ -70,9 +120,9 @@ fn move_down(state: &mut AppState) {
     match state.focus {
         Focus::Records => {
             if let Some(row) = state.selected_row() {
-                let last = state.records.len().saturating_sub(1);
+                let last = state.visible.len().saturating_sub(1);
                 if row < last {
-                    state.selected_global = state.records[row + 1].global_idx;
+                    state.selected_global = state.visible[row + 1].global_idx;
                     // Reaching the newest row re-engages follow.
                     state.follow = row + 1 == last;
                 }

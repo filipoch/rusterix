@@ -3,6 +3,7 @@
 mod app;
 mod decode;
 mod event;
+mod filter;
 mod hex;
 mod semantic;
 mod state;

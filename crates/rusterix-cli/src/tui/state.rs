@@ -18,6 +18,9 @@ use rusterix::binding::Binding;
 use rusterix::decode::ProfileId;
 use rusterix::meta::SemanticBlock;
 
+use crate::tui::filter::Filter;
+use crate::tui::semantic::{self, SemanticEngine};
+
 /// A reference to one decoded item within a block, by offset (no copied bytes).
 #[derive(Debug, Clone, Copy)]
 pub struct ItemRef {
@@ -128,6 +131,13 @@ impl DetailView {
     }
 }
 
+/// An active text-entry prompt (filter / search / goto). For now only filter.
+#[derive(Debug, Clone)]
+pub struct Prompt {
+    pub label: &'static str,
+    pub input: String,
+}
+
 /// Overall pane arrangement, cycled by the user.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LayoutMode {
@@ -161,8 +171,15 @@ pub struct AppState {
     pub detail: DetailView,
     pub layout: LayoutMode,
     pub blocks: VecDeque<Arc<BlockEntry>>,
-    /// Table order; references into `blocks`.
+    /// Full ring of records; `visible` is the filtered projection shown.
     pub records: VecDeque<RecordHandle>,
+    /// Filtered, displayed subset of `records` (all records when no filter).
+    pub visible: Vec<RecordHandle>,
+    pub filter: Filter,
+    /// `refilter` must run before the next draw (filter or records changed).
+    pub refilter_needed: bool,
+    /// Active text prompt, if any.
+    pub prompt: Option<Prompt>,
     pub category_stats: BTreeMap<u8, CategoryStats>,
     pub errors: VecDeque<DecodeErrorRow>,
     pub max_records: usize,
@@ -187,6 +204,10 @@ impl AppState {
             layout: LayoutMode::Stacked,
             blocks: VecDeque::new(),
             records: VecDeque::new(),
+            visible: Vec::new(),
+            filter: Filter::default(),
+            refilter_needed: true,
+            prompt: None,
             category_stats: BTreeMap::new(),
             errors: VecDeque::new(),
             max_records: max_records.max(1),
@@ -219,11 +240,68 @@ impl AppState {
         }
         self.blocks.push_back(block);
         self.evict();
+        self.refilter_needed = true;
 
         if self.follow
             && let Some(last) = self.records.back()
         {
             self.selected_global = last.global_idx;
+        }
+    }
+
+    /// Recomputes `visible` by applying the current filter to `records`.
+    ///
+    /// Cheap clauses use `RecordMeta` only; `text` clauses force a semantic
+    /// decode for rows that already pass the cheap clauses. Selection is clamped
+    /// to a still-visible row.
+    pub fn refilter(&mut self, engine: Option<&SemanticEngine>) {
+        self.refilter_needed = false;
+
+        if self.filter.is_empty() {
+            self.visible = self.records.iter().cloned().collect();
+        } else {
+            let has_text = self.filter.has_text();
+            let mut visible = Vec::new();
+            for handle in &self.records {
+                if !self
+                    .filter
+                    .cheap_match(handle.block.category, handle.meta())
+                {
+                    continue;
+                }
+                if has_text {
+                    let matched = engine
+                        .and_then(|e| semantic::record_for(e, &handle.block, handle.record_idx))
+                        .map(|rec| {
+                            let text = semantic::record_text(rec).to_lowercase();
+                            self.filter.text_terms().all(|term| text.contains(term))
+                        })
+                        .unwrap_or(false);
+                    if !matched {
+                        continue;
+                    }
+                }
+                visible.push(handle.clone());
+            }
+            self.visible = visible;
+        }
+
+        self.clamp_selection();
+    }
+
+    /// Keeps the selection on a visible row after the visible set changes.
+    fn clamp_selection(&mut self) {
+        if self.visible.is_empty() {
+            return;
+        }
+        if self.follow {
+            self.selected_global = self.visible.last().unwrap().global_idx;
+        } else if !self
+            .visible
+            .iter()
+            .any(|h| h.global_idx == self.selected_global)
+        {
+            self.selected_global = self.visible.first().unwrap().global_idx;
         }
     }
 
@@ -257,20 +335,27 @@ impl AppState {
         }
     }
 
-    /// The currently selected record handle, resolved from `selected_global`.
+    /// The currently selected record handle, resolved from `selected_global`
+    /// within the visible set.
     pub fn selected_handle(&self) -> Option<&RecordHandle> {
-        self.records
+        self.visible
             .iter()
             .find(|h| h.global_idx == self.selected_global)
-            .or_else(|| self.records.back())
+            .or_else(|| self.visible.last())
     }
 
-    /// Position of the selection within the current record ring.
+    /// Position of the selection within the visible set.
     pub fn selected_row(&self) -> Option<usize> {
         let target = self.selected_handle()?.global_idx;
-        self.records.iter().position(|h| h.global_idx == target)
+        self.visible.iter().position(|h| h.global_idx == target)
     }
 
+    /// Number of visible (filtered) records.
+    pub fn visible_count(&self) -> usize {
+        self.visible.len()
+    }
+
+    /// Total number of records held (before filtering).
     pub fn total_records(&self) -> usize {
         self.records.len()
     }

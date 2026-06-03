@@ -115,6 +115,23 @@ pub fn record_for<'a>(
     block.records().iter().find(|r| r.record_idx == record_idx)
 }
 
+/// Flattens a record's items and fields into one searchable string (used by the
+/// `text=` filter).
+pub fn record_text(record: &SemanticRecord) -> String {
+    let mut out = String::new();
+    for (item, fields) in &record.items {
+        out.push_str(item);
+        out.push(' ');
+        for field in fields {
+            out.push_str(&field.field);
+            out.push(' ');
+            out.push_str(&format_field_value(&field.value));
+            out.push(' ');
+        }
+    }
+    out
+}
+
 /// Formats a scalar field value, matching the library's text renderer.
 pub fn format_field_value(value: &FieldValue) -> String {
     match value {

@@ -25,6 +25,9 @@ fn run_loop(
     engine: Option<&SemanticEngine>,
 ) -> io::Result<()> {
     while !state.should_quit {
+        if state.refilter_needed {
+            state.refilter(engine);
+        }
         terminal.draw(|frame| ui::draw(frame, state, engine))?;
 
         if event::poll(Duration::from_millis(200))?

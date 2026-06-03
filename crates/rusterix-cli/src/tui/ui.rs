@@ -87,6 +87,9 @@ fn draw_status(frame: &mut Frame, area: Rect, state: &AppState) {
         },
         state.dropped,
     );
+    if !state.filter.is_empty() {
+        line.push_str(&format!(" | filter: {}", state.filter.raw));
+    }
     if let Some(msg) = &state.message {
         line.push_str(" | ");
         line.push_str(msg);
@@ -101,7 +104,7 @@ fn draw_records(frame: &mut Frame, area: Rect, state: &AppState) {
     let focused = state.focus == Focus::Records;
 
     let rows: Vec<Row> = state
-        .records
+        .visible
         .iter()
         .map(|h| {
             let meta = h.meta();
@@ -126,7 +129,15 @@ fn draw_records(frame: &mut Frame, area: Rect, state: &AppState) {
         })
         .collect();
 
-    let title = format!("Records ({})", state.total_records());
+    let title = if state.filter.is_empty() {
+        format!("Records ({})", state.total_records())
+    } else {
+        format!(
+            "Records ({} / {} matched)",
+            state.visible_count(),
+            state.total_records()
+        )
+    };
     let table = Table::new(
         rows,
         [
@@ -387,7 +398,27 @@ fn dim_line(text: &str) -> Line<'static> {
     ))
 }
 
-fn draw_footer(frame: &mut Frame, area: Rect, _state: &AppState) {
+fn draw_footer(frame: &mut Frame, area: Rect, state: &AppState) {
+    // When a prompt is open, the footer becomes the input line.
+    if let Some(prompt) = &state.prompt {
+        let line = Line::from(vec![
+            Span::styled(
+                format!("{}> ", prompt.label),
+                Style::default()
+                    .fg(Color::Yellow)
+                    .add_modifier(Modifier::BOLD),
+            ),
+            Span::raw(prompt.input.clone()),
+            Span::styled("_", Style::default().add_modifier(Modifier::SLOW_BLINK)),
+            Span::styled(
+                "   (enter apply · esc cancel)",
+                Style::default().fg(Color::DarkGray),
+            ),
+        ]);
+        frame.render_widget(Paragraph::new(line), area);
+        return;
+    }
+
     let footer = "q quit | p pause | j/k move | tab dive | esc back | G newest | v view | L layout | / filter | ? help";
     let para = Paragraph::new(footer).style(Style::default().fg(Color::DarkGray));
     frame.render_widget(para, area);
