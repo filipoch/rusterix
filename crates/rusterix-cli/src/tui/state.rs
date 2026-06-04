@@ -18,9 +18,9 @@ use std::sync::{Arc, OnceLock};
 use ratatui::layout::Rect;
 use rusterix::binding::Binding;
 use rusterix::decode::ProfileId;
-use rusterix::meta::SemanticBlock;
+use rusterix::meta::{FieldValue, SemanticBlock};
 
-use crate::tui::filter::Filter;
+use crate::tui::filter::{Filter, FilterCtx};
 use crate::tui::semantic::{self, SemanticEngine};
 
 /// A reference to one decoded item within a block, by offset (no copied bytes).
@@ -353,37 +353,22 @@ impl AppState {
 
     /// Recomputes `visible` by applying the current filter to `records`.
     ///
-    /// Cheap clauses use `RecordMeta` only; `text` clauses force a semantic
-    /// decode for rows that already pass the cheap clauses. Selection is clamped
-    /// to a still-visible row.
+    /// Each record is evaluated through a [`RecordCtx`] that exposes cheap
+    /// structural data eagerly and the semantic decode lazily, so a decode only
+    /// happens when a semantic predicate is actually reached. Selection is
+    /// clamped to a still-visible row.
     pub fn refilter(&mut self, engine: Option<&SemanticEngine>) {
         self.refilter_needed = false;
 
         if self.filter.is_empty() {
             self.visible = self.records.iter().cloned().collect();
         } else {
-            let has_text = self.filter.has_text();
             let mut visible = Vec::new();
             for handle in &self.records {
-                if !self
-                    .filter
-                    .cheap_match(handle.block.category, handle.meta())
-                {
-                    continue;
+                let ctx = RecordCtx { handle, engine };
+                if self.filter.matches(&ctx) {
+                    visible.push(handle.clone());
                 }
-                if has_text {
-                    let matched = engine
-                        .and_then(|e| semantic::record_for(e, &handle.block, handle.record_idx))
-                        .map(|rec| {
-                            let text = semantic::record_text(rec).to_lowercase();
-                            self.filter.text_terms().all(|term| text.contains(term))
-                        })
-                        .unwrap_or(false);
-                    if !matched {
-                        continue;
-                    }
-                }
-                visible.push(handle.clone());
             }
             self.visible = visible;
         }
@@ -460,5 +445,80 @@ impl AppState {
     /// Total number of records held (before filtering).
     pub fn total_records(&self) -> usize {
         self.records.len()
+    }
+}
+
+/// Per-record filter evaluation context. Cheap accessors read `RecordMeta`;
+/// semantic ones (`render_text`, `field`) lazily force the block's cached
+/// semantic decode.
+struct RecordCtx<'a> {
+    handle: &'a RecordHandle,
+    engine: Option<&'a SemanticEngine>,
+}
+
+impl RecordCtx<'_> {
+    fn record(&self) -> Option<&rusterix::meta::SemanticRecord> {
+        self.engine
+            .and_then(|e| semantic::record_for(e, &self.handle.block, self.handle.record_idx))
+    }
+}
+
+impl FilterCtx for RecordCtx<'_> {
+    fn category(&self) -> u8 {
+        self.handle.block.category
+    }
+
+    fn has_frn(&self, frn: u16) -> bool {
+        self.handle.meta().items.iter().any(|i| i.frn == frn)
+    }
+
+    fn sac(&self) -> Option<f64> {
+        self.handle.meta().summary.sac.map(f64::from)
+    }
+
+    fn sic(&self) -> Option<f64> {
+        self.handle.meta().summary.sic.map(f64::from)
+    }
+
+    fn tod(&self) -> Option<f64> {
+        self.handle.meta().summary.time_of_day
+    }
+
+    fn hex(&self) -> String {
+        // Hex of the record's byte span (no separators), for `hex=` substring.
+        let meta = self.handle.meta();
+        let start = meta.items.iter().map(|i| i.off as usize).min().unwrap_or(0);
+        let end = meta
+            .items
+            .iter()
+            .map(|i| i.off as usize + i.len as usize)
+            .max()
+            .unwrap_or(start);
+        let bytes = &self.handle.block.bytes[start..end];
+        let mut s = String::with_capacity(bytes.len() * 2);
+        for b in bytes {
+            use std::fmt::Write as _;
+            let _ = write!(s, "{b:02x}");
+        }
+        s
+    }
+
+    fn render_text(&self) -> Option<String> {
+        self.record()
+            .map(|r| semantic::record_text(r).to_lowercase())
+    }
+
+    fn field(&self, item: Option<&str>, name: &str) -> Option<FieldValue> {
+        let record = self.record()?;
+        let lookup = |fields: &[rusterix::meta::SemanticField]| {
+            fields
+                .iter()
+                .find(|f| f.field.eq_ignore_ascii_case(name))
+                .map(|f| f.value.clone())
+        };
+        match item {
+            Some(item) => record.items.get(item).and_then(|f| lookup(f)),
+            None => record.items.values().find_map(|f| lookup(f)),
+        }
     }
 }

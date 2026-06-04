@@ -1,146 +1,586 @@
-//! Record filter parsing and matching.
+//! Record filter: a small boolean expression language.
 //!
-//! Syntax is intentionally small: whitespace-separated `key=value` clauses,
-//! all ANDed together. Supported keys:
+//! Grammar (precedence `not` > `and` > `or`; whitespace is implicit AND):
 //!
-//! - `cat=<u8>`   — category (cheap; from the block)
-//! - `frn=<u16>`  — record contains this FRN (cheap; from `RecordMeta`)
-//! - `sac=<u8>`   — data source SAC (cheap; from `SummaryFields`)
-//! - `sic=<u8>`   — data source SIC (cheap; from `SummaryFields`)
-//! - `text=<s>`   — substring of the record's semantic render (needs decode)
+//! ```text
+//! expr      := or
+//! or        := and ( ("or"|"||") and )*
+//! and       := unary ( ("and"|"&&")? unary )*
+//! unary     := ("not"|"!") unary | primary
+//! primary   := "(" expr ")" | predicate
+//! predicate := selector ( op value )?
+//! op        := "=" | "==" | "!=" | "<" | "<=" | ">" | ">="
+//! ```
 //!
-//! Cheap clauses are evaluated against `RecordMeta` with no field decode; the
-//! `text` clause forces a semantic decode for candidate rows only.
+//! Selectors split by decode cost:
+//! - cheap (no field decode): `cat`, `frn`, `sac`, `sic`, `tod`, `hex`
+//! - semantic (forces a decode): `text`, `ITEM.FIELD` (e.g. `I040.RHO`), bare `FIELD`
+//!
+//! `=` means equality for numbers and *contains* for strings; `==` is exact.
+//! Ranges are written `lo..hi` (inclusive, numeric). A selector with no
+//! operator is a presence test (e.g. `frn=10`, or a bare item/field name).
 
-use crate::tui::state::RecordMeta;
+use rusterix::meta::FieldValue;
 
-#[derive(Debug, Clone, PartialEq, Eq)]
-enum Clause {
-    Cat(u8),
-    Frn(u16),
-    Sac(u8),
-    Sic(u8),
-    /// Lowercased substring to match against the record's semantic text.
-    Text(String),
+/// Decode cost of a predicate, so evaluation can do cheap leaves first.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Cost {
+    Cheap,
+    Semantic,
 }
 
-/// A parsed filter: a conjunction of clauses. An empty filter matches all.
+/// What a predicate reads.
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum Selector {
+    Cat,
+    Frn,
+    Sac,
+    Sic,
+    Tod,
+    Hex,
+    Text,
+    /// A decoded field, optionally scoped to an item token (`I040.RHO` vs `RHO`).
+    Field {
+        item: Option<String>,
+        name: String,
+    },
+}
+
+impl Selector {
+    fn cost(&self) -> Cost {
+        match self {
+            Selector::Text | Selector::Field { .. } => Cost::Semantic,
+            _ => Cost::Cheap,
+        }
+    }
+}
+
+/// Comparison operator. `Loose` is `=` (equality for numbers, contains for
+/// strings); `Exact` is `==`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Op {
+    Loose,
+    Exact,
+    Ne,
+    Lt,
+    Le,
+    Gt,
+    Ge,
+}
+
+/// A parsed value: keeps the raw lexeme for string compares plus numeric/range
+/// interpretations when applicable.
+#[derive(Debug, Clone, PartialEq)]
+struct Value {
+    lexeme: String,
+    num: Option<f64>,
+    range: Option<(f64, f64)>,
+}
+
+impl Value {
+    fn parse(text: &str) -> Self {
+        let range = text.split_once("..").and_then(|(a, b)| {
+            Some((a.trim().parse::<f64>().ok()?, b.trim().parse::<f64>().ok()?))
+        });
+        Value {
+            lexeme: text.to_string(),
+            num: text.parse::<f64>().ok(),
+            range,
+        }
+    }
+}
+
+/// A leaf predicate: `selector op value`, or a presence test (`op` = `None`).
+#[derive(Debug, Clone, PartialEq)]
+struct Pred {
+    selector: Selector,
+    test: Option<(Op, Value)>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+enum Node {
+    Leaf(Pred),
+    Not(Box<Node>),
+    And(Box<Node>, Box<Node>),
+    Or(Box<Node>, Box<Node>),
+}
+
+impl Node {
+    fn cost(&self) -> Cost {
+        match self {
+            Node::Leaf(p) => p.selector.cost(),
+            Node::Not(n) => n.cost(),
+            Node::And(a, b) | Node::Or(a, b) => a.cost().max(b.cost()),
+        }
+    }
+
+    fn eval(&self, ctx: &dyn FilterCtx) -> bool {
+        match self {
+            Node::Leaf(p) => eval_pred(p, ctx),
+            Node::Not(n) => !n.eval(ctx),
+            // Evaluate the cheaper side first so semantic decodes are skipped
+            // whenever the cheap side already settles the result.
+            Node::And(a, b) => {
+                let (first, second) = order(a, b);
+                first.eval(ctx) && second.eval(ctx)
+            }
+            Node::Or(a, b) => {
+                let (first, second) = order(a, b);
+                first.eval(ctx) || second.eval(ctx)
+            }
+        }
+    }
+}
+
+fn order<'a>(a: &'a Node, b: &'a Node) -> (&'a Node, &'a Node) {
+    if a.cost() <= b.cost() { (a, b) } else { (b, a) }
+}
+
+/// Data a record exposes to the filter. Cheap accessors are eager; the semantic
+/// ones are only called when a semantic predicate is reached.
+pub trait FilterCtx {
+    fn category(&self) -> u8;
+    fn has_frn(&self, frn: u16) -> bool;
+    fn sac(&self) -> Option<f64>;
+    fn sic(&self) -> Option<f64>;
+    fn tod(&self) -> Option<f64>;
+    /// Lowercase hex of the record's raw bytes (no separators).
+    fn hex(&self) -> String;
+    /// Lowercase flattened semantic render, or `None` if unavailable.
+    fn render_text(&self) -> Option<String>;
+    /// A decoded field value, scoped to `item` if given.
+    fn field(&self, item: Option<&str>, name: &str) -> Option<FieldValue>;
+}
+
+/// A parsed filter expression. An empty filter matches all.
 #[derive(Debug, Clone, Default)]
 pub struct Filter {
-    clauses: Vec<Clause>,
-    /// The original text, for redisplay in the prompt/status.
+    root: Option<Node>,
     pub raw: String,
 }
 
 impl Filter {
-    /// Parses a filter expression. Returns a human-readable error on failure.
     pub fn parse(input: &str) -> Result<Self, String> {
-        let mut clauses = Vec::new();
-        for token in input.split_whitespace() {
-            let (key, value) = token
-                .split_once('=')
-                .ok_or_else(|| format!("expected key=value, got `{token}`"))?;
-            if value.is_empty() {
-                return Err(format!("empty value for `{key}`"));
-            }
-            let clause = match key {
-                "cat" => Clause::Cat(parse_u8(value, "cat")?),
-                "frn" => Clause::Frn(
-                    value
-                        .parse()
-                        .map_err(|_| format!("invalid frn `{value}` (expected 0-65535)"))?,
-                ),
-                "sac" => Clause::Sac(parse_u8(value, "sac")?),
-                "sic" => Clause::Sic(parse_u8(value, "sic")?),
-                "text" => Clause::Text(value.to_lowercase()),
-                other => {
-                    return Err(format!(
-                        "unknown filter key `{other}` (use cat, frn, sac, sic, text)"
-                    ));
-                }
-            };
-            clauses.push(clause);
+        let raw = input.trim().to_string();
+        let tokens = tokenize(input)?;
+        if tokens.is_empty() {
+            return Ok(Filter { root: None, raw });
         }
-        Ok(Self {
-            clauses,
-            raw: input.trim().to_string(),
+        let mut parser = Parser { tokens, pos: 0 };
+        let node = parser.parse_or()?;
+        if parser.pos != parser.tokens.len() {
+            return Err(format!("unexpected `{}`", parser.tokens[parser.pos]));
+        }
+        Ok(Filter {
+            root: Some(node),
+            raw,
         })
     }
 
     pub fn is_empty(&self) -> bool {
-        self.clauses.is_empty()
+        self.root.is_none()
     }
 
-    /// Whether any clause needs a semantic decode.
-    pub fn has_text(&self) -> bool {
-        self.clauses.iter().any(|c| matches!(c, Clause::Text(_)))
+    /// Whether evaluating this filter can require a semantic decode.
+    pub fn has_semantic(&self) -> bool {
+        self.root
+            .as_ref()
+            .is_some_and(|n| n.cost() == Cost::Semantic)
     }
 
-    /// Evaluates the cheap (non-`text`) clauses against `RecordMeta`. `text`
-    /// clauses are treated as passing here and checked separately.
-    pub fn cheap_match(&self, category: u8, meta: &RecordMeta) -> bool {
-        self.clauses.iter().all(|clause| match clause {
-            Clause::Cat(c) => category == *c,
-            Clause::Frn(f) => meta.items.iter().any(|i| i.frn == *f),
-            Clause::Sac(s) => meta.summary.sac == Some(*s),
-            Clause::Sic(s) => meta.summary.sic == Some(*s),
-            Clause::Text(_) => true,
-        })
-    }
-
-    /// The lowercased `text` terms that must all be substrings of the record's
-    /// semantic render.
-    pub fn text_terms(&self) -> impl Iterator<Item = &str> {
-        self.clauses.iter().filter_map(|c| match c {
-            Clause::Text(t) => Some(t.as_str()),
-            _ => None,
-        })
+    pub fn matches(&self, ctx: &dyn FilterCtx) -> bool {
+        match &self.root {
+            None => true,
+            Some(node) => node.eval(ctx),
+        }
     }
 }
 
-fn parse_u8(value: &str, key: &str) -> Result<u8, String> {
-    value
-        .parse()
-        .map_err(|_| format!("invalid {key} `{value}` (expected 0-255)"))
+// ---- evaluation -------------------------------------------------------------
+
+fn eval_pred(pred: &Pred, ctx: &dyn FilterCtx) -> bool {
+    match &pred.selector {
+        Selector::Cat => num_selector(pred, Some(ctx.category() as f64)),
+        Selector::Sac => num_selector(pred, ctx.sac()),
+        Selector::Sic => num_selector(pred, ctx.sic()),
+        Selector::Tod => num_selector(pred, ctx.tod()),
+        Selector::Frn => match &pred.test {
+            // `frn=10` / `frn 10` → presence; the value's integer is the FRN.
+            Some((_, v)) => v.num.map(|n| ctx.has_frn(n as u16)).unwrap_or(false),
+            None => false,
+        },
+        Selector::Hex => match &pred.test {
+            Some((op, v)) => str_compare(&ctx.hex(), *op, &v.lexeme.to_lowercase()),
+            None => !ctx.hex().is_empty(),
+        },
+        Selector::Text => {
+            let Some(text) = ctx.render_text() else {
+                return false;
+            };
+            match &pred.test {
+                Some((op, v)) => str_compare(&text, *op, &v.lexeme.to_lowercase()),
+                None => !text.is_empty(),
+            }
+        }
+        Selector::Field { item, name } => {
+            let value = ctx.field(item.as_deref(), name);
+            match (&pred.test, value) {
+                (_, None) => false,
+                (None, Some(_)) => true, // presence
+                (Some((op, v)), Some(fv)) => field_compare(&fv, *op, v),
+            }
+        }
+    }
+}
+
+/// Numeric selector against an optional structural value.
+fn num_selector(pred: &Pred, actual: Option<f64>) -> bool {
+    let Some(actual) = actual else { return false };
+    match &pred.test {
+        None => true, // presence: value exists
+        Some((op, v)) => num_compare(actual, *op, v),
+    }
+}
+
+fn num_compare(actual: f64, op: Op, v: &Value) -> bool {
+    if let Some((lo, hi)) = v.range {
+        return actual >= lo && actual <= hi;
+    }
+    let Some(target) = v.num else { return false };
+    match op {
+        Op::Loose | Op::Exact => actual == target,
+        Op::Ne => actual != target,
+        Op::Lt => actual < target,
+        Op::Le => actual <= target,
+        Op::Gt => actual > target,
+        Op::Ge => actual >= target,
+    }
+}
+
+/// Compares a decoded field value, numerically when both sides are numeric,
+/// else as (lowercased) strings against the field's rendered form.
+fn field_compare(field: &FieldValue, op: Op, v: &Value) -> bool {
+    if v.range.is_some() || v.num.is_some() {
+        if let Some(actual) = field_as_f64(field) {
+            return num_compare(actual, op, v);
+        }
+    }
+    let rendered = render_field(field).to_lowercase();
+    str_compare(&rendered, op, &v.lexeme.to_lowercase())
+}
+
+fn field_as_f64(field: &FieldValue) -> Option<f64> {
+    match field {
+        FieldValue::Int(i) => Some(*i as f64),
+        FieldValue::Float(f) => Some(*f),
+        FieldValue::Bool(b) => Some(if *b { 1.0 } else { 0.0 }),
+        _ => None,
+    }
+}
+
+fn render_field(field: &FieldValue) -> String {
+    match field {
+        FieldValue::Bool(v) => v.to_string(),
+        FieldValue::Int(v) => v.to_string(),
+        FieldValue::Float(v) => format!("{v}"),
+        FieldValue::Hex(v) => format!("0x{v}"),
+        FieldValue::Icao6String(v) => v.clone(),
+        FieldValue::OctalString(v) => format!("0o{v}"),
+        FieldValue::RawBits(_) => String::new(),
+        FieldValue::BdsSemantic(w) => w.to_string(),
+    }
+}
+
+fn str_compare(haystack: &str, op: Op, needle: &str) -> bool {
+    match op {
+        Op::Loose => haystack.contains(needle),
+        Op::Exact => haystack == needle,
+        Op::Ne => haystack != needle,
+        Op::Lt => haystack < needle,
+        Op::Le => haystack <= needle,
+        Op::Gt => haystack > needle,
+        Op::Ge => haystack >= needle,
+    }
+}
+
+// ---- tokenizer --------------------------------------------------------------
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum Token {
+    Word(String),
+    Op(Op),
+    And,
+    Or,
+    Not,
+    LParen,
+    RParen,
+}
+
+impl std::fmt::Display for Token {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Token::Word(w) => write!(f, "{w}"),
+            Token::Op(_) => write!(f, "<operator>"),
+            Token::And => write!(f, "and"),
+            Token::Or => write!(f, "or"),
+            Token::Not => write!(f, "not"),
+            Token::LParen => write!(f, "("),
+            Token::RParen => write!(f, ")"),
+        }
+    }
+}
+
+fn tokenize(input: &str) -> Result<Vec<Token>, String> {
+    let chars: Vec<char> = input.chars().collect();
+    let mut tokens = Vec::new();
+    let mut i = 0;
+    while i < chars.len() {
+        let c = chars[i];
+        match c {
+            c if c.is_whitespace() => i += 1,
+            '(' => {
+                tokens.push(Token::LParen);
+                i += 1;
+            }
+            ')' => {
+                tokens.push(Token::RParen);
+                i += 1;
+            }
+            '&' if chars.get(i + 1) == Some(&'&') => {
+                tokens.push(Token::And);
+                i += 2;
+            }
+            '|' if chars.get(i + 1) == Some(&'|') => {
+                tokens.push(Token::Or);
+                i += 2;
+            }
+            '!' if chars.get(i + 1) == Some(&'=') => {
+                tokens.push(Token::Op(Op::Ne));
+                i += 2;
+            }
+            '!' => {
+                tokens.push(Token::Not);
+                i += 1;
+            }
+            '=' if chars.get(i + 1) == Some(&'=') => {
+                tokens.push(Token::Op(Op::Exact));
+                i += 2;
+            }
+            '=' => {
+                tokens.push(Token::Op(Op::Loose));
+                i += 1;
+            }
+            '<' if chars.get(i + 1) == Some(&'=') => {
+                tokens.push(Token::Op(Op::Le));
+                i += 2;
+            }
+            '<' => {
+                tokens.push(Token::Op(Op::Lt));
+                i += 1;
+            }
+            '>' if chars.get(i + 1) == Some(&'=') => {
+                tokens.push(Token::Op(Op::Ge));
+                i += 2;
+            }
+            '>' => {
+                tokens.push(Token::Op(Op::Gt));
+                i += 1;
+            }
+            _ => {
+                let start = i;
+                while i < chars.len() {
+                    let c = chars[i];
+                    if c.is_whitespace()
+                        || matches!(c, '(' | ')' | '=' | '!' | '<' | '>' | '&' | '|')
+                    {
+                        break;
+                    }
+                    i += 1;
+                }
+                let word: String = chars[start..i].iter().collect();
+                tokens.push(match word.to_ascii_lowercase().as_str() {
+                    "and" => Token::And,
+                    "or" => Token::Or,
+                    "not" => Token::Not,
+                    _ => Token::Word(word),
+                });
+            }
+        }
+    }
+    Ok(tokens)
+}
+
+// ---- parser -----------------------------------------------------------------
+
+struct Parser {
+    tokens: Vec<Token>,
+    pos: usize,
+}
+
+impl Parser {
+    fn peek(&self) -> Option<&Token> {
+        self.tokens.get(self.pos)
+    }
+
+    fn parse_or(&mut self) -> Result<Node, String> {
+        let mut node = self.parse_and()?;
+        while matches!(self.peek(), Some(Token::Or)) {
+            self.pos += 1;
+            let rhs = self.parse_and()?;
+            node = Node::Or(Box::new(node), Box::new(rhs));
+        }
+        Ok(node)
+    }
+
+    fn parse_and(&mut self) -> Result<Node, String> {
+        let mut node = self.parse_unary()?;
+        loop {
+            match self.peek() {
+                Some(Token::And) => {
+                    self.pos += 1;
+                    let rhs = self.parse_unary()?;
+                    node = Node::And(Box::new(node), Box::new(rhs));
+                }
+                // Implicit AND: another unary follows with no explicit operator.
+                Some(Token::Word(_) | Token::Not | Token::LParen) => {
+                    let rhs = self.parse_unary()?;
+                    node = Node::And(Box::new(node), Box::new(rhs));
+                }
+                _ => break,
+            }
+        }
+        Ok(node)
+    }
+
+    fn parse_unary(&mut self) -> Result<Node, String> {
+        if matches!(self.peek(), Some(Token::Not)) {
+            self.pos += 1;
+            return Ok(Node::Not(Box::new(self.parse_unary()?)));
+        }
+        self.parse_primary()
+    }
+
+    fn parse_primary(&mut self) -> Result<Node, String> {
+        match self.peek() {
+            Some(Token::LParen) => {
+                self.pos += 1;
+                let node = self.parse_or()?;
+                if !matches!(self.peek(), Some(Token::RParen)) {
+                    return Err("expected `)`".to_string());
+                }
+                self.pos += 1;
+                Ok(node)
+            }
+            Some(Token::Word(_)) => self.parse_predicate(),
+            other => Err(match other {
+                Some(t) => format!("unexpected `{t}`"),
+                None => "unexpected end of filter".to_string(),
+            }),
+        }
+    }
+
+    fn parse_predicate(&mut self) -> Result<Node, String> {
+        let Some(Token::Word(word)) = self.peek().cloned() else {
+            return Err("expected a selector".to_string());
+        };
+        self.pos += 1;
+        let selector = parse_selector(&word)?;
+
+        let op = match self.peek() {
+            Some(Token::Op(op)) => Some(*op),
+            _ => None,
+        };
+        let test = if let Some(op) = op {
+            self.pos += 1;
+            let Some(Token::Word(val)) = self.peek().cloned() else {
+                return Err(format!("expected a value after the operator in `{word}`"));
+            };
+            self.pos += 1;
+            Some((op, Value::parse(&val)))
+        } else {
+            None
+        };
+
+        Ok(Node::Leaf(Pred { selector, test }))
+    }
+}
+
+fn parse_selector(word: &str) -> Result<Selector, String> {
+    Ok(match word.to_ascii_lowercase().as_str() {
+        "cat" => Selector::Cat,
+        "frn" => Selector::Frn,
+        "sac" => Selector::Sac,
+        "sic" => Selector::Sic,
+        "tod" => Selector::Tod,
+        "hex" => Selector::Hex,
+        "text" => Selector::Text,
+        _ => match word.split_once('.') {
+            Some((item, name)) if !item.is_empty() && !name.is_empty() => Selector::Field {
+                item: Some(item.to_string()),
+                name: name.to_string(),
+            },
+            _ => Selector::Field {
+                item: None,
+                name: word.to_string(),
+            },
+        },
+    })
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    #[test]
-    fn parses_valid_clauses() {
-        let f = Filter::parse("cat=48 frn=10 sac=49 sic=144 text=TOM").unwrap();
-        assert!(!f.is_empty());
-        assert!(f.has_text());
-        assert_eq!(f.text_terms().collect::<Vec<_>>(), vec!["tom"]);
+    fn ok(s: &str) -> Filter {
+        Filter::parse(s).unwrap_or_else(|e| panic!("parse `{s}` failed: {e}"))
     }
 
     #[test]
-    fn empty_input_matches_all() {
-        let f = Filter::parse("   ").unwrap();
+    fn empty_matches_all() {
+        let f = ok("   ");
         assert!(f.is_empty());
-        assert!(!f.has_text());
+        assert!(!f.has_semantic());
     }
 
     #[test]
-    fn rejects_unknown_key() {
-        assert!(Filter::parse("foo=1").is_err());
+    fn v1_back_compat_parses() {
+        for s in ["cat=48", "frn=10", "sac=49", "sic=144", "text=tom"] {
+            assert!(!ok(s).is_empty());
+        }
     }
 
     #[test]
-    fn rejects_missing_equals() {
-        assert!(Filter::parse("cat48").is_err());
+    fn cheap_clauses_are_not_semantic() {
+        assert!(!ok("cat=48 and sac=49").has_semantic());
+        assert!(!ok("hex=3003").has_semantic());
     }
 
     #[test]
-    fn rejects_bad_number() {
-        assert!(Filter::parse("cat=999").is_err());
-        assert!(Filter::parse("sac=xx").is_err());
+    fn field_and_text_are_semantic() {
+        assert!(ok("I040.RHO>100").has_semantic());
+        assert!(ok("text=tom").has_semantic());
+        assert!(ok("rho<50").has_semantic());
     }
 
     #[test]
-    fn rejects_empty_value() {
+    fn parses_booleans_and_parens() {
+        assert!(!ok("cat=48 and (sac=49 or sac=22)").is_empty());
+        assert!(!ok("not text=test and frn=10").is_empty());
+        assert!(!ok("cat=62 || cat=48").is_empty());
+    }
+
+    #[test]
+    fn parses_comparisons_and_ranges() {
+        assert!(!ok("fl>=350").is_empty());
+        assert!(!ok("tod=30..31").is_empty());
+        assert!(!ok("I040.RHO != 0").is_empty());
+    }
+
+    #[test]
+    fn rejects_garbage() {
+        assert!(Filter::parse("cat=48 and").is_err());
+        assert!(Filter::parse("(cat=48").is_err());
         assert!(Filter::parse("cat=").is_err());
+        assert!(Filter::parse("and cat=48").is_err());
     }
 }
