@@ -109,12 +109,19 @@ fn run_loop(
             state.refilter(engine);
             last_refilter = Instant::now();
         }
-        // Refresh the prompt's ghost completion (needs the engine).
-        state.prompt_suggestion = if state.prompt.is_some() {
-            state.completion_suffix(engine)
+        // Refresh completion candidates (needs the engine). While Tab is
+        // actively cycling, preserve the snapshot so the cycle is stable.
+        let cycling = state
+            .completion
+            .as_ref()
+            .is_some_and(|c| c.cycle_idx.is_some());
+        if state.prompt.is_some() {
+            if !cycling {
+                state.completion = state.recompute_completion(engine);
+            }
         } else {
-            None
-        };
+            state.completion = None;
+        }
 
         terminal.draw(|frame| ui::draw(frame, state, engine))?;
 

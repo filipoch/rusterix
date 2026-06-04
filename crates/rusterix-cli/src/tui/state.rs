@@ -239,6 +239,31 @@ impl Prompt {
         self.input = text;
         self.cursor = self.char_len();
     }
+
+    /// Replaces the characters in `start..cursor` with `new`, leaving the cursor
+    /// at the end of the inserted text (used to apply a completion).
+    pub fn replace_word(&mut self, start: usize, new: &str) {
+        let chars: Vec<char> = self.input.chars().collect();
+        let end = self.cursor.min(chars.len());
+        let start = start.min(end);
+        let mut s: String = chars[..start].iter().collect();
+        s.push_str(new);
+        s.extend(&chars[end..]);
+        self.input = s;
+        self.cursor = start + new.chars().count();
+        self.history_idx = None;
+    }
+}
+
+/// Completion candidates for the word at the prompt cursor. `cycle_idx` is
+/// `Some` while Tab is actively cycling through them.
+#[derive(Debug, Clone)]
+pub struct Completion {
+    /// Character index where the completed word begins.
+    pub start: usize,
+    /// Matching candidates, sorted.
+    pub matches: Vec<String>,
+    pub cycle_idx: Option<usize>,
 }
 
 /// A deferred action performed by the app loop (which holds the semantic
@@ -333,8 +358,8 @@ pub struct AppState {
     pub prompt: Option<Prompt>,
     /// The prompt's input changed and a debounced live re-apply is pending.
     pub prompt_dirty: bool,
-    /// Ghost completion suffix for the prompt (computed each frame, accepted by Tab).
-    pub prompt_suggestion: Option<String>,
+    /// Completion candidates for the word at the prompt cursor (Tab cycles them).
+    pub completion: Option<Completion>,
     /// Recently committed prompt expressions (oldest first), for history recall.
     pub filter_history: Vec<String>,
     /// The last committed search expression, for `n`/`N` repeat.
@@ -401,7 +426,7 @@ impl AppState {
             refilter_needed: true,
             prompt: None,
             prompt_dirty: false,
-            prompt_suggestion: None,
+            completion: None,
             filter_history: Vec::new(),
             last_search: None,
             pending_search: None,
@@ -476,34 +501,35 @@ impl AppState {
         Ok(())
     }
 
-    /// Computes the ghost completion suffix for the open filter/search prompt
-    /// (the unambiguous text that would extend the word at the cursor). `None`
-    /// when there's no prompt, the cursor isn't at the end, or nothing matches.
-    pub fn completion_suffix(&self, engine: Option<&SemanticEngine>) -> Option<String> {
+    /// Computes the completion candidates for the word at the prompt cursor.
+    /// `None` when there's no prompt, the cursor isn't at the end, or nothing
+    /// matches. The returned `Completion` is not yet cycling.
+    pub fn recompute_completion(&self, engine: Option<&SemanticEngine>) -> Option<Completion> {
         let prompt = self.prompt.as_ref()?;
         if prompt.kind == PromptKind::Goto {
             return None; // goto takes a number, not an identifier
         }
         let word = trailing_word(&prompt.input, prompt.cursor)?;
-        let word_chars = word.chars().count();
-
-        let candidates = self.completion_candidates(engine);
         let lower = word.to_lowercase();
-        let matches: Vec<&str> = candidates
-            .iter()
-            .map(String::as_str)
+
+        let mut matches: Vec<String> = self
+            .completion_candidates(engine)
+            .into_iter()
             .filter(|c| {
                 let cl = c.to_lowercase();
                 cl.starts_with(&lower) && cl != lower
             })
             .collect();
+        matches.sort();
+        matches.dedup();
         if matches.is_empty() {
             return None;
         }
-        // Complete as far as is unambiguous (longest common prefix of matches).
-        let common = longest_common_prefix(&matches);
-        let suffix: String = common.chars().skip(word_chars).collect();
-        (!suffix.is_empty()).then_some(suffix)
+        Some(Completion {
+            start: prompt.cursor - word.chars().count(),
+            matches,
+            cycle_idx: None,
+        })
     }
 
     /// All completion candidates: filter keywords/selectors plus item tokens for
@@ -523,8 +549,15 @@ impl AppState {
                     out.extend(res.tokens.values().cloned());
                 }
             }
-            // Field names and ITEM.FIELD forms from the selected record.
-            if let Some(handle) = self.selected_handle()
+            // Field names and ITEM.FIELD forms from a sample record. Source it
+            // from the unfiltered ring (not `visible`) so candidates don't
+            // vanish while an in-progress filter narrows the view to nothing.
+            let sample = self
+                .records
+                .iter()
+                .find(|h| h.global_idx == self.selected_global)
+                .or_else(|| self.records.back());
+            if let Some(handle) = sample
                 && let Some(record) = semantic::record_for(engine, &handle.block, handle.record_idx)
             {
                 for (item, fields) in &record.items {
@@ -740,25 +773,6 @@ fn trailing_word(input: &str, cursor: usize) -> Option<String> {
         .map_or(0, |i| i + 1);
     let word: String = chars[start..].iter().collect();
     (!word.is_empty()).then_some(word)
-}
-
-/// Longest common prefix (by characters) of the given strings.
-fn longest_common_prefix(items: &[&str]) -> String {
-    let Some(first) = items.first() else {
-        return String::new();
-    };
-    let mut prefix = String::new();
-    for (i, ch) in first.chars().enumerate() {
-        if items
-            .iter()
-            .all(|s| s.chars().nth(i).is_some_and(|c| c == ch))
-        {
-            prefix.push(ch);
-        } else {
-            break;
-        }
-    }
-    prefix
 }
 
 /// Per-record filter evaluation context. Cheap accessors read `RecordMeta`;

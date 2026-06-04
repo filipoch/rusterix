@@ -764,18 +764,30 @@ fn draw_footer(frame: &mut Frame, area: Rect, state: &AppState) {
         let cursor = prompt.cursor.min(chars.len());
         let at_end = cursor == chars.len();
 
+        // Ghost suffix = the first match's remainder (only when not cycling).
+        let ghost: Option<String> = state.completion.as_ref().and_then(|c| {
+            if c.cycle_idx.is_some() {
+                return None;
+            }
+            let word_len = cursor.saturating_sub(c.start);
+            c.matches
+                .first()
+                .map(|m| m.chars().skip(word_len).collect::<String>())
+                .filter(|s| !s.is_empty())
+        });
+
         let mut spans = vec![format!("{}> ", prompt.kind.label()).yellow().bold()];
         if at_end {
             // Whole input, then the cursor on the ghost (dim) or a blank.
             spans.push(chars.iter().collect::<String>().into());
-            match state.prompt_suggestion.as_deref() {
-                Some(suffix) if !suffix.is_empty() => {
+            match ghost.as_deref() {
+                Some(suffix) => {
                     let mut g = suffix.chars();
                     let first = g.next().unwrap();
                     spans.push(first.to_string().reversed().dim());
                     spans.push(g.collect::<String>().dim());
                 }
-                _ => spans.push(" ".reversed()),
+                None => spans.push(" ".reversed()),
             }
         } else {
             // Cursor mid-line: highlight the char under it.
@@ -798,6 +810,12 @@ fn draw_footer(frame: &mut Frame, area: Rect, state: &AppState) {
             PromptKind::Goto => "  (record # → enter)".dark_gray(),
         };
         spans.push(status);
+        // When several candidates match, hint that Tab cycles them.
+        if let Some(c) = &state.completion
+            && c.matches.len() > 1
+        {
+            spans.push(format!("  [{} ⇥]", c.matches.len()).cyan());
+        }
         spans.push("   (tab complete · esc cancel · ↑↓ history)".dark_gray());
 
         frame.render_widget(Paragraph::new(Line::from(spans)), area);

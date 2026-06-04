@@ -91,6 +91,16 @@ fn prompt(state: &mut AppState, kind: PromptKind) -> Prompt {
 }
 
 fn handle_prompt_key(state: &mut AppState, key: KeyEvent) {
+    // Any key other than Tab ends an active completion cycle.
+    if !matches!(key.code, KeyCode::Tab)
+        && state
+            .completion
+            .as_ref()
+            .is_some_and(|c| c.cycle_idx.is_some())
+    {
+        state.completion = None;
+    }
+
     match key.code {
         // Esc cancels: revert to the filter that was active when the prompt
         // opened (live edits may have changed it).
@@ -108,13 +118,13 @@ fn handle_prompt_key(state: &mut AppState, key: KeyEvent) {
         KeyCode::Up => state.history_prev(),
         KeyCode::Down => state.history_next(),
         KeyCode::Left => prompt_edit(state, |p| p.left()),
-        // Right moves the cursor, or accepts the ghost when already at the end.
+        // Right moves the cursor, or accepts the completion when at the end.
         KeyCode::Right => {
             let at_end = state
                 .prompt
                 .as_ref()
                 .is_some_and(|p| p.cursor == p.input.chars().count());
-            if at_end && state.prompt_suggestion.is_some() {
+            if at_end && state.completion.is_some() {
                 accept_completion(state);
             } else {
                 prompt_edit(state, |p| p.right());
@@ -144,15 +154,21 @@ fn prompt_edit(state: &mut AppState, f: impl FnOnce(&mut Prompt)) {
     }
 }
 
-/// Inserts the current ghost completion suffix at the cursor.
+/// Applies the next completion candidate, cycling on repeated presses.
 fn accept_completion(state: &mut AppState) {
-    let Some(suffix) = state.prompt_suggestion.clone() else {
-        return;
+    let (start, candidate) = match state.completion.as_mut() {
+        Some(comp) if !comp.matches.is_empty() => {
+            let idx = match comp.cycle_idx {
+                None => 0,
+                Some(i) => (i + 1) % comp.matches.len(),
+            };
+            comp.cycle_idx = Some(idx);
+            (comp.start, comp.matches[idx].clone())
+        }
+        _ => return,
     };
     if let Some(prompt) = state.prompt.as_mut() {
-        for c in suffix.chars() {
-            prompt.insert(c);
-        }
+        prompt.replace_word(start, &candidate);
     }
     state.prompt_dirty = true;
 }
