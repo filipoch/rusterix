@@ -14,7 +14,7 @@ use crate::tui::event::{handle_key, handle_mouse};
 use crate::tui::filter::Filter;
 use crate::tui::live::LiveSource;
 use crate::tui::semantic::SemanticEngine;
-use crate::tui::state::{AppState, PendingAction};
+use crate::tui::state::{AppState, PendingAction, PromptKind};
 use crate::tui::{export, ui};
 
 /// Runs the TUI to completion, restoring the terminal on exit.
@@ -50,7 +50,12 @@ fn run_loop(
         // Debounced live filtering: re-apply the prompt input once typing pauses
         // briefly, so each keystroke doesn't trigger a full (possibly semantic)
         // refilter.
-        if state.prompt_dirty {
+        // Live-apply only the filter prompt; search/goto act on Enter.
+        let live_filter = state
+            .prompt
+            .as_ref()
+            .is_some_and(|p| p.kind == PromptKind::Filter);
+        if state.prompt_dirty && live_filter {
             let since = *prompt_dirty_since.get_or_insert_with(Instant::now);
             // Cheap filters apply almost immediately; semantic ones (which scan
             // and decode) wait a touch longer so fast typing doesn't thrash.
@@ -69,6 +74,8 @@ fn run_loop(
                 prompt_dirty_since = None;
             }
         } else {
+            // Search/goto don't live-apply; drop any pending dirtiness.
+            state.prompt_dirty = false;
             prompt_dirty_since = None;
         }
         // Sample records/s once a second for the rate sparkline.
@@ -83,6 +90,13 @@ fn run_loop(
         }
         if let Some(action) = state.pending_action.take() {
             perform_action(state, engine, action);
+        }
+        if let Some(forward) = state.pending_search.take() {
+            if state.last_search.is_none() {
+                state.message = Some("no active search (use f)".into());
+            } else if !state.run_search(engine, forward) {
+                state.message = Some("no match".into());
+            }
         }
         // While paused, the displayed (filtered) view stays frozen even as the
         // ring keeps ingesting. While a file streams in, throttle the (O(ring))

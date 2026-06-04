@@ -5,8 +5,9 @@ use ratatui::crossterm::event::{
 };
 use ratatui::layout::Rect;
 
+use crate::tui::filter::Filter;
 use crate::tui::hex;
-use crate::tui::state::{AppState, DetailTab, Focus, Overlay, PendingAction, Prompt};
+use crate::tui::state::{AppState, DetailTab, Focus, Overlay, PendingAction, Prompt, PromptKind};
 
 /// Applies one key press to the state.
 pub fn handle_key(state: &mut AppState, key: KeyEvent) {
@@ -58,7 +59,11 @@ pub fn handle_key(state: &mut AppState, key: KeyEvent) {
         KeyCode::Esc => state.focus = Focus::Records,
         KeyCode::Char('G') | KeyCode::End => follow_newest(state),
         KeyCode::Char('g') | KeyCode::Home => goto_oldest(state),
-        KeyCode::Char('/') => open_filter_prompt(state),
+        KeyCode::Char('/') => state.prompt = Some(prompt(state, PromptKind::Filter)),
+        KeyCode::Char('f') => state.prompt = Some(prompt(state, PromptKind::Search)),
+        KeyCode::Char(':') => state.prompt = Some(prompt(state, PromptKind::Goto)),
+        KeyCode::Char('n') => state.pending_search = Some(true),
+        KeyCode::Char('N') => state.pending_search = Some(false),
         KeyCode::Char('s') => state.pending_action = Some(PendingAction::SaveBlock),
         KeyCode::Char('e') => state.pending_action = Some(PendingAction::ExportVisible),
         KeyCode::Char('?') => state.overlay = Some(Overlay::Help),
@@ -74,9 +79,15 @@ pub fn handle_key(state: &mut AppState, key: KeyEvent) {
     }
 }
 
-fn open_filter_prompt(state: &mut AppState) {
+/// Opens a prompt of the given kind. Filter pre-fills the current expression;
+/// search and goto start empty.
+fn prompt(state: &mut AppState, kind: PromptKind) -> Prompt {
     state.message = None;
-    state.prompt = Some(Prompt::new("filter", state.filter.raw.clone()));
+    let input = match kind {
+        PromptKind::Filter => state.filter.raw.clone(),
+        PromptKind::Search | PromptKind::Goto => String::new(),
+    };
+    Prompt::new(kind, input)
 }
 
 fn handle_prompt_key(state: &mut AppState, key: KeyEvent) {
@@ -120,23 +131,46 @@ fn prompt_edit(state: &mut AppState, f: impl FnOnce(&mut Prompt)) {
     }
 }
 
-/// Enter: commit the filter, record it in history, and close the prompt.
+/// Enter: act on the prompt by kind, then close it (or keep it open on error).
 fn commit_prompt(state: &mut AppState) {
-    let Some(input) = state.prompt.as_ref().map(|p| p.input.clone()) else {
+    let Some((kind, input)) = state.prompt.as_ref().map(|p| (p.kind, p.input.clone())) else {
         return;
     };
-    match state.set_filter_text(&input) {
-        Ok(()) => {
-            state.remember_filter(&input);
-            state.prompt = None;
-            state.prompt_dirty = false;
-            state.follow = true;
-            state.focus = Focus::Records;
-            state.message = None;
-        }
-        // Keep the prompt open on error so the user can fix it.
-        Err(err) => state.message = Some(err),
+    match kind {
+        PromptKind::Filter => match state.set_filter_text(&input) {
+            Ok(()) => {
+                state.remember_filter(&input);
+                close_prompt(state);
+                state.follow = true;
+            }
+            Err(err) => state.message = Some(err),
+        },
+        PromptKind::Search => match Filter::parse(&input) {
+            Ok(filter) => {
+                state.last_search = Some(filter);
+                state.remember_filter(&input);
+                state.pending_search = Some(true);
+                close_prompt(state);
+            }
+            Err(err) => state.message = Some(err),
+        },
+        PromptKind::Goto => match input.trim().parse::<u64>() {
+            Ok(idx) => {
+                if !state.goto_global(idx) {
+                    state.message = Some(format!("record #{idx} is not in view"));
+                }
+                close_prompt(state);
+            }
+            Err(_) => state.message = Some(format!("invalid record number `{input}`")),
+        },
     }
+}
+
+fn close_prompt(state: &mut AppState) {
+    state.prompt = None;
+    state.prompt_dirty = false;
+    state.focus = Focus::Records;
+    state.message = None;
 }
 
 fn enter_detail(state: &mut AppState) {

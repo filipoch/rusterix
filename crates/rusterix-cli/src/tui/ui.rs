@@ -12,7 +12,8 @@ use ratatui::widgets::{
 use crate::tui::hex;
 use crate::tui::semantic::{self, SemanticEngine};
 use crate::tui::state::{
-    AppState, DetailTab, DetailView, Focus, LayoutMode, Overlay, RecordHandle, SourceKind,
+    AppState, DetailTab, DetailView, Focus, LayoutMode, Overlay, PromptKind, RecordHandle,
+    SourceKind,
 };
 use crate::tui::theme;
 
@@ -689,7 +690,7 @@ fn draw_overlay(frame: &mut Frame, _state: &AppState, overlay: Overlay) {
 }
 
 fn help_lines() -> Vec<Line<'static>> {
-    const KEYS: [(&str, &str); 18] = [
+    const KEYS: [(&str, &str); 20] = [
         ("q", "quit"),
         ("p", "pause/resume (ingest continues)"),
         ("j / k, ↑ / ↓", "move in the focused pane"),
@@ -711,6 +712,8 @@ fn help_lines() -> Vec<Line<'static>> {
             "  ↑/↓  ←/→",
             "in prompt: history · move cursor (live as you type)",
         ),
+        ("f / n / N", "find next match / repeat fwd / back"),
+        (":", "goto record by # (global index)"),
         ("s / e", "save block / export visible"),
         ("E / C", "Errors tab / Stats tab"),
         ("?", "this help"),
@@ -769,25 +772,32 @@ fn draw_footer(frame: &mut Frame, area: Rect, state: &AppState) {
             .map(|s| s.iter().collect())
             .unwrap_or_default();
 
-        // Match count when the input parses, else an "invalid" hint.
-        let status = match crate::tui::filter::Filter::parse(&prompt.input) {
-            Ok(f) if f.is_empty() => "  (all)".dark_gray(),
-            Ok(_) => format!("  ({} matched)", state.visible_count()).green(),
-            Err(_) => "  (invalid)".red(),
+        // A per-kind status/hint after the input.
+        let status = match prompt.kind {
+            PromptKind::Filter => match crate::tui::filter::Filter::parse(&prompt.input) {
+                Ok(f) if f.is_empty() => "  (all)".dark_gray(),
+                Ok(_) => format!("  ({} matched)", state.visible_count()).green(),
+                Err(_) => "  (invalid)".red(),
+            },
+            PromptKind::Search => match crate::tui::filter::Filter::parse(&prompt.input) {
+                Ok(_) => "  (enter → next · n/N repeat)".dark_gray(),
+                Err(_) => "  (invalid)".red(),
+            },
+            PromptKind::Goto => "  (record # → enter)".dark_gray(),
         };
 
         let line = Line::from(vec![
-            format!("{}> ", prompt.label).yellow().bold(),
+            format!("{}> ", prompt.kind.label()).yellow().bold(),
             before.into(),
             at.reversed(),
             after.into(),
             status,
-            "   (enter apply · esc cancel · ↑↓ history)".dark_gray(),
+            "   (esc cancel · ↑↓ history)".dark_gray(),
         ]);
         frame.render_widget(Paragraph::new(line), area);
         return;
     }
 
-    let footer = "q quit | p pause | j/k move | tab dive | G newest | v view | L layout | [ ] tabs | / filter | s save | e export | ? help";
+    let footer = "q quit | j/k move | tab dive | / filter | f find | n/N next | : goto | v view | L layout | [ ] tabs | s save | e export | ? help";
     frame.render_widget(Paragraph::new(footer.dark_gray()), area);
 }

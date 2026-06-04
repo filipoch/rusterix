@@ -133,10 +133,31 @@ impl DetailView {
     }
 }
 
-/// An active text-entry prompt (filter / search / goto). For now only filter.
+/// What an open prompt does on Enter. All three share the same one-line editor.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PromptKind {
+    /// Narrow the visible set to a filter expression.
+    Filter,
+    /// Move the selection to the next record matching a filter expression.
+    Search,
+    /// Jump the selection to a record by its global index.
+    Goto,
+}
+
+impl PromptKind {
+    pub fn label(self) -> &'static str {
+        match self {
+            PromptKind::Filter => "filter",
+            PromptKind::Search => "search",
+            PromptKind::Goto => "goto",
+        }
+    }
+}
+
+/// An active text-entry prompt (filter / search / goto), sharing one editor.
 #[derive(Debug, Clone)]
 pub struct Prompt {
-    pub label: &'static str,
+    pub kind: PromptKind,
     pub input: String,
     /// Cursor position as a character index into `input`.
     pub cursor: usize,
@@ -149,10 +170,10 @@ pub struct Prompt {
 }
 
 impl Prompt {
-    pub fn new(label: &'static str, input: String) -> Self {
+    pub fn new(kind: PromptKind, input: String) -> Self {
         let cursor = input.chars().count();
         Self {
-            label,
+            kind,
             original: input.clone(),
             draft: input.clone(),
             input,
@@ -312,8 +333,12 @@ pub struct AppState {
     pub prompt: Option<Prompt>,
     /// The prompt's input changed and a debounced live re-apply is pending.
     pub prompt_dirty: bool,
-    /// Recently applied filter expressions (oldest first), for history recall.
+    /// Recently committed prompt expressions (oldest first), for history recall.
     pub filter_history: Vec<String>,
+    /// The last committed search expression, for `n`/`N` repeat.
+    pub last_search: Option<Filter>,
+    /// A pending search step to run in the app loop (true = forward).
+    pub pending_search: Option<bool>,
     /// A deferred save/export action to run on the next loop turn.
     pub pending_action: Option<PendingAction>,
     /// Active modal overlay, if any.
@@ -375,6 +400,8 @@ impl AppState {
             prompt: None,
             prompt_dirty: false,
             filter_history: Vec::new(),
+            last_search: None,
+            pending_search: None,
             pending_action: None,
             overlay: None,
             category_stats: BTreeMap::new(),
@@ -444,6 +471,47 @@ impl AppState {
         self.filter = filter;
         self.refilter_needed = true;
         Ok(())
+    }
+
+    /// Jumps the selection to the record with the given global index, if it is
+    /// in the visible set. Returns whether the jump landed.
+    pub fn goto_global(&mut self, global_idx: u64) -> bool {
+        if self.visible.iter().any(|h| h.global_idx == global_idx) {
+            self.selected_global = global_idx;
+            self.follow = false;
+            true
+        } else {
+            false
+        }
+    }
+
+    /// Moves the selection to the next/previous visible record matching
+    /// `last_search`, wrapping around. Returns whether a match was found.
+    pub fn run_search(&mut self, engine: Option<&SemanticEngine>, forward: bool) -> bool {
+        let Some(filter) = self.last_search.clone() else {
+            return false;
+        };
+        let n = self.visible.len();
+        if n == 0 {
+            return false;
+        }
+        let start = self.selected_row().unwrap_or(0);
+        // Scan the other n-1 rows in order, wrapping.
+        for step in 1..=n {
+            let idx = if forward {
+                (start + step) % n
+            } else {
+                (start + n - step) % n
+            };
+            let handle = &self.visible[idx];
+            let ctx = RecordCtx { handle, engine };
+            if filter.matches(&ctx) {
+                self.selected_global = handle.global_idx;
+                self.follow = false;
+                return true;
+            }
+        }
+        false
     }
 
     /// Records a successfully applied filter in history (de-duping repeats).
