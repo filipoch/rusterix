@@ -1,2 +1,4 @@
 sample-data/*
 target
+rusterix-block*.bin
+rusterix-export*.txt
