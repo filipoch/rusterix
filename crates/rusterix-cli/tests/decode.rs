@@ -73,3 +73,51 @@ fn decode_missing_file_fails() {
         .expect("run rusterix");
     assert!(!out.status.success(), "expected failure for missing file");
 }
+
+#[test]
+fn meta_lists_category_items() {
+    let out = Command::new(env!("CARGO_BIN_EXE_rusterix"))
+        .args(["meta", "48"])
+        .output()
+        .expect("run rusterix");
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    assert!(out.status.success(), "meta exited non-zero;\n{stdout}");
+    assert!(stdout.contains("CAT048"), "stdout:\n{stdout}");
+    assert!(stdout.contains("I010"), "stdout:\n{stdout}");
+    assert!(
+        stdout.contains("Data Source Identifier"),
+        "stdout:\n{stdout}"
+    );
+}
+
+#[test]
+fn validate_clean_fixture_is_valid() {
+    let path = write_fixture("validate");
+    let out = Command::new(env!("CARGO_BIN_EXE_rusterix"))
+        .args(["validate", path.to_str().unwrap(), "--cat", "48"])
+        .output()
+        .expect("run rusterix");
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    assert!(out.status.success(), "validate exited non-zero;\n{stdout}");
+    assert!(stdout.contains("VALID"), "stdout:\n{stdout}");
+    let _ = std::fs::remove_file(path);
+}
+
+#[test]
+fn validate_truncated_is_invalid() {
+    // A fixture with its last byte chopped off → incomplete trailing block.
+    let path = write_fixture("validate-trunc");
+    let mut bytes = std::fs::read(&path).unwrap();
+    bytes.pop();
+    std::fs::write(&path, &bytes).unwrap();
+
+    let out = Command::new(env!("CARGO_BIN_EXE_rusterix"))
+        .args(["validate", path.to_str().unwrap(), "--cat", "48"])
+        .output()
+        .expect("run rusterix");
+    assert!(
+        !out.status.success(),
+        "expected non-zero exit for truncated"
+    );
+    let _ = std::fs::remove_file(path);
+}

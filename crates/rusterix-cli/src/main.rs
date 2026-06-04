@@ -4,8 +4,10 @@ mod asterix;
 mod cli;
 mod decode;
 mod error;
+mod meta_cmd;
 mod source;
 mod tui;
+mod validate;
 
 use clap::Parser;
 
@@ -25,8 +27,8 @@ fn run(cli: Cli) -> CliResult<()> {
         Command::File(cmd) => tui::run_file(cmd),
         Command::Udp(cmd) => tui::run_udp(cmd),
         Command::Decode(cmd) => decode::run(cmd),
-        Command::Meta(_) => Err(CliError::NotImplemented("meta")),
+        Command::Meta(cmd) => meta_cmd::run(cmd),
         Command::Rewrite(_) => Err(CliError::NotImplemented("rewrite")),
-        Command::Validate(_) => Err(CliError::NotImplemented("validate")),
+        Command::Validate(cmd) => validate::run(cmd),
     }
 }

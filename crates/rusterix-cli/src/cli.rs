@@ -125,4 +125,7 @@ pub struct RewriteCommand {
 pub struct ValidateCommand {
     /// Path to the ASTERIX capture.
     pub path: PathBuf,
+
+    #[command(flatten)]
+    pub decode: DecodeOpts,
 }
