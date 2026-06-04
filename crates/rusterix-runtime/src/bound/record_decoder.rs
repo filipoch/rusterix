@@ -147,6 +147,8 @@ impl<'spec> BoundRecordDecoder<'spec> {
             block_record_counts.push(block.record_count);
             report.suppressed_nested_invalid_fspec +=
                 block.stats.report().suppressed_nested_invalid_fspec;
+            report.ignored_nested_trailing_bytes +=
+                block.stats.report().ignored_nested_trailing_bytes;
         }
 
         Ok(RecordStreamDecodeStats {

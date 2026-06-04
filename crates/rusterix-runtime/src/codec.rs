@@ -280,6 +280,7 @@ impl<'spec> BoundCodec<'spec> {
             blocks += 1;
             block_record_counts.push(sink.records.len() - record_count_before);
             report.suppressed_nested_invalid_fspec += block.report.suppressed_nested_invalid_fspec;
+            report.ignored_nested_trailing_bytes += block.report.ignored_nested_trailing_bytes;
         }
 
         Ok(DecodedStream {

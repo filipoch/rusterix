@@ -125,11 +125,28 @@ impl Default for CodecOptions {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct DecodeReport {
     pub(crate) suppressed_nested_invalid_fspec: usize,
+    pub(crate) ignored_nested_trailing_bytes: usize,
 }
 
 impl DecodeReport {
     pub const fn suppressed_nested_invalid_fspec(&self) -> usize {
         self.suppressed_nested_invalid_fspec
+    }
+
+    /// Total number of trailing bytes in Reserved Expansion / Special Purpose
+    /// fields that were left over after the last complete nested record and
+    /// treated as reserved padding (ignored) under
+    /// `InvalidFspecPolicy::IgnoreInvalidInNested`. Each ignored fragment
+    /// contributes its full length, including the bytes the decoder mis-read as
+    /// the FSPEC of a phantom additional record.
+    ///
+    /// This covers only fragments rejected by a truncation/bounds parse or walk
+    /// error. Trailing fragments whose leading octet is an *invalid FSPEC* are
+    /// counted separately (by occurrence) under
+    /// [`suppressed_nested_invalid_fspec`](Self::suppressed_nested_invalid_fspec)
+    /// and do not contribute to this byte total.
+    pub const fn ignored_nested_trailing_bytes(&self) -> usize {
+        self.ignored_nested_trailing_bytes
     }
 }
 

@@ -63,6 +63,31 @@ impl DecodeEventSink for RecordingSink {
     }
 }
 
+/// Event sink that records every item but returns an error on the Nth nested
+/// (REF) item, used to prove lenient nested decoding cannot swallow a genuine
+/// caller error raised while emitting a later nested record.
+#[derive(Debug, Default)]
+struct FailOnNthRefItemSink {
+    ref_items_seen: usize,
+    fail_on: usize,
+    items: Vec<(ProfileId, u16, Vec<u8>)>,
+}
+
+impl DecodeEventSink for FailOnNthRefItemSink {
+    type Error = DecodeError;
+
+    fn on_item(&mut self, profile: ProfileId, frn: u16, raw: &'_ [u8]) -> Result<(), DecodeError> {
+        self.items.push((profile, frn, raw.to_vec()));
+        if profile == ProfileId::Ref {
+            self.ref_items_seen += 1;
+            if self.ref_items_seen == self.fail_on {
+                return Err(DecodeError::new("sink rejected nested item", 48, 0));
+            }
+        }
+        Ok(())
+    }
+}
+
 #[derive(Debug, Default, PartialEq, Eq)]
 struct TypedRecordingSink {
     records: Vec<Vec<(u16, Vec<u8>)>>,
@@ -314,6 +339,42 @@ fn cat_re_block_with_invalid_nested_fspec() -> Vec<u8> {
 fn cat_re_block_with_cat_field_1_and_ref_err_payload() -> Vec<u8> {
     vec![
         48, 0, 14, 0x81, 0x01, 0x01, 0x02, 0xAA, 0xBB, 0x05, 0x08, 0xDE, 0xAD, 0xBE,
+    ]
+}
+
+fn cat_re_block_with_ref_err_payload_and_trailing_reserved_byte() -> Vec<u8> {
+    // Same single REF structure as `cat_re_block_with_ref_err_payload`
+    // (FRN5 -> 0xDE 0xAD 0xBE), but the RE length octet (0x06) declares one
+    // extra byte (0x80) that the known REF edition does not consume. That
+    // trailing byte is reserved/unknown padding and must be ignored. The old
+    // decoder looped over the RE payload as a record stream and mis-parsed
+    // 0x80 as the FSPEC of a phantom second record, raising a spurious
+    // truncation error that dropped the whole parent record.
+    vec![
+        48, 0, 13, 0x01, 0x01, 0x01, 0x02, 0x06, 0x08, 0xDE, 0xAD, 0xBE, 0x80,
+    ]
+}
+
+fn cat_re_block_with_ref_err_payload_and_trailing_partial_phantom() -> Vec<u8> {
+    // One complete REF record (FRN5 -> 0xDE 0xAD 0xBE) followed by trailing
+    // bytes that parse as a *partially* valid phantom record: FSPEC 0x0C
+    // presents FRN5 (ERR, fixed 3 bytes) and FRN6 (RTC, variable). FRN5's three
+    // bytes (0xAA 0xBB 0xCC) are present and would be emitted, but FRN6 has no
+    // bytes left and truncates. Under `IgnoreInvalidInNested` the whole 4-byte
+    // phantom fragment is reserved padding: nothing from it may reach the sink.
+    // RE length octet 0x09 = 1 (length) + 8 payload bytes.
+    vec![
+        48, 0, 16, 0x01, 0x01, 0x01, 0x02, 0x09, 0x08, 0xDE, 0xAD, 0xBE, 0x0C, 0xAA, 0xBB, 0xCC,
+    ]
+}
+
+fn cat_re_block_with_two_ref_records() -> Vec<u8> {
+    // Two complete REF records (each FRN5 -> 0xDE 0xAD 0xBE). RE length octet
+    // 0x09 = 1 (length) + 8 payload bytes. Used to prove that a caller sink
+    // error raised while emitting the *second* nested record is propagated and
+    // never relabelled as ignored trailing bytes.
+    vec![
+        48, 0, 16, 0x01, 0x01, 0x01, 0x02, 0x09, 0x08, 0xDE, 0xAD, 0xBE, 0x08, 0xDE, 0xAD, 0xBE,
     ]
 }
 
@@ -2287,6 +2348,147 @@ fn decode_records_decodes_nested_items_when_coupling_exists() {
         sink.nested_records,
         vec![vec![(ProfileId::Ref, 5, vec![0xDE, 0xAD, 0xBE])]]
     );
+}
+
+#[test]
+fn decode_records_ignores_trailing_reserved_bytes_in_nested_re_field() {
+    // Regression: a Reserved Expansion (RE) field is length-delimited. Bytes
+    // left over after the last complete nested record that the known REF
+    // edition does not consume are reserved/unknown padding and must be ignored
+    // under `IgnoreInvalidInNested`, not parsed as an additional nested record.
+    // Before the fix the trailing 0x80 byte was mis-parsed as the FSPEC of a
+    // phantom second record and raised a spurious truncation error that dropped
+    // the whole parent record.
+    let runtime = RuntimeRegistry {
+        generated: &REGISTRY,
+    };
+    let options = CodecOptions {
+        nested_policy: NestedTypedPolicy::RawFallback,
+        invalid_fspec_policy: InvalidFspecPolicy::IgnoreInvalidInNested,
+    };
+    let bound = runtime
+        .record_decoder_with_options(cat048_binding_with_ref(), options)
+        .expect("typed binding with REF override should succeed");
+    let mut sink = TypedRecordingSink::default();
+
+    let block = cat_re_block_with_ref_err_payload_and_trailing_reserved_byte();
+    let stats = bound
+        .decode_records_in_block_with_report(&block, &mut sink)
+        .expect("trailing reserved bytes in RE must not fail decode");
+
+    assert_eq!(stats.consumed, block.len());
+    // Counter is a byte count: the single trailing 0x80 fragment is one byte.
+    assert_eq!(stats.report.ignored_nested_trailing_bytes, 1);
+    assert_eq!(
+        sink.records,
+        vec![vec![(28, vec![0x06, 0x08, 0xDE, 0xAD, 0xBE, 0x80])]]
+    );
+    // The single complete REF structure still decodes; the trailing 0x80 byte
+    // is ignored rather than parsed as a phantom second record.
+    assert_eq!(
+        sink.nested_records,
+        vec![vec![(ProfileId::Ref, 5, vec![0xDE, 0xAD, 0xBE])]]
+    );
+}
+
+#[test]
+fn decode_records_ignores_trailing_partial_phantom_in_nested_re_field() {
+    // Trailing bytes after the last complete nested record may parse as a
+    // *partially* valid phantom record (here FSPEC 0x0C selects FRN5+FRN6: FRN5
+    // is complete, FRN6 truncates). The decoder must emit nothing from such a
+    // fragment -- it validates each prospective nested record in full before
+    // emitting any of its items, so no phantom FRN5 item leaks into the output.
+    let runtime = RuntimeRegistry {
+        generated: &REGISTRY,
+    };
+    let options = CodecOptions {
+        nested_policy: NestedTypedPolicy::RawFallback,
+        invalid_fspec_policy: InvalidFspecPolicy::IgnoreInvalidInNested,
+    };
+    let bound = runtime
+        .record_decoder_with_options(cat048_binding_with_ref(), options)
+        .expect("typed binding with REF override should succeed");
+    let mut sink = TypedRecordingSink::default();
+
+    let block = cat_re_block_with_ref_err_payload_and_trailing_partial_phantom();
+    let stats = bound
+        .decode_records_in_block_with_report(&block, &mut sink)
+        .expect("trailing partial phantom in RE must not fail decode");
+
+    assert_eq!(stats.consumed, block.len());
+    // The 4-byte phantom fragment (0x0C 0xAA 0xBB 0xCC) is ignored in full.
+    assert_eq!(stats.report.ignored_nested_trailing_bytes, 4);
+    assert_eq!(
+        sink.records,
+        vec![vec![(
+            28,
+            vec![0x09, 0x08, 0xDE, 0xAD, 0xBE, 0x0C, 0xAA, 0xBB, 0xCC]
+        )]]
+    );
+    // Only the first, fully valid REF record is emitted; the phantom FRN5
+    // (0xAA 0xBB 0xCC) must NOT appear.
+    assert_eq!(
+        sink.nested_records,
+        vec![vec![(ProfileId::Ref, 5, vec![0xDE, 0xAD, 0xBE])]]
+    );
+}
+
+#[test]
+fn decode_records_trailing_reserved_bytes_strict_mode_errors() {
+    // Under the strict (default) policy the trailing reserved byte is still a
+    // hard error: lenient ignore behaviour must be opt-in only.
+    let runtime = RuntimeRegistry {
+        generated: &REGISTRY,
+    };
+    let bound = runtime
+        .record_decoder_with_options(cat048_binding_with_ref(), CodecOptions::default())
+        .expect("typed binding with REF override should succeed");
+    let mut sink = TypedRecordingSink::default();
+    let block = cat_re_block_with_ref_err_payload_and_trailing_reserved_byte();
+    bound
+        .decode_records_in_block(&block, &mut sink)
+        .expect_err("strict mode must reject trailing reserved bytes in nested RE field");
+}
+
+#[test]
+fn decode_events_in_block_does_not_swallow_sink_error_in_later_nested_record() {
+    // Regression guard for the lenient nested loop: a caller sink error raised
+    // while emitting the *second* nested record must propagate, not be caught by
+    // the "ignore trailing bytes" logic. The dry validation walk runs with the
+    // concrete DecodeError type, so only decode errors can be ignored; the real
+    // emitting walk surfaces sink errors unconditionally.
+    let runtime = RuntimeRegistry {
+        generated: &REGISTRY,
+    };
+    let bound = runtime
+        .decoder_with_options(
+            cat048_binding_with_ref(),
+            CodecOptions {
+                invalid_fspec_policy: InvalidFspecPolicy::IgnoreInvalidInNested,
+                ..CodecOptions::default()
+            },
+        )
+        .unwrap();
+    let block = cat_re_block_with_two_ref_records();
+    let mut sink = FailOnNthRefItemSink {
+        fail_on: 2,
+        ..Default::default()
+    };
+    let err = bound
+        .decode_events_in_block(&block, &mut sink)
+        .expect_err("a sink error from a later nested record must propagate");
+    match err {
+        EventDecodeError::Sink(decode_err) => {
+            assert_eq!(decode_err.context, "sink rejected nested item");
+        }
+        EventDecodeError::Decode(decode_err) => {
+            panic!("expected sink error, got decode error: {decode_err:?}");
+        }
+    }
+    // Both REF items were attempted (the first emitted, the second rejected),
+    // confirming the error came from the second nested record, not trailing
+    // padding.
+    assert_eq!(sink.ref_items_seen, 2);
 }
 
 #[test]

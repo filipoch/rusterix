@@ -118,6 +118,32 @@ where
         category: parent_category,
     };
 
+    // A Reserved Expansion (RE) / Special Purpose field is length-delimited and
+    // may carry one or more expansion records. Decode every complete record the
+    // payload contains. Once at least one complete record has been decoded, any
+    // remaining bytes that fail to parse as a further record are reserved /
+    // unknown padding (e.g. produced by a newer REF edition the decoder does not
+    // model yet); under `IgnoreInvalidInNested` we stop and ignore them instead
+    // of failing the whole parent record.
+    //
+    // To decide whether a prospective record is real or trailing padding we must
+    // know if it parses *completely* before emitting any of its items. Because
+    // `walk_present_items` emits each item as it walks (and, on the event path,
+    // can surface a caller sink error), a single emitting pass cannot
+    // distinguish three cases that must be handled differently:
+    //   * a genuine decode/bounds error on trailing padding -> ignore (lenient),
+    //   * a partially-valid phantom record -> must emit nothing,
+    //   * a real caller/sink error -> must always propagate.
+    //
+    // So under the lenient policy we first run a *dry* validation walk with a
+    // no-op item callback. The dry walk is instantiated with the concrete
+    // `DecodeError` type, so the lenient "ignore trailing bytes" decision wraps
+    // only decode errors and never a caller error. The real emitting walk runs
+    // afterwards with the generic error type `E`; any error it returns -- decode
+    // or sink -- propagates unconditionally and can never be swallowed by the
+    // lenient trailing-byte logic.
+    let lenient_nested = options.invalid_fspec_policy == InvalidFspecPolicy::IgnoreInvalidInNested;
+    let mut decoded_records = 0usize;
     while cursor < nested_payload.len() {
         let record_offset = cursor;
         let fspec_result = parse_fspec_presence(
@@ -130,18 +156,52 @@ where
         .map_err(|err| shift_nested_decode_error(err, nested_block_offset));
         let fspec_parse = match fspec_result {
             Ok(parsed) => parsed,
-            Err(err)
-                if options.invalid_fspec_policy == InvalidFspecPolicy::IgnoreInvalidInNested
-                    && is_nested_invalid_fspec_error(&err) =>
-            {
+            Err(err) if lenient_nested && is_nested_invalid_fspec_error(&err) => {
                 report.suppressed_nested_invalid_fspec =
                     report.suppressed_nested_invalid_fspec.saturating_add(1);
                 break;
             }
-            Err(err) => return Err(map_decode_error(err)),
+            Err(err) => {
+                if lenient_nested && decoded_records > 0 {
+                    report.ignored_nested_trailing_bytes = report
+                        .ignored_nested_trailing_bytes
+                        .saturating_add(nested_payload.len().saturating_sub(record_offset));
+                    break;
+                }
+                return Err(map_decode_error(err));
+            }
         };
         cursor += fspec_parse.len;
 
+        // Lenient policy: validate the whole prospective record (no emission)
+        // before committing to it. A failure here -- after at least one complete
+        // record -- means the remainder is reserved/trailing padding and is
+        // ignored. With no records yet decoded it remains a hard error.
+        if lenient_nested {
+            let mut dry_cursor = cursor;
+            let dry_result: Result<(), DecodeError> = walk_present_items(
+                &walk_ctx,
+                nested_payload,
+                &mut dry_cursor,
+                &present_dispatch_idxs,
+                fspec_parse.present_count,
+                |err| shift_nested_decode_error(err, nested_block_offset),
+                |_entry, _raw, _start| Ok(()),
+            );
+            if let Err(err) = dry_result {
+                if decoded_records > 0 {
+                    report.ignored_nested_trailing_bytes = report
+                        .ignored_nested_trailing_bytes
+                        .saturating_add(nested_payload.len().saturating_sub(record_offset));
+                    break;
+                }
+                return Err(map_decode_error(err));
+            }
+        }
+
+        // Real emitting walk. The record is already known to parse completely in
+        // the lenient case; in the strict case this is the single pass. Any error
+        // (decode or caller/sink) propagates unconditionally.
         walk_present_items(
             &walk_ctx,
             nested_payload,
@@ -155,6 +215,7 @@ where
                 on_item(nested.descriptor, entry, nested_raw, absolute_item_offset)
             },
         )?;
+        decoded_records += 1;
     }
 
     Ok(())
