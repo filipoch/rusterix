@@ -14,7 +14,7 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::mpsc::{Receiver, SyncSender, sync_channel};
 use std::thread::JoinHandle;
 
-use crate::asterix::{Frames, StopReason};
+use crate::asterix::Frame;
 use crate::tui::decode::{CategoryResolver, structural_decode};
 use crate::tui::state::{BlockEntry, DecodeErrorRow};
 
@@ -131,8 +131,10 @@ fn udp_reader_loop(
         stats.bytes.fetch_add(n as u64, Ordering::Relaxed);
         stats.datagrams.fetch_add(1, Ordering::Relaxed);
 
-        // One datagram → one batch (typically a handful of blocks).
-        let batch = decode_frames(&mut resolver, &buf[..n], &mut global_block_idx).0;
+        // One datagram → one batch (typically a handful of blocks). Any
+        // trailing/garbage bytes within the datagram are dropped (blocks don't
+        // straddle datagrams).
+        let (batch, _consumed) = frame_and_resync(&mut resolver, &buf[..n], &mut global_block_idx);
         // Receiver gone (UI exited): stop reading.
         if (!batch.blocks.is_empty() || !batch.errors.is_empty()) && tx.send(batch).is_err() {
             return;
@@ -154,7 +156,6 @@ fn file_reader_loop(
     let mut buf: Vec<u8> = Vec::new();
     let mut global_block_idx = 0u64;
 
-    let mut malformed = false;
     loop {
         if stop.load(Ordering::Relaxed) {
             return;
@@ -168,22 +169,16 @@ fn file_reader_loop(
         stats.bytes.fetch_add(n as u64, Ordering::Relaxed);
         buf.extend_from_slice(&chunk[..n]);
 
-        let (batch, consumed, stop_reason) =
-            decode_frames(&mut resolver, &buf, &mut global_block_idx);
+        let (batch, consumed) = frame_and_resync(&mut resolver, &buf, &mut global_block_idx);
         if (!batch.blocks.is_empty() || !batch.errors.is_empty()) && tx.send(batch).is_err() {
             return;
         }
         buf.drain(..consumed);
-        if matches!(stop_reason, StopReason::Malformed { .. }) {
-            malformed = true;
-            break; // stop at the first malformed block (no resync yet)
-        }
     }
 
-    // EOF: any bytes still buffered are a real truncation (a block header/body
-    // that never completed), so surface it rather than dropping it silently.
-    // (Skip when we stopped on a malformed block: that was already reported.)
-    if !malformed && !buf.is_empty() {
+    // EOF: any bytes still buffered are a real truncation — a block header/body
+    // that never completed — so surface it rather than dropping it silently.
+    if !buf.is_empty() {
         let _ = tx.send(IngestBatch {
             blocks: Vec::new(),
             errors: vec![DecodeErrorRow {
@@ -197,54 +192,84 @@ fn file_reader_loop(
     stats.done.store(true, Ordering::Relaxed);
 }
 
-/// Frames `bytes`, structurally decoding each complete block into a batch.
-/// Returns the batch, the consumed byte count, and why framing stopped.
+/// Frames `bytes`, decoding each block and **resyncing past corruption**.
 ///
-/// A malformed block is surfaced as a [`DecodeErrorRow`] in the batch (so it is
-/// visible in the UI error log, not silently dropped). A trailing incomplete
-/// tail is *not* reported here: during streaming it is expected and retried once
-/// more bytes arrive; the caller decides whether it is a real truncation (EOF).
-fn decode_frames(
+/// A block's declared length is trusted only when the block actually decodes
+/// (known category + successful structural decode). Otherwise the byte is
+/// assumed misaligned: framing skips one byte and re-scans for the next real
+/// block boundary, recording one error per skipped run. Returns the decoded
+/// batch and the number of bytes consumed; the unconsumed tail is an aligned
+/// block still awaiting bytes (kept for the next read), and is surfaced as a
+/// truncation only at EOF.
+fn frame_and_resync(
     resolver: &mut CategoryResolver,
     bytes: &[u8],
     global_block_idx: &mut u64,
-) -> (IngestBatch, usize, StopReason) {
+) -> (IngestBatch, usize) {
     let mut blocks = Vec::new();
     let mut errors = Vec::new();
-    let mut frames = Frames::new(bytes);
+    let mut pos = 0usize;
+    let mut aligned = true; // at a known-good block boundary (vs. mid-resync)
+    let mut skip_start: Option<usize> = None;
 
-    for frame in frames.by_ref() {
-        let gbi = *global_block_idx;
-        *global_block_idx += 1;
-        match resolver.codec(frame.category) {
-            Some(codec) => match structural_decode(codec, frame, gbi) {
-                Ok(entry) => blocks.push(Arc::new(entry)),
-                Err(err) => errors.push(DecodeErrorRow {
-                    global_block_idx: gbi,
-                    category: frame.category,
-                    message: err.to_string(),
-                }),
-            },
-            None => errors.push(DecodeErrorRow {
-                global_block_idx: gbi,
-                category: frame.category,
-                message: format!("no codec for category {}", frame.category),
-            }),
+    while bytes.len() - pos >= 3 {
+        let category = bytes[pos];
+        let declared = u16::from_be_bytes([bytes[pos + 1], bytes[pos + 2]]) as usize;
+
+        let decoded = if declared >= 3 && pos + declared <= bytes.len() {
+            resolver.codec(category).and_then(|codec| {
+                let frame = Frame {
+                    category,
+                    bytes: &bytes[pos..pos + declared],
+                };
+                structural_decode(codec, frame, *global_block_idx).ok()
+            })
+        } else {
+            None
+        };
+
+        match decoded {
+            Some(entry) => {
+                if let Some(start) = skip_start.take() {
+                    errors.push(resync_error(bytes, start, pos, global_block_idx));
+                }
+                blocks.push(Arc::new(entry));
+                *global_block_idx += 1;
+                pos += declared;
+                aligned = true;
+            }
+            // An aligned block that simply needs more bytes: stop and wait.
+            None if aligned && declared >= 3 && pos + declared > bytes.len() => break,
+            // Misaligned or garbage: skip one byte and keep scanning.
+            None => {
+                skip_start.get_or_insert(pos);
+                pos += 1;
+                aligned = false;
+            }
         }
     }
 
-    let consumed = frames.consumed();
-    let stop = frames.stop_reason().clone();
-    // A malformed length halts framing without yielding a block; record it so
-    // the corruption is visible rather than silently swallowed.
-    if let StopReason::Malformed { offset, declared } = stop {
-        let gbi = *global_block_idx;
-        *global_block_idx += 1;
-        errors.push(DecodeErrorRow {
-            global_block_idx: gbi,
-            category: bytes.get(offset).copied().unwrap_or(0),
-            message: format!("malformed block: declared length {declared} < 3-byte header"),
-        });
+    if let Some(start) = skip_start.take() {
+        errors.push(resync_error(bytes, start, pos, global_block_idx));
     }
-    (IngestBatch { blocks, errors }, consumed, stop)
+    (IngestBatch { blocks, errors }, pos)
+}
+
+/// Builds one error row summarizing a skipped (resynced) byte run.
+fn resync_error(
+    bytes: &[u8],
+    start: usize,
+    end: usize,
+    global_block_idx: &mut u64,
+) -> DecodeErrorRow {
+    let gbi = *global_block_idx;
+    *global_block_idx += 1;
+    DecodeErrorRow {
+        global_block_idx: gbi,
+        category: bytes.get(start).copied().unwrap_or(0),
+        message: format!(
+            "resync: skipped {} corrupt byte(s) at offset {start}",
+            end - start
+        ),
+    }
 }
