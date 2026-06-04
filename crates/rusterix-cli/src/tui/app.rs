@@ -109,6 +109,13 @@ fn run_loop(
             state.refilter(engine);
             last_refilter = Instant::now();
         }
+        // Refresh the prompt's ghost completion (needs the engine).
+        state.prompt_suggestion = if state.prompt.is_some() {
+            state.completion_suffix(engine)
+        } else {
+            None
+        };
+
         terminal.draw(|frame| ui::draw(frame, state, engine))?;
 
         // Poll fast while a file streams in (keeps the channel drained and the

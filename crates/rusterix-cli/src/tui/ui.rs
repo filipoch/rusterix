@@ -762,15 +762,27 @@ fn draw_footer(frame: &mut Frame, area: Rect, state: &AppState) {
     if let Some(prompt) = &state.prompt {
         let chars: Vec<char> = prompt.input.chars().collect();
         let cursor = prompt.cursor.min(chars.len());
-        let before: String = chars[..cursor].iter().collect();
-        let at: String = chars
-            .get(cursor)
-            .map(|c| c.to_string())
-            .unwrap_or_else(|| " ".into());
-        let after: String = chars
-            .get(cursor + 1..)
-            .map(|s| s.iter().collect())
-            .unwrap_or_default();
+        let at_end = cursor == chars.len();
+
+        let mut spans = vec![format!("{}> ", prompt.kind.label()).yellow().bold()];
+        if at_end {
+            // Whole input, then the cursor on the ghost (dim) or a blank.
+            spans.push(chars.iter().collect::<String>().into());
+            match state.prompt_suggestion.as_deref() {
+                Some(suffix) if !suffix.is_empty() => {
+                    let mut g = suffix.chars();
+                    let first = g.next().unwrap();
+                    spans.push(first.to_string().reversed().dim());
+                    spans.push(g.collect::<String>().dim());
+                }
+                _ => spans.push(" ".reversed()),
+            }
+        } else {
+            // Cursor mid-line: highlight the char under it.
+            spans.push(chars[..cursor].iter().collect::<String>().into());
+            spans.push(chars[cursor].to_string().reversed());
+            spans.push(chars[cursor + 1..].iter().collect::<String>().into());
+        }
 
         // A per-kind status/hint after the input.
         let status = match prompt.kind {
@@ -785,16 +797,10 @@ fn draw_footer(frame: &mut Frame, area: Rect, state: &AppState) {
             },
             PromptKind::Goto => "  (record # → enter)".dark_gray(),
         };
+        spans.push(status);
+        spans.push("   (tab complete · esc cancel · ↑↓ history)".dark_gray());
 
-        let line = Line::from(vec![
-            format!("{}> ", prompt.kind.label()).yellow().bold(),
-            before.into(),
-            at.reversed(),
-            after.into(),
-            status,
-            "   (esc cancel · ↑↓ history)".dark_gray(),
-        ]);
-        frame.render_widget(Paragraph::new(line), area);
+        frame.render_widget(Paragraph::new(Line::from(spans)), area);
         return;
     }
 

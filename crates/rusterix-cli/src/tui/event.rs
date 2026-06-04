@@ -103,10 +103,23 @@ fn handle_prompt_key(state: &mut AppState, key: KeyEvent) {
             }
         }
         KeyCode::Enter => commit_prompt(state),
+        // Tab / Right-at-end accept the ghost completion suffix.
+        KeyCode::Tab => accept_completion(state),
         KeyCode::Up => state.history_prev(),
         KeyCode::Down => state.history_next(),
         KeyCode::Left => prompt_edit(state, |p| p.left()),
-        KeyCode::Right => prompt_edit(state, |p| p.right()),
+        // Right moves the cursor, or accepts the ghost when already at the end.
+        KeyCode::Right => {
+            let at_end = state
+                .prompt
+                .as_ref()
+                .is_some_and(|p| p.cursor == p.input.chars().count());
+            if at_end && state.prompt_suggestion.is_some() {
+                accept_completion(state);
+            } else {
+                prompt_edit(state, |p| p.right());
+            }
+        }
         KeyCode::Home => prompt_edit(state, |p| p.home()),
         KeyCode::End => prompt_edit(state, |p| p.end()),
         KeyCode::Backspace => {
@@ -129,6 +142,19 @@ fn prompt_edit(state: &mut AppState, f: impl FnOnce(&mut Prompt)) {
     if let Some(prompt) = state.prompt.as_mut() {
         f(prompt);
     }
+}
+
+/// Inserts the current ghost completion suffix at the cursor.
+fn accept_completion(state: &mut AppState) {
+    let Some(suffix) = state.prompt_suggestion.clone() else {
+        return;
+    };
+    if let Some(prompt) = state.prompt.as_mut() {
+        for c in suffix.chars() {
+            prompt.insert(c);
+        }
+    }
+    state.prompt_dirty = true;
 }
 
 /// Enter: act on the prompt by kind, then close it (or keep it open on error).
