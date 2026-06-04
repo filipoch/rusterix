@@ -848,4 +848,9 @@ impl FilterCtx for RecordCtx<'_> {
             None => record.items.values().find_map(|f| lookup(f)),
         }
     }
+
+    fn has_item(&self, name: &str) -> bool {
+        self.record()
+            .is_some_and(|r| r.items.keys().any(|k| k.eq_ignore_ascii_case(name)))
+    }
 }

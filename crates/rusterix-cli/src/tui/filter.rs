@@ -150,6 +150,9 @@ pub trait FilterCtx {
     fn render_text(&self) -> Option<String>;
     /// A decoded field value, scoped to `item` if given.
     fn field(&self, item: Option<&str>, name: &str) -> Option<FieldValue>;
+    /// Whether the record contains an item with this token (e.g. `I040`).
+    /// Lets a bare unscoped token act as an item-presence test.
+    fn has_item(&self, name: &str) -> bool;
 }
 
 /// A parsed filter expression. An empty filter matches all.
@@ -225,9 +228,12 @@ fn eval_pred(pred: &Pred, ctx: &dyn FilterCtx) -> bool {
         Selector::Field { item, name } => {
             let value = ctx.field(item.as_deref(), name);
             match (&pred.test, value) {
-                (_, None) => false,
-                (None, Some(_)) => true, // presence
                 (Some((op, v)), Some(fv)) => field_compare(&fv, *op, v),
+                (Some(_), None) => false,
+                (None, Some(_)) => true, // field presence
+                // An unscoped bare token may name an item rather than a field
+                // (e.g. `I040`); treat it as an item-presence test.
+                (None, None) => item.is_none() && ctx.has_item(name),
             }
         }
     }
@@ -385,6 +391,12 @@ fn tokenize(input: &str) -> Result<Vec<Token>, String> {
             '>' => {
                 tokens.push(Token::Op(Op::Gt));
                 i += 1;
+            }
+            // A lone `&` or `|` (not the doubled `&&` / `||`) is a typo, not
+            // the start of a word. Reject it explicitly so the word scan below
+            // can never consume zero characters and spin forever.
+            '&' | '|' => {
+                return Err(format!("unexpected `{c}` (did you mean `{c}{c}`?)"));
             }
             _ => {
                 let start = i;
@@ -582,5 +594,71 @@ mod tests {
         assert!(Filter::parse("(cat=48").is_err());
         assert!(Filter::parse("cat=").is_err());
         assert!(Filter::parse("and cat=48").is_err());
+    }
+
+    #[test]
+    fn lone_boolean_op_is_rejected_not_hung() {
+        // A stray single `&`/`|` must error rather than spin the lexer forever.
+        assert!(Filter::parse("cat=48 & sac=1").is_err());
+        assert!(Filter::parse("cat=48 | sac=1").is_err());
+        assert!(Filter::parse("&").is_err());
+        assert!(Filter::parse("|").is_err());
+        // The doubled forms still parse as boolean operators.
+        assert!(!ok("cat=48 && sac=1").is_empty());
+        assert!(!ok("cat=48 || sac=1").is_empty());
+    }
+
+    /// Minimal context exercising item/field presence semantics.
+    struct TestCtx {
+        items: &'static [&'static str],
+        fields: &'static [(&'static str, &'static str)],
+    }
+
+    impl FilterCtx for TestCtx {
+        fn category(&self) -> u8 {
+            48
+        }
+        fn has_frn(&self, _frn: u16) -> bool {
+            false
+        }
+        fn sac(&self) -> Option<f64> {
+            None
+        }
+        fn sic(&self) -> Option<f64> {
+            None
+        }
+        fn tod(&self) -> Option<f64> {
+            None
+        }
+        fn hex(&self) -> String {
+            String::new()
+        }
+        fn render_text(&self) -> Option<String> {
+            None
+        }
+        fn field(&self, _item: Option<&str>, name: &str) -> Option<FieldValue> {
+            self.fields
+                .iter()
+                .find(|(f, _)| f.eq_ignore_ascii_case(name))
+                .map(|(_, v)| FieldValue::Int(v.parse().unwrap_or(0)))
+        }
+        fn has_item(&self, name: &str) -> bool {
+            self.items.iter().any(|i| i.eq_ignore_ascii_case(name))
+        }
+    }
+
+    #[test]
+    fn bare_item_token_is_a_presence_test() {
+        let ctx = TestCtx {
+            items: &["I040", "I010"],
+            fields: &[("RHO", "100")],
+        };
+        // Bare item token matches an item key, even with no field of that name.
+        assert!(ok("I040").matches(&ctx));
+        assert!(ok("i040").matches(&ctx)); // case-insensitive
+        assert!(!ok("I070").matches(&ctx)); // absent item
+        // Bare field name still works as a field-presence test.
+        assert!(ok("RHO").matches(&ctx));
+        assert!(!ok("NOPE").matches(&ctx));
     }
 }

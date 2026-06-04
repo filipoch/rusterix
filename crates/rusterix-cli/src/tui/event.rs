@@ -102,13 +102,19 @@ fn handle_prompt_key(state: &mut AppState, key: KeyEvent) {
     }
 
     match key.code {
-        // Esc cancels: revert to the filter that was active when the prompt
-        // opened (live edits may have changed it).
+        // Esc cancels. Only the filter prompt live-edits the active filter, so
+        // only it needs restoring to the expression that was active when it
+        // opened. Search/goto never touch the filter, so leave it untouched
+        // (restoring their empty `original` would wrongly clear the filter).
         KeyCode::Esc => {
-            let original = state.prompt.as_ref().map(|p| p.original.clone());
+            let restore = state
+                .prompt
+                .as_ref()
+                .filter(|p| p.kind == PromptKind::Filter)
+                .map(|p| p.original.clone());
             state.prompt = None;
             state.prompt_dirty = false;
-            if let Some(original) = original {
+            if let Some(original) = restore {
                 let _ = state.set_filter_text(&original);
             }
         }
@@ -198,10 +204,13 @@ fn commit_prompt(state: &mut AppState) {
         },
         PromptKind::Goto => match input.trim().parse::<u64>() {
             Ok(idx) => {
-                if !state.goto_global(idx) {
+                let found = state.goto_global(idx);
+                // Close first (it clears any message), then surface the failure
+                // so the "not in view" feedback survives.
+                close_prompt(state);
+                if !found {
                     state.message = Some(format!("record #{idx} is not in view"));
                 }
-                close_prompt(state);
             }
             Err(_) => state.message = Some(format!("invalid record number `{input}`")),
         },
