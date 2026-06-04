@@ -703,11 +703,17 @@ fn help_lines() -> Vec<Line<'static>> {
         ("v", "cycle detail view (split / semantic / hex)"),
         ("L", "cycle layout (stacked / side)"),
         ("[ / ]", "switch detail tab (Inspect/Errors/Stats)"),
-        ("/", "filter (cat=, frn=, sac=, sic=, text=)"),
+        (
+            "/",
+            "filter: and/or/not, cat= sac= fl>=350 I040.RHO<50 text=",
+        ),
+        (
+            "  ↑/↓  ←/→",
+            "in prompt: history · move cursor (live as you type)",
+        ),
         ("s / e", "save block / export visible"),
         ("E / C", "Errors tab / Stats tab"),
         ("?", "this help"),
-        ("", ""),
     ];
     KEYS.iter()
         .map(|(key, desc)| Line::from(vec![format!("  {key:<14}").yellow().bold(), (*desc).into()]))
@@ -751,11 +757,32 @@ fn human_bytes(bytes: u64) -> String {
 fn draw_footer(frame: &mut Frame, area: Rect, state: &AppState) {
     // When a prompt is open, the footer becomes the input line.
     if let Some(prompt) = &state.prompt {
+        let chars: Vec<char> = prompt.input.chars().collect();
+        let cursor = prompt.cursor.min(chars.len());
+        let before: String = chars[..cursor].iter().collect();
+        let at: String = chars
+            .get(cursor)
+            .map(|c| c.to_string())
+            .unwrap_or_else(|| " ".into());
+        let after: String = chars
+            .get(cursor + 1..)
+            .map(|s| s.iter().collect())
+            .unwrap_or_default();
+
+        // Match count when the input parses, else an "invalid" hint.
+        let status = match crate::tui::filter::Filter::parse(&prompt.input) {
+            Ok(f) if f.is_empty() => "  (all)".dark_gray(),
+            Ok(_) => format!("  ({} matched)", state.visible_count()).green(),
+            Err(_) => "  (invalid)".red(),
+        };
+
         let line = Line::from(vec![
             format!("{}> ", prompt.label).yellow().bold(),
-            prompt.input.clone().into(),
-            "_".slow_blink(),
-            "   (enter apply · esc cancel)".dark_gray(),
+            before.into(),
+            at.reversed(),
+            after.into(),
+            status,
+            "   (enter apply · esc cancel · ↑↓ history)".dark_gray(),
         ]);
         frame.render_widget(Paragraph::new(line), area);
         return;

@@ -5,7 +5,6 @@ use ratatui::crossterm::event::{
 };
 use ratatui::layout::Rect;
 
-use crate::tui::filter::Filter;
 use crate::tui::hex;
 use crate::tui::state::{AppState, DetailTab, Focus, Overlay, PendingAction, Prompt};
 
@@ -77,42 +76,60 @@ pub fn handle_key(state: &mut AppState, key: KeyEvent) {
 
 fn open_filter_prompt(state: &mut AppState) {
     state.message = None;
-    state.prompt = Some(Prompt {
-        label: "filter",
-        input: state.filter.raw.clone(),
-    });
+    state.prompt = Some(Prompt::new("filter", state.filter.raw.clone()));
 }
 
 fn handle_prompt_key(state: &mut AppState, key: KeyEvent) {
     match key.code {
+        // Esc cancels: revert to the filter that was active when the prompt
+        // opened (live edits may have changed it).
         KeyCode::Esc => {
+            let original = state.prompt.as_ref().map(|p| p.original.clone());
             state.prompt = None;
-        }
-        KeyCode::Enter => apply_prompt(state),
-        KeyCode::Backspace => {
-            if let Some(prompt) = state.prompt.as_mut() {
-                prompt.input.pop();
+            state.prompt_dirty = false;
+            if let Some(original) = original {
+                let _ = state.set_filter_text(&original);
             }
+        }
+        KeyCode::Enter => commit_prompt(state),
+        KeyCode::Up => state.history_prev(),
+        KeyCode::Down => state.history_next(),
+        KeyCode::Left => prompt_edit(state, |p| p.left()),
+        KeyCode::Right => prompt_edit(state, |p| p.right()),
+        KeyCode::Home => prompt_edit(state, |p| p.home()),
+        KeyCode::End => prompt_edit(state, |p| p.end()),
+        KeyCode::Backspace => {
+            prompt_edit(state, |p| p.backspace());
+            state.prompt_dirty = true;
+        }
+        KeyCode::Delete => {
+            prompt_edit(state, |p| p.delete());
+            state.prompt_dirty = true;
         }
         KeyCode::Char(c) => {
-            if let Some(prompt) = state.prompt.as_mut() {
-                prompt.input.push(c);
-            }
+            prompt_edit(state, |p| p.insert(c));
+            state.prompt_dirty = true;
         }
         _ => {}
     }
 }
 
-fn apply_prompt(state: &mut AppState) {
-    let Some(prompt) = state.prompt.as_ref() else {
+fn prompt_edit(state: &mut AppState, f: impl FnOnce(&mut Prompt)) {
+    if let Some(prompt) = state.prompt.as_mut() {
+        f(prompt);
+    }
+}
+
+/// Enter: commit the filter, record it in history, and close the prompt.
+fn commit_prompt(state: &mut AppState) {
+    let Some(input) = state.prompt.as_ref().map(|p| p.input.clone()) else {
         return;
     };
-    match Filter::parse(&prompt.input) {
-        Ok(filter) => {
-            state.filter = filter;
+    match state.set_filter_text(&input) {
+        Ok(()) => {
+            state.remember_filter(&input);
             state.prompt = None;
-            state.refilter_needed = true;
-            // Show results from the newest match.
+            state.prompt_dirty = false;
             state.follow = true;
             state.focus = Focus::Records;
             state.message = None;

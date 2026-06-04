@@ -138,6 +138,86 @@ impl DetailView {
 pub struct Prompt {
     pub label: &'static str,
     pub input: String,
+    /// Cursor position as a character index into `input`.
+    pub cursor: usize,
+    /// Filter text when the prompt opened, restored on Esc.
+    pub original: String,
+    /// Position while browsing history (`None` = editing the live draft).
+    pub history_idx: Option<usize>,
+    /// The in-progress text saved when history browsing began.
+    pub draft: String,
+}
+
+impl Prompt {
+    pub fn new(label: &'static str, input: String) -> Self {
+        let cursor = input.chars().count();
+        Self {
+            label,
+            original: input.clone(),
+            draft: input.clone(),
+            input,
+            cursor,
+            history_idx: None,
+        }
+    }
+
+    fn byte_at(&self, char_idx: usize) -> usize {
+        self.input
+            .char_indices()
+            .nth(char_idx)
+            .map(|(b, _)| b)
+            .unwrap_or(self.input.len())
+    }
+
+    fn char_len(&self) -> usize {
+        self.input.chars().count()
+    }
+
+    pub fn insert(&mut self, c: char) {
+        let b = self.byte_at(self.cursor);
+        self.input.insert(b, c);
+        self.cursor += 1;
+        self.history_idx = None;
+    }
+
+    pub fn backspace(&mut self) {
+        if self.cursor > 0 {
+            let b = self.byte_at(self.cursor - 1);
+            self.input.remove(b);
+            self.cursor -= 1;
+            self.history_idx = None;
+        }
+    }
+
+    pub fn delete(&mut self) {
+        if self.cursor < self.char_len() {
+            let b = self.byte_at(self.cursor);
+            self.input.remove(b);
+            self.history_idx = None;
+        }
+    }
+
+    pub fn left(&mut self) {
+        self.cursor = self.cursor.saturating_sub(1);
+    }
+
+    pub fn right(&mut self) {
+        self.cursor = (self.cursor + 1).min(self.char_len());
+    }
+
+    pub fn home(&mut self) {
+        self.cursor = 0;
+    }
+
+    pub fn end(&mut self) {
+        self.cursor = self.char_len();
+    }
+
+    /// Sets the input (e.g. from history) and moves the cursor to the end.
+    fn set_input(&mut self, text: String) {
+        self.input = text;
+        self.cursor = self.char_len();
+    }
 }
 
 /// A deferred action performed by the app loop (which holds the semantic
@@ -230,6 +310,10 @@ pub struct AppState {
     pub refilter_needed: bool,
     /// Active text prompt, if any.
     pub prompt: Option<Prompt>,
+    /// The prompt's input changed and a debounced live re-apply is pending.
+    pub prompt_dirty: bool,
+    /// Recently applied filter expressions (oldest first), for history recall.
+    pub filter_history: Vec<String>,
     /// A deferred save/export action to run on the next loop turn.
     pub pending_action: Option<PendingAction>,
     /// Active modal overlay, if any.
@@ -289,6 +373,8 @@ impl AppState {
             filter: Filter::default(),
             refilter_needed: true,
             prompt: None,
+            prompt_dirty: false,
+            filter_history: Vec::new(),
             pending_action: None,
             overlay: None,
             category_stats: BTreeMap::new(),
@@ -348,6 +434,61 @@ impl AppState {
             && let Some(last) = self.records.back()
         {
             self.selected_global = last.global_idx;
+        }
+    }
+
+    /// Parses `text` and makes it the active filter, scheduling a refilter.
+    /// Returns a parse error without changing the filter on failure.
+    pub fn set_filter_text(&mut self, text: &str) -> Result<(), String> {
+        let filter = Filter::parse(text)?;
+        self.filter = filter;
+        self.refilter_needed = true;
+        Ok(())
+    }
+
+    /// Records a successfully applied filter in history (de-duping repeats).
+    pub fn remember_filter(&mut self, text: &str) {
+        let text = text.trim();
+        if text.is_empty() {
+            return;
+        }
+        if self.filter_history.last().map(String::as_str) != Some(text) {
+            self.filter_history.push(text.to_string());
+        }
+    }
+
+    /// Replaces the prompt input with the previous history entry.
+    pub fn history_prev(&mut self) {
+        let len = self.filter_history.len();
+        if len == 0 {
+            return;
+        }
+        if let Some(prompt) = self.prompt.as_mut() {
+            let idx = match prompt.history_idx {
+                None => {
+                    prompt.draft = prompt.input.clone();
+                    len - 1
+                }
+                Some(i) => i.saturating_sub(1),
+            };
+            prompt.history_idx = Some(idx);
+            prompt.set_input(self.filter_history[idx].clone());
+        }
+    }
+
+    /// Replaces the prompt input with the next history entry (or the draft).
+    pub fn history_next(&mut self) {
+        if let Some(prompt) = self.prompt.as_mut()
+            && let Some(i) = prompt.history_idx
+        {
+            if i + 1 < self.filter_history.len() {
+                prompt.history_idx = Some(i + 1);
+                prompt.set_input(self.filter_history[i + 1].clone());
+            } else {
+                prompt.history_idx = None;
+                let draft = prompt.draft.clone();
+                prompt.set_input(draft);
+            }
         }
     }
 

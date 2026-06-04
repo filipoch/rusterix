@@ -11,6 +11,7 @@ use ratatui::crossterm::event::{
 use ratatui::crossterm::execute;
 
 use crate::tui::event::{handle_key, handle_mouse};
+use crate::tui::filter::Filter;
 use crate::tui::live::LiveSource;
 use crate::tui::semantic::SemanticEngine;
 use crate::tui::state::{AppState, PendingAction};
@@ -41,9 +42,34 @@ fn run_loop(
     let mut last_refilter = Instant::now();
     let mut last_rate = Instant::now();
     let mut last_ingested = 0u64;
+    let mut prompt_dirty_since: Option<Instant> = None;
     while !state.should_quit {
         if let Some(live) = live {
             drain_live(state, live);
+        }
+        // Debounced live filtering: re-apply the prompt input once typing pauses
+        // briefly, so each keystroke doesn't trigger a full (possibly semantic)
+        // refilter.
+        if state.prompt_dirty {
+            let since = *prompt_dirty_since.get_or_insert_with(Instant::now);
+            // Cheap filters apply almost immediately; semantic ones (which scan
+            // and decode) wait a touch longer so fast typing doesn't thrash.
+            let delay = match state.prompt.as_ref().map(|p| Filter::parse(&p.input)) {
+                Some(Ok(f)) if f.has_semantic() => 250,
+                _ => 50,
+            };
+            if since.elapsed() >= Duration::from_millis(delay) {
+                if let Some(input) = state.prompt.as_ref().map(|p| p.input.clone()) {
+                    match state.set_filter_text(&input) {
+                        Ok(()) => state.message = None,
+                        Err(err) => state.message = Some(err),
+                    }
+                }
+                state.prompt_dirty = false;
+                prompt_dirty_since = None;
+            }
+        } else {
+            prompt_dirty_since = None;
         }
         // Sample records/s once a second for the rate sparkline.
         if last_rate.elapsed() >= Duration::from_secs(1) {

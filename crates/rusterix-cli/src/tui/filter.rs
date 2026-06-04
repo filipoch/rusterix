@@ -260,10 +260,10 @@ fn num_compare(actual: f64, op: Op, v: &Value) -> bool {
 /// Compares a decoded field value, numerically when both sides are numeric,
 /// else as (lowercased) strings against the field's rendered form.
 fn field_compare(field: &FieldValue, op: Op, v: &Value) -> bool {
-    if v.range.is_some() || v.num.is_some() {
-        if let Some(actual) = field_as_f64(field) {
-            return num_compare(actual, op, v);
-        }
+    if (v.range.is_some() || v.num.is_some())
+        && let Some(actual) = field_as_f64(field)
+    {
+        return num_compare(actual, op, v);
     }
     let rendered = render_field(field).to_lowercase();
     str_compare(&rendered, op, &v.lexeme.to_lowercase())
