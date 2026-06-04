@@ -119,6 +119,21 @@ pub struct MetaCommand {
 pub struct RewriteCommand {
     /// Path to the ASTERIX capture.
     pub path: PathBuf,
+
+    #[command(flatten)]
+    pub decode: DecodeOpts,
+
+    /// New SAC for the Data Source Identifier (FRN 1).
+    #[arg(long)]
+    pub set_sac: Option<u8>,
+
+    /// New SIC for the Data Source Identifier (FRN 1).
+    #[arg(long)]
+    pub set_sic: Option<u8>,
+
+    /// Output file to write the rewritten capture to.
+    #[arg(long)]
+    pub out: PathBuf,
 }
 
 #[derive(Debug, Args)]

@@ -18,9 +18,6 @@ pub enum CliError {
     #[error("failed to decode: {0}")]
     Decode(#[from] rusterix::error::DecodeError),
 
-    #[error("{0} is not implemented yet")]
-    NotImplemented(&'static str),
-
     #[error("{0}")]
     Other(String),
 }

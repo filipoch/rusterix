@@ -104,6 +104,42 @@ fn validate_clean_fixture_is_valid() {
 }
 
 #[test]
+fn rewrite_sets_sac_sic() {
+    let path = write_fixture("rewrite");
+    let out = std::env::temp_dir().join(format!(
+        "rusterix-it-{}-rewrite-out.bin",
+        std::process::id()
+    ));
+    let status = Command::new(env!("CARGO_BIN_EXE_rusterix"))
+        .args([
+            "rewrite",
+            path.to_str().unwrap(),
+            "--cat",
+            "48",
+            "--set-sac",
+            "17",
+            "--set-sic",
+            "34",
+            "--out",
+            out.to_str().unwrap(),
+        ])
+        .status()
+        .expect("run rusterix");
+    assert!(status.success(), "rewrite exited non-zero");
+
+    // Decode the output and confirm FRN 1 (SAC, SIC) was set on every record.
+    let bytes = std::fs::read(&out).unwrap();
+    let codec = rusterix::untyped::latest(48).unwrap();
+    let stream = codec.decode_stream(&bytes).unwrap();
+    for record in stream.records() {
+        assert_eq!(record.raw_item(1), Some([17u8, 34].as_slice()));
+    }
+
+    let _ = std::fs::remove_file(path);
+    let _ = std::fs::remove_file(out);
+}
+
+#[test]
 fn validate_truncated_is_invalid() {
     // A fixture with its last byte chopped off → incomplete trailing block.
     let path = write_fixture("validate-trunc");

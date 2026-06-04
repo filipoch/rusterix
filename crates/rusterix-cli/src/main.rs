@@ -5,6 +5,7 @@ mod cli;
 mod decode;
 mod error;
 mod meta_cmd;
+mod rewrite;
 mod source;
 mod tui;
 mod validate;
@@ -12,7 +13,7 @@ mod validate;
 use clap::Parser;
 
 use crate::cli::{Cli, Command};
-use crate::error::{CliError, CliResult};
+use crate::error::CliResult;
 
 fn main() {
     let cli = Cli::parse();
@@ -28,7 +29,7 @@ fn run(cli: Cli) -> CliResult<()> {
         Command::Udp(cmd) => tui::run_udp(cmd),
         Command::Decode(cmd) => decode::run(cmd),
         Command::Meta(cmd) => meta_cmd::run(cmd),
-        Command::Rewrite(_) => Err(CliError::NotImplemented("rewrite")),
+        Command::Rewrite(cmd) => rewrite::run(cmd),
         Command::Validate(cmd) => validate::run(cmd),
     }
 }
