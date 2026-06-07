@@ -7,6 +7,7 @@ mod error;
 mod meta_cmd;
 mod rewrite;
 mod source;
+mod stats;
 mod tui;
 mod validate;
 

@@ -88,7 +88,9 @@ impl RecordHandle {
 /// Per-category running counters shown in the status/category panes.
 #[derive(Debug, Clone)]
 pub struct CategoryStats {
-    pub binding: Binding,
+    /// `None` until a block of this category decodes — e.g. a category seen only
+    /// via errors (unsupported CAT, or corruption before any good block).
+    pub binding: Option<Binding>,
     pub records: u64,
     pub errors: u64,
 }
@@ -463,10 +465,12 @@ impl AppState {
             .category_stats
             .entry(block.category)
             .or_insert_with(|| CategoryStats {
-                binding: block.binding,
+                binding: Some(block.binding),
                 records: 0,
                 errors: 0,
             });
+        // Upgrade the binding if the entry was first created by an error row.
+        stats.binding = Some(block.binding);
         stats.records += block.records.len() as u64;
         self.total_ingested += block.records.len() as u64;
 
@@ -543,9 +547,11 @@ impl AppState {
         .collect();
 
         if let Some(engine) = engine {
-            // Item tokens (I010, I040, …) for every category seen.
+            // Item tokens (I010, I040, …) for every decoded category.
             for stats in self.category_stats.values() {
-                if let Some(res) = engine.resources(stats.binding) {
+                if let Some(binding) = stats.binding
+                    && let Some(res) = engine.resources(binding)
+                {
                     out.extend(res.tokens.values().cloned());
                 }
             }
@@ -633,6 +639,10 @@ impl AppState {
             return;
         }
         if let Some(prompt) = self.prompt.as_mut() {
+            // Goto takes a number, not a filter expression: don't recall history.
+            if prompt.kind == PromptKind::Goto {
+                return;
+            }
             let idx = match prompt.history_idx {
                 None => {
                     prompt.draft = prompt.input.clone();
@@ -648,6 +658,7 @@ impl AppState {
     /// Replaces the prompt input with the next history entry (or the draft).
     pub fn history_next(&mut self) {
         if let Some(prompt) = self.prompt.as_mut()
+            && prompt.kind != PromptKind::Goto
             && let Some(i) = prompt.history_idx
         {
             if i + 1 < self.filter_history.len() {
@@ -704,9 +715,16 @@ impl AppState {
 
     /// Records a decode error for a block.
     pub fn push_error(&mut self, row: DecodeErrorRow) {
-        if let Some(stats) = self.category_stats.get_mut(&row.category) {
-            stats.errors += 1;
-        }
+        // Create the entry if needed so a category seen only via errors (e.g. an
+        // unsupported CAT) still appears in the Stats tab with its error count.
+        self.category_stats
+            .entry(row.category)
+            .or_insert_with(|| CategoryStats {
+                binding: None,
+                records: 0,
+                errors: 0,
+            })
+            .errors += 1;
         self.errors.push_back(row);
         while self.errors.len() > 1000 {
             self.errors.pop_front();
@@ -852,5 +870,28 @@ impl FilterCtx for RecordCtx<'_> {
     fn has_item(&self, name: &str) -> bool {
         self.record()
             .is_some_and(|r| r.items.keys().any(|k| k.eq_ignore_ascii_case(name)))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn push_error_creates_category_entry_for_unsupported_cat() {
+        // A stream of only unsupported categories should still show a Stats-tab
+        // entry with its error count (binding unknown until a block decodes).
+        let mut state = AppState::new("test".to_string(), 100);
+        state.push_error(DecodeErrorRow {
+            global_block_idx: 0,
+            category: 200,
+            message: "no codec for category".to_string(),
+        });
+        let stats = state
+            .category_stats
+            .get(&200)
+            .expect("entry created on error");
+        assert_eq!(stats.errors, 1);
+        assert!(stats.binding.is_none());
     }
 }

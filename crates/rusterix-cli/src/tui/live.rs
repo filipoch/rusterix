@@ -194,13 +194,17 @@ fn file_reader_loop(
 
 /// Frames `bytes`, decoding each block and **resyncing past corruption**.
 ///
-/// A block's declared length is trusted only when the block actually decodes
-/// (known category + successful structural decode). Otherwise the byte is
-/// assumed misaligned: framing skips one byte and re-scans for the next real
-/// block boundary, recording one error per skipped run. Returns the decoded
-/// batch and the number of bytes consumed; the unconsumed tail is an aligned
-/// block still awaiting bytes (kept for the next read), and is surfaced as a
-/// truncation only at EOF.
+/// At an aligned boundary the declared length is trusted whenever the framing is
+/// plausible (`declared >= 3` and the block fits): a block that decodes is
+/// emitted, and a block whose category simply has no codec (an unsupported but
+/// well-formed category) is skipped by its length and noted — matching the
+/// non-streaming `decode`/`validate` paths, which frame by length and only count
+/// the category as unsupported. Only a known-category block that fails to decode
+/// (or an implausible length) is taken as real corruption: framing then skips
+/// one byte and re-scans for the next block boundary, recording one error per
+/// skipped run. Returns the decoded batch and the number of bytes consumed; the
+/// unconsumed tail is an aligned block still awaiting bytes (kept for the next
+/// read), surfaced as a truncation only at EOF.
 fn frame_and_resync(
     resolver: &mut CategoryResolver,
     bytes: &[u8],
@@ -215,38 +219,61 @@ fn frame_and_resync(
     while bytes.len() - pos >= 3 {
         let category = bytes[pos];
         let declared = u16::from_be_bytes([bytes[pos + 1], bytes[pos + 2]]) as usize;
+        let fits = declared >= 3 && pos + declared <= bytes.len();
+        // `Option<&Codec>` is `Copy`, so this keeps the borrow usable below.
+        let codec = resolver.codec(category);
 
-        let decoded = if declared >= 3 && pos + declared <= bytes.len() {
-            resolver.codec(category).and_then(|codec| {
+        let decoded = if fits {
+            codec.and_then(|codec| {
                 let frame = Frame {
                     category,
                     bytes: &bytes[pos..pos + declared],
                 };
-                structural_decode(codec, frame, *global_block_idx).ok()
+                structural_decode(codec, frame).ok()
             })
         } else {
             None
         };
 
-        match decoded {
-            Some(entry) => {
-                if let Some(start) = skip_start.take() {
-                    errors.push(resync_error(bytes, start, pos, global_block_idx));
-                }
-                blocks.push(Arc::new(entry));
-                *global_block_idx += 1;
-                pos += declared;
-                aligned = true;
+        if let Some(mut entry) = decoded {
+            // A real, decodable block. Flush any preceding resync run first so
+            // its error row gets its own index, then stamp the block.
+            if let Some(start) = skip_start.take() {
+                errors.push(resync_error(bytes, start, pos, global_block_idx));
             }
-            // An aligned block that simply needs more bytes: stop and wait.
-            None if aligned && declared >= 3 && pos + declared > bytes.len() => break,
-            // Misaligned or garbage: skip one byte and keep scanning.
-            None => {
-                skip_start.get_or_insert(pos);
-                pos += 1;
-                aligned = false;
-            }
+            entry.global_block_idx = *global_block_idx;
+            *global_block_idx += 1;
+            blocks.push(Arc::new(entry));
+            pos += declared;
+            aligned = true;
+            continue;
         }
+
+        // Aligned boundary, plausible length, no codec for this category: almost
+        // certainly a well-formed block of an unsupported category. Trust the
+        // length and skip the whole block rather than shredding it byte-by-byte
+        // and mislabeling it as corruption. (`aligned` implies no pending resync
+        // run here, so there's nothing to flush.)
+        if aligned && fits && codec.is_none() {
+            errors.push(unsupported_block_error(
+                category,
+                pos,
+                declared,
+                global_block_idx,
+            ));
+            pos += declared;
+            continue;
+        }
+
+        // An aligned block that simply needs more bytes: stop and wait.
+        if aligned && declared >= 3 && pos + declared > bytes.len() {
+            break;
+        }
+
+        // Misaligned or garbage: skip one byte and keep scanning.
+        skip_start.get_or_insert(pos);
+        pos += 1;
+        aligned = false;
     }
 
     if let Some(start) = skip_start.take() {
@@ -271,5 +298,100 @@ fn resync_error(
             "resync: skipped {} corrupt byte(s) at offset {start}",
             end - start
         ),
+    }
+}
+
+/// Builds one error row for a well-formed block whose category has no codec,
+/// skipped by its declared length so framing stays aligned.
+fn unsupported_block_error(
+    category: u8,
+    offset: usize,
+    declared: usize,
+    global_block_idx: &mut u64,
+) -> DecodeErrorRow {
+    let gbi = *global_block_idx;
+    *global_block_idx += 1;
+    DecodeErrorRow {
+        global_block_idx: gbi,
+        category,
+        message: format!(
+            "skipped {declared}-byte block: no codec for CAT{category:03} at offset {offset}"
+        ),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::asterix::CodecCache;
+    use crate::tui::decode::CategoryResolver;
+
+    /// A minimal, real one-record CAT048 block (same shape as the fixtures in
+    /// `tests/decode.rs`).
+    fn cat48_block() -> Vec<u8> {
+        let codec = rusterix::untyped::latest(48).expect("bind CAT048");
+        let mut r = codec.record_builder();
+        r.set_item_raw(1, [0x31, 0x90]).unwrap(); // FRN 1: Data Source Identifier
+        r.set_item_raw(2, [0x00, 0x0F, 0x96]).unwrap(); // FRN 2: Time of Day
+        codec
+            .encode_block(&[r.build()])
+            .expect("encode CAT048 block")
+    }
+
+    /// A well-formed block header for an unsupported category, with `payload`.
+    fn unsupported_block(category: u8, payload: &[u8]) -> Vec<u8> {
+        let len = (payload.len() + 3) as u16;
+        let mut v = vec![category];
+        v.extend_from_slice(&len.to_be_bytes());
+        v.extend_from_slice(payload);
+        v
+    }
+
+    #[test]
+    fn skips_unsupported_category_by_length_and_stays_aligned() {
+        // CAT099 isn't in the generated registry. A well-formed CAT099 block
+        // ahead of a real CAT048 block must be skipped by its declared length
+        // (recorded, not byte-shredded as corruption); the CAT048 block then
+        // still decodes — i.e. framing stayed aligned.
+        let mut bytes = unsupported_block(99, &[0xDE, 0xAD, 0xBE, 0xEF]);
+        bytes.extend_from_slice(&cat48_block());
+
+        let mut resolver = CategoryResolver::Auto(CodecCache::new());
+        let mut gbi = 0;
+        let (batch, consumed) = frame_and_resync(&mut resolver, &bytes, &mut gbi);
+
+        assert_eq!(consumed, bytes.len(), "both blocks consumed");
+        assert_eq!(batch.blocks.len(), 1, "only the CAT048 block decodes");
+        assert_eq!(batch.blocks[0].category, 48);
+        assert_eq!(batch.errors.len(), 1);
+        assert!(
+            batch.errors[0].message.contains("CAT099"),
+            "got: {}",
+            batch.errors[0].message
+        );
+        // Distinct indices: skipped block #0, decoded block #1 (no collision).
+        assert_eq!(batch.errors[0].global_block_idx, 0);
+        assert_eq!(batch.blocks[0].global_block_idx, 1);
+    }
+
+    #[test]
+    fn incomplete_aligned_block_waits_for_more_bytes() {
+        // A CAT048 block missing its last byte is aligned but not yet complete,
+        // so framing consumes nothing and reports nothing — the caller keeps the
+        // tail for the next read (and only flags it as truncation at EOF).
+        let mut cat48 = cat48_block();
+        cat48.pop();
+
+        let mut resolver = CategoryResolver::Auto(CodecCache::new());
+        let mut gbi = 0;
+        let (batch, consumed) = frame_and_resync(&mut resolver, &cat48, &mut gbi);
+
+        assert_eq!(
+            consumed, 0,
+            "aligned-but-incomplete block kept for next read"
+        );
+        assert!(batch.blocks.is_empty());
+        assert!(batch.errors.is_empty());
+        assert_eq!(gbi, 0, "no index consumed for an unfinished block");
     }
 }

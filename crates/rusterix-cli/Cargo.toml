@@ -12,6 +12,10 @@ path = "src/main.rs"
 rusterix = { path = "../..", features = ["meta"] }
 clap = { version = "4", features = ["derive"] }
 thiserror = "2"
+# Machine-readable `decode --format json|ndjson` output.
+serde_json = "1.0"
+# Graceful Ctrl-C for live `decode --udp` (flush the final summary on exit).
+ctrlc = "3"
 # Use ratatui's re-exported crossterm (do not add crossterm directly) to avoid
 # two crossterm versions in the tree.
 ratatui = "0.30"

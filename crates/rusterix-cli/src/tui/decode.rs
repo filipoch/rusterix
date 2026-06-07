@@ -32,10 +32,14 @@ impl CategoryResolver {
 }
 
 /// Structurally decodes one framed block into a [`BlockEntry`].
+///
+/// The returned entry's `global_block_idx` is left at 0; the caller assigns the
+/// real, monotonic index once it commits the block (so an index isn't consumed
+/// for a block that fails to decode, and resync error rows can't collide with
+/// it). See [`crate::tui::live::frame_and_resync`].
 pub fn structural_decode(
     codec: &Codec,
     frame: Frame<'_>,
-    global_block_idx: u64,
 ) -> Result<BlockEntry, rusterix::error::DecodeError> {
     let view = codec.decode_view_block(frame.bytes)?;
     let block_start = frame.bytes.as_ptr() as usize;
@@ -63,7 +67,7 @@ pub fn structural_decode(
     }
 
     Ok(BlockEntry {
-        global_block_idx,
+        global_block_idx: 0, // assigned by the caller on commit
         bytes,
         category: frame.category,
         binding: codec.binding(),

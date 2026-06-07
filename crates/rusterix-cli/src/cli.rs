@@ -6,7 +6,7 @@
 
 use std::path::PathBuf;
 
-use clap::{Args, Parser, Subcommand};
+use clap::{Args, Parser, Subcommand, ValueEnum};
 
 /// ASTERIX inspector and live monitor.
 #[derive(Debug, Parser)]
@@ -96,17 +96,147 @@ pub struct UdpCommand {
     pub max_records: usize,
 }
 
+/// How deep `decode` decodes each record.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
+pub enum DecodeLevel {
+    /// Per-category record/block tallies only (no per-record output).
+    Counts,
+    /// Item presence as `FRN:length` pairs (no field engine; the cheap view).
+    Structural,
+    /// Fully decoded, labelled fields per record.
+    Semantic,
+}
+
+/// How `decode --stats` groups records into a statistics table.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
+pub enum StatsBy {
+    /// One row per data source (SAC/SIC), with the categories it emits.
+    Source,
+    /// One row per category.
+    Cat,
+    /// One row per (source, category) pair.
+    SourceCat,
+}
+
+/// How `decode` renders its output.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
+pub enum OutputFormat {
+    /// Human-readable indented text.
+    Text,
+    /// One pretty-printed JSON document.
+    Json,
+    /// One JSON object per record, one per line (records to stdout, summary to
+    /// stderr) — built for `jq`/streaming pipelines.
+    Ndjson,
+}
+
+/// A half-open range of global record indices to emit, e.g. `50`, `0..100`,
+/// `10..`, `..20`. A finite upper bound also stops the walk once it is reached
+/// (so `--records 2` is instant on a huge input), after which the summary is
+/// marked `partial` — it then covers only the records walked, not the whole
+/// stream, and later blocks (including any decode errors) are not inspected.
+#[derive(Debug, Clone, Copy)]
+pub struct RecordRange {
+    pub start: u64,
+    pub end: Option<u64>,
+}
+
+impl RecordRange {
+    /// Whether global record `idx` falls in the range.
+    pub fn contains(&self, idx: u64) -> bool {
+        idx >= self.start && self.end.is_none_or(|end| idx < end)
+    }
+
+    /// Whether any record in the block-local span `[base, base + count)` is in
+    /// range — lets the caller skip semantically decoding blocks it won't emit.
+    pub fn intersects(&self, base: u64, count: u64) -> bool {
+        self.start < base + count && self.end.is_none_or(|end| end > base)
+    }
+}
+
+impl std::str::FromStr for RecordRange {
+    type Err = String;
+
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        let parse = |part: &str| -> Result<u64, String> {
+            part.parse::<u64>()
+                .map_err(|_| format!("invalid record index `{part}`"))
+        };
+        if let Some((lo, hi)) = s.split_once("..") {
+            let start = if lo.is_empty() { 0 } else { parse(lo)? };
+            let end = if hi.is_empty() {
+                None
+            } else {
+                Some(parse(hi)?)
+            };
+            if let Some(end) = end
+                && end < start
+            {
+                return Err(format!("empty range: end {end} < start {start}"));
+            }
+            Ok(Self { start, end })
+        } else {
+            // A bare count `N` means the first N records: `0..N`.
+            Ok(Self {
+                start: 0,
+                end: Some(parse(s)?),
+            })
+        }
+    }
+}
+
 #[derive(Debug, Args)]
 pub struct DecodeCommand {
-    /// Path to the ASTERIX capture.
-    pub path: PathBuf,
+    /// Path to the ASTERIX capture (omit when using `--udp`).
+    #[arg(required_unless_present = "udp")]
+    pub path: Option<PathBuf>,
+
+    /// Read a live UDP feed instead of a file, e.g. `239.1.2.3:30003`.
+    #[arg(long, conflicts_with = "path")]
+    pub udp: Option<String>,
+
+    /// Local interface address for multicast joins (with `--udp`).
+    #[arg(long, default_value = "0.0.0.0")]
+    pub interface: String,
+
+    /// Stop a live `--udp` feed after this many seconds.
+    #[arg(long, value_name = "SECS")]
+    pub duration: Option<u64>,
 
     #[command(flatten)]
     pub decode: DecodeOpts,
 
-    /// Stop after this many records.
+    /// Decode depth.
+    #[arg(long, value_enum, default_value_t = DecodeLevel::Semantic)]
+    pub level: DecodeLevel,
+
+    /// Output format.
+    #[arg(long, value_enum, default_value_t = OutputFormat::Text)]
+    pub format: OutputFormat,
+
+    /// Emit only this range of records, e.g. `50`, `0..100`, `10..`. A finite
+    /// upper bound stops the walk early and marks the summary `partial`.
     #[arg(long)]
-    pub max_records: Option<usize>,
+    pub records: Option<RecordRange>,
+
+    /// Project only these items from semantically-decoded records (repeatable),
+    /// by token, e.g. `--item I010`. Requires `--level semantic`.
+    #[arg(long = "item", value_name = "TOKEN")]
+    pub items: Vec<String>,
+
+    /// Semantic level: include all selectors, not just metadata-backed fields.
+    #[arg(long)]
+    pub all_fields: bool,
+
+    /// Aggregate records into a statistics table (e.g. unique data sources)
+    /// instead of decoding them. Groups by `--by`; ignores the per-record flags
+    /// (`--level`, `--records`, `--item`).
+    #[arg(long)]
+    pub stats: bool,
+
+    /// `--stats` grouping dimension.
+    #[arg(long, value_enum, default_value_t = StatsBy::Source)]
+    pub by: StatsBy,
 }
 
 #[derive(Debug, Args)]

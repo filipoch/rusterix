@@ -250,7 +250,10 @@ fn num_selector(pred: &Pred, actual: Option<f64>) -> bool {
 
 fn num_compare(actual: f64, op: Op, v: &Value) -> bool {
     if let Some((lo, hi)) = v.range {
-        return actual >= lo && actual <= hi;
+        let inside = actual >= lo && actual <= hi;
+        // A range is a containment test; `!=` negates it, other ops still
+        // contain (an ordering op against a range has no sensible meaning).
+        return if op == Op::Ne { !inside } else { inside };
     }
     let Some(target) = v.num else { return false };
     match op {
@@ -645,6 +648,18 @@ mod tests {
         fn has_item(&self, name: &str) -> bool {
             self.items.iter().any(|i| i.eq_ignore_ascii_case(name))
         }
+    }
+
+    #[test]
+    fn range_containment_and_negation() {
+        let ctx = TestCtx {
+            items: &[],
+            fields: &[("RHO", "100")],
+        };
+        assert!(ok("RHO=50..150").matches(&ctx)); // inside the range
+        assert!(!ok("RHO=150..200").matches(&ctx)); // outside the range
+        assert!(!ok("RHO!=50..150").matches(&ctx)); // negated, inside → no match
+        assert!(ok("RHO!=0..50").matches(&ctx)); // negated, outside → match
     }
 
     #[test]

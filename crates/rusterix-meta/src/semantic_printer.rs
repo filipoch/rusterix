@@ -69,6 +69,31 @@ pub struct SemanticRecord {
     pub items: BTreeMap<String, Vec<SemanticField>>,
 }
 
+impl SemanticRecord {
+    /// Renders this single record as indented text (a `record[i]` header plus
+    /// its items and fields), matching [`SemanticBlock::render_text_to`]. Lets
+    /// callers render a filtered subset of a block's records.
+    pub fn render_text_to(&self, out: &mut dyn fmt::Write) -> fmt::Result {
+        writeln!(out, "record[{}]", self.record_idx)?;
+        if self.items.is_empty() {
+            return writeln!(out, "  (no projected fields)");
+        }
+        for (item, fields) in &self.items {
+            writeln!(out, "  {item}")?;
+            for field in fields {
+                render_text_field(out, &field.field, &field.value)?;
+            }
+        }
+        Ok(())
+    }
+
+    /// Projects this record to a JSON object (`{record_idx, items}`), so callers
+    /// can stream records (e.g. NDJSON) or filter them individually.
+    pub fn json_value(&self) -> Value {
+        record_json_value(self)
+    }
+}
+
 /// Printed semantic field and its projected value.
 #[derive(Debug, Clone, PartialEq)]
 pub struct SemanticField {
@@ -215,7 +240,12 @@ impl SemanticBlock {
     }
 
     pub fn records_array_json_value(&self) -> Value {
-        Value::Array(self.records.iter().map(record_json_value).collect())
+        Value::Array(
+            self.records
+                .iter()
+                .map(SemanticRecord::json_value)
+                .collect(),
+        )
     }
 
     pub fn render_text(&self) -> Result<String, fmt::Error> {
@@ -226,17 +256,7 @@ impl SemanticBlock {
 
     pub fn render_text_to(&self, out: &mut dyn fmt::Write) -> fmt::Result {
         for record in &self.records {
-            writeln!(out, "record[{}]", record.record_idx)?;
-            if record.items.is_empty() {
-                writeln!(out, "  (no projected fields)")?;
-                continue;
-            }
-            for (item, fields) in &record.items {
-                writeln!(out, "  {item}")?;
-                for field in fields {
-                    render_text_field(out, &field.field, &field.value)?;
-                }
-            }
+            record.render_text_to(out)?;
         }
         Ok(())
     }

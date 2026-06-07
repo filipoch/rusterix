@@ -2,9 +2,34 @@
 
 use std::net::{Ipv4Addr, SocketAddrV4, UdpSocket};
 use std::path::Path;
+use std::sync::Arc;
+use std::sync::atomic::AtomicBool;
 use std::time::Duration;
 
 use crate::error::CliError;
+
+/// A resolved input for the non-TUI data commands: a finite file buffer or a
+/// live UDP feed.
+pub enum Input {
+    /// Whole-file bytes.
+    File(Vec<u8>),
+    /// A bound socket plus a shared stop flag (set by the Ctrl-C handler) and the
+    /// feed address for labelling.
+    Live(Live),
+}
+
+/// A live UDP feed and the flag that stops reading it.
+pub struct Live {
+    pub socket: UdpSocket,
+    pub stop: Arc<AtomicBool>,
+    pub addr: String,
+}
+
+impl Input {
+    pub fn is_live(&self) -> bool {
+        matches!(self, Input::Live(_))
+    }
+}
 
 /// Reads all bytes from a path, mapping I/O errors to [`CliError::Io`].
 pub fn read_file(path: &Path) -> Result<Vec<u8>, CliError> {

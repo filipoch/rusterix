@@ -5,6 +5,11 @@
 //! (resolved per block from byte 0, see [`CodecCache`]).
 
 use std::collections::BTreeMap;
+use std::io::ErrorKind;
+use std::net::UdpSocket;
+use std::ops::ControlFlow;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::Instant;
 
 use rusterix::binding::Binding;
 use rusterix::untyped::{self, Codec};
@@ -143,6 +148,83 @@ impl CodecCache {
             .entry(category)
             .or_insert_with(|| untyped::latest(category).ok())
     }
+}
+
+/// Receives framed ASTERIX blocks from a finite buffer or a live UDP feed.
+///
+/// A push model (rather than yielding `Frame`s) lets the live driver own the
+/// receive buffer: each block's bytes are borrowed only for the duration of one
+/// `on_block` call, so frames need not outlive the datagram they came from.
+pub trait BlockHandler {
+    /// Processes one complete block. Return [`ControlFlow::Break`] to stop
+    /// driving early (e.g. a `--records` ceiling reached).
+    fn on_block(&mut self, category: u8, bytes: &[u8]) -> ControlFlow<()>;
+}
+
+/// Frames a finite buffer, handing each complete block to `handler`. Returns the
+/// bytes consumed and why framing stopped (for the trailing-bytes diagnostic).
+pub fn drive_file(buf: &[u8], handler: &mut impl BlockHandler) -> (usize, StopReason) {
+    let mut frames = Frames::new(buf);
+    for frame in frames.by_ref() {
+        if handler.on_block(frame.category, frame.bytes).is_break() {
+            break;
+        }
+    }
+    (frames.consumed(), frames.stop_reason().clone())
+}
+
+/// Outcome of a live `drive_udp` run.
+#[derive(Debug, Default, Clone, Copy)]
+pub struct UdpReport {
+    /// Total bytes received across all datagrams.
+    pub received: usize,
+    /// Datagrams whose framing did not end cleanly (a malformed length or
+    /// trailing bytes that don't form a whole block) — flagged because, by the
+    /// one-block-per-datagram assumption, those bytes are otherwise dropped.
+    pub malformed_datagrams: u64,
+}
+
+/// Receives datagrams until `stop` is set or `deadline` passes, framing each one
+/// independently and handing every block to `handler`. Assumes (like the
+/// inspector's reader) that a datagram never splits a block, so trailing bytes
+/// within a datagram are dropped — but counted as a malformed datagram.
+pub fn drive_udp(
+    socket: &UdpSocket,
+    stop: &AtomicBool,
+    deadline: Option<Instant>,
+    handler: &mut impl BlockHandler,
+) -> UdpReport {
+    let mut buf = vec![0u8; 1 << 16];
+    let mut report = UdpReport::default();
+    while !stop.load(Ordering::Relaxed) {
+        if deadline.is_some_and(|d| Instant::now() >= d) {
+            break;
+        }
+        let n = match socket.recv_from(&mut buf) {
+            Ok((n, _)) => n,
+            // The socket's read timeout fires so we can re-check stop/deadline.
+            Err(e) if matches!(e.kind(), ErrorKind::WouldBlock | ErrorKind::TimedOut) => continue,
+            Err(_) => break,
+        };
+        report.received += n;
+        let mut frames = Frames::new(&buf[..n]);
+        let mut stopped = false;
+        for frame in frames.by_ref() {
+            if handler.on_block(frame.category, frame.bytes).is_break() {
+                stopped = true;
+                break;
+            }
+        }
+        if stopped {
+            break;
+        }
+        // A datagram that didn't frame to a clean boundary held malformed or
+        // truncated bytes we couldn't process.
+        if !matches!(frames.stop_reason(), StopReason::Complete) {
+            report.malformed_datagrams += 1;
+        }
+    }
+    report
 }
 
 #[cfg(test)]

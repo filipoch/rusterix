@@ -138,8 +138,11 @@ fn draw_status(frame: &mut Frame, area: Rect, state: &AppState) {
         0 => "no data".to_string(),
         1..=2 => state
             .category_stats
-            .values()
-            .map(|s| format!("CAT{:03}→v{}", s.binding.category, s.binding.edition))
+            .iter()
+            .map(|(cat, s)| match s.binding {
+                Some(b) => format!("CAT{cat:03}→v{}", b.edition),
+                None => format!("CAT{cat:03}→?"),
+            })
             .collect::<Vec<_>>()
             .join("  "),
         n => format!("{n} categories"),
@@ -406,12 +409,14 @@ fn draw_stats(frame: &mut Frame, area: Rect, state: &AppState) {
     // Per-category list: binding, records, errors (color-coded by category).
     let lines: Vec<Line> = state
         .category_stats
-        .values()
-        .map(|s| {
+        .iter()
+        .map(|(cat, s)| {
+            let label = match s.binding {
+                Some(b) => format!("CAT{cat:03}→v{}", b.edition),
+                None => format!("CAT{cat:03}→?"),
+            };
             let mut spans = vec![
-                format!("CAT{:03}→v{}", s.binding.category, s.binding.edition)
-                    .fg(theme::category_color(s.binding.category))
-                    .bold(),
+                label.fg(theme::category_color(*cat)).bold(),
                 format!("  {} rec", s.records).into(),
             ];
             if s.errors > 0 {
