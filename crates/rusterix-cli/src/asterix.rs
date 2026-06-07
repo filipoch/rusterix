@@ -52,11 +52,23 @@ pub fn parse_binding(text: &str) -> CliResult<Binding> {
 pub const FRN_DATA_SOURCE_ID: u16 = 1;
 
 /// FRN of the Time-of-Day item for `category`, or `None` when it has no known
-/// fixed Time-of-Day item.
+/// fixed 3-byte Time-of-Day item.
+///
+/// FRNs are the wire positions in each category's UAP:
+/// - CAT048: FRN 2 = I048/140 Time of Day.
+/// - CAT034: FRN 3 = I034/030 Time of Day.
+/// - CAT062: FRN 4 = I062/070 Time Of Track Information (FRN 3 is I062/015
+///   Service Identification, not a time item).
+///
+/// CAT001 is intentionally omitted: it has no fixed early 3-byte Time-of-Day
+/// item (its time is the 2-byte truncated I001/141 at a later FRN), so the
+/// heuristic must not read FRN 3 — that is I001/040 Measured Position, which
+/// would render a garbage time.
 pub fn tod_frn(category: u8) -> Option<u16> {
     match category {
         48 => Some(2),
-        62 | 34 | 1 => Some(3),
+        34 => Some(3),
+        62 => Some(4),
         _ => None,
     }
 }

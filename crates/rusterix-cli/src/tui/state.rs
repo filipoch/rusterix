@@ -23,6 +23,10 @@ use rusterix::meta::{FieldValue, SemanticBlock};
 use crate::tui::filter::{Filter, FilterCtx};
 use crate::tui::semantic::{self, SemanticEngine};
 
+/// Upper bound on retained prompt history, so a long session can't grow it
+/// without limit. The oldest entries are dropped once exceeded.
+const FILTER_HISTORY_CAP: usize = 100;
+
 /// A reference to one decoded item within a block, by offset (no copied bytes).
 #[derive(Debug, Clone, Copy)]
 pub struct ItemRef {
@@ -650,6 +654,12 @@ impl AppState {
         }
         if self.filter_history.last().map(String::as_str) != Some(text) {
             self.filter_history.push(text.to_string());
+            // Drop the oldest entries past the cap (only on commit, so no prompt
+            // is browsing history at this point — indices can't desync).
+            if self.filter_history.len() > FILTER_HISTORY_CAP {
+                let overflow = self.filter_history.len() - FILTER_HISTORY_CAP;
+                self.filter_history.drain(..overflow);
+            }
         }
     }
 

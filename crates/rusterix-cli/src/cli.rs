@@ -213,11 +213,12 @@ pub struct DecodeCommand {
     #[arg(long, conflicts_with = "path")]
     pub udp: Option<String>,
 
-    /// Local interface address for multicast joins (with `--udp`).
-    #[arg(long, default_value = "0.0.0.0")]
-    pub interface: String,
+    /// Local interface address for multicast joins (only with `--udp`;
+    /// defaults to `0.0.0.0`).
+    #[arg(long, value_name = "ADDR")]
+    pub interface: Option<String>,
 
-    /// Stop a live `--udp` feed after this many seconds.
+    /// Stop a live `--udp` feed after this many seconds (only with `--udp`).
     #[arg(long, value_name = "SECS")]
     pub duration: Option<u64>,
 

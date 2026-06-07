@@ -34,6 +34,21 @@ use crate::pcap;
 use crate::source::{self, Input};
 
 pub fn run(cmd: DecodeCommand) -> CliResult<i32> {
+    // `--duration`/`--interface` only mean anything for a live `--udp` feed;
+    // reject them with a file input rather than silently ignoring them.
+    if cmd.udp.is_none() {
+        if cmd.duration.is_some() {
+            return Err(CliError::Other(
+                "`--duration` only applies to a live `--udp` feed".into(),
+            ));
+        }
+        if cmd.interface.is_some() {
+            return Err(CliError::Other(
+                "`--interface` only applies to a live `--udp` feed".into(),
+            ));
+        }
+    }
+
     // `--item` is a metadata-backed projection by item token, so it only applies
     // to the semantic level (the structural/counts views have only raw FRNs).
     if !cmd.items.is_empty() && !cmd.stats && cmd.level != DecodeLevel::Semantic {
@@ -96,7 +111,7 @@ fn exit_code(bad_input: bool) -> i32 {
 /// was a capture.
 pub fn resolve_input(cmd: &DecodeCommand) -> CliResult<(Input, Option<pcap::Stats>)> {
     if let Some(addr) = &cmd.udp {
-        let socket = source::bind_udp(addr, &cmd.interface)?;
+        let socket = source::bind_udp(addr, cmd.interface.as_deref().unwrap_or("0.0.0.0"))?;
         let stop = Arc::new(AtomicBool::new(false));
         let flag = stop.clone();
         // Ctrl-C flips the flag; the read loop notices within one timeout tick.
