@@ -9,7 +9,7 @@ use std::collections::BTreeMap;
 use crate::asterix::{self, CodecCache, Frames};
 use crate::cli::ValidateCommand;
 use crate::error::{CliResult, EXIT_BAD_INPUT, EXIT_OK};
-use crate::source::{self, Input};
+use crate::source;
 
 pub fn run(cmd: ValidateCommand) -> CliResult<i32> {
     let (input, pcap_stats) = source::read_blocks(&cmd.path, cmd.pcap.udp_port)?;
@@ -19,11 +19,7 @@ pub fn run(cmd: ValidateCommand) -> CliResult<i32> {
 
     // One buffer for a raw ASTERIX file; one per packet for a capture. Each is
     // framed independently so a snaplen-truncated packet tail is contained.
-    let datagrams: Vec<&[u8]> = match &input {
-        Input::File(bytes) => vec![bytes.as_slice()],
-        Input::Datagrams(packets) => packets.iter().map(Vec::as_slice).collect(),
-        Input::Live(_) => unreachable!("validate never builds a live input"),
-    };
+    let datagrams = input.block_buffers();
 
     // Per category: (records, blocks_ok, blocks_err).
     let mut per_cat: BTreeMap<u8, (u64, u64, u64)> = BTreeMap::new();

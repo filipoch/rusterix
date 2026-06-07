@@ -45,6 +45,18 @@ impl Input {
             Input::Live(_) => 0,
         }
     }
+
+    /// The independent ASTERIX block buffers to frame: one for a raw file, one
+    /// per packet for a capture. Lets the finite commands (`validate`, `rewrite`,
+    /// `extract`) frame each datagram on its own boundary. Empty for a live feed
+    /// (those commands never build one).
+    pub fn block_buffers(&self) -> Vec<&[u8]> {
+        match self {
+            Input::File(bytes) => vec![bytes.as_slice()],
+            Input::Datagrams(datagrams) => datagrams.iter().map(Vec::as_slice).collect(),
+            Input::Live(_) => Vec::new(),
+        }
+    }
 }
 
 /// What driving an [`Input`] to completion produced, with the file/live split

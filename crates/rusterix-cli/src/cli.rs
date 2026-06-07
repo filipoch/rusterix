@@ -30,6 +30,8 @@ pub enum Command {
     Rewrite(RewriteCommand),
     /// Validate a capture: decode every block and report pass/fail.
     Validate(ValidateCommand),
+    /// Extract raw ASTERIX blocks from a pcap/pcapng capture.
+    Extract(ExtractCommand),
 }
 
 /// How the category for a source is determined.
@@ -266,11 +268,14 @@ pub struct MetaCommand {
 
 #[derive(Debug, Args)]
 pub struct RewriteCommand {
-    /// Path to the ASTERIX capture.
+    /// Path to the ASTERIX capture (raw blocks or a pcap/pcapng file).
     pub path: PathBuf,
 
     #[command(flatten)]
     pub decode: DecodeOpts,
+
+    #[command(flatten)]
+    pub pcap: PcapOpts,
 
     /// New SAC for the Data Source Identifier (FRN 1).
     #[arg(long)]
@@ -295,4 +300,17 @@ pub struct ValidateCommand {
 
     #[command(flatten)]
     pub pcap: PcapOpts,
+}
+
+#[derive(Debug, Args)]
+pub struct ExtractCommand {
+    /// Path to the pcap/pcapng capture (a raw ASTERIX file is copied through).
+    pub path: PathBuf,
+
+    #[command(flatten)]
+    pub pcap: PcapOpts,
+
+    /// Output file for the de-encapsulated raw ASTERIX block stream.
+    #[arg(long)]
+    pub out: PathBuf,
 }

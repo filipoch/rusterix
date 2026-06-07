@@ -143,6 +143,20 @@ fn run_validate(args: &[&str]) -> (bool, String) {
     )
 }
 
+/// Runs `rusterix <sub> <args>`, returning (success, stdout, stderr).
+fn run(sub: &str, args: &[&str]) -> (bool, String, String) {
+    let out = Command::new(env!("CARGO_BIN_EXE_rusterix"))
+        .arg(sub)
+        .args(args)
+        .output()
+        .unwrap_or_else(|e| panic!("run rusterix {sub}: {e}"));
+    (
+        out.status.success(),
+        String::from_utf8_lossy(&out.stdout).into_owned(),
+        String::from_utf8_lossy(&out.stderr).into_owned(),
+    )
+}
+
 #[test]
 fn decode_classic_pcap_matches_raw() {
     let frame = ethernet_ipv4_udp(8600, &cat048_block());
@@ -401,4 +415,158 @@ fn stats_json_truncated_capture_flags_and_exits_nonzero() {
     assert!(!ok, "truncated capture must exit non-zero; stdout:\n{out}");
 
     let _ = std::fs::remove_file(path);
+}
+
+// --- extract -----------------------------------------------------------------
+
+#[test]
+fn extract_pcap_to_raw_then_decode_matches() {
+    let frame = ethernet_ipv4_udp(8600, &cat048_block());
+    let path = tmp("extract.pcap");
+    write_classic_pcap(&path, &[frame]);
+    let out_bin = tmp("extract-out.bin");
+
+    let (ok, out, _) = run(
+        "extract",
+        &[path.to_str().unwrap(), "--out", out_bin.to_str().unwrap()],
+    );
+    assert!(ok, "extract exited non-zero; stdout:\n{out}");
+    assert!(
+        out.contains("pcap:    1 packets, 1 datagrams"),
+        "stdout:\n{out}"
+    );
+
+    // The extracted raw stream decodes to the same records as the capture.
+    let (dok, dout) = run_decode(&[out_bin.to_str().unwrap(), "--cat", "48"]);
+    assert!(dok, "decode of extracted bin failed; stdout:\n{dout}");
+    assert!(
+        dout.contains("summary: 1 blocks, 2 records"),
+        "stdout:\n{dout}"
+    );
+    // A raw .bin is not a capture: no pcap note.
+    assert!(
+        !dout.contains("pcap:"),
+        "extracted bin must be raw; stdout:\n{dout}"
+    );
+
+    let _ = std::fs::remove_file(path);
+    let _ = std::fs::remove_file(out_bin);
+}
+
+#[test]
+fn extract_udp_port_filter_drops_other_port() {
+    let frame = ethernet_ipv4_udp(8600, &cat048_block());
+    let path = tmp("extract-port.pcap");
+    write_classic_pcap(&path, &[frame]);
+    let out_bin = tmp("extract-port-out.bin");
+
+    let (ok, out, _) = run(
+        "extract",
+        &[
+            path.to_str().unwrap(),
+            "--out",
+            out_bin.to_str().unwrap(),
+            "--udp-port",
+            "9999",
+        ],
+    );
+    assert!(ok, "stdout:\n{out}");
+    assert!(out.contains("0 datagrams"), "stdout:\n{out}");
+    assert_eq!(
+        std::fs::metadata(&out_bin).unwrap().len(),
+        0,
+        "no matching packets means an empty output"
+    );
+
+    let _ = std::fs::remove_file(path);
+    let _ = std::fs::remove_file(out_bin);
+}
+
+#[test]
+fn extract_truncated_capture_salvages_and_exits_nonzero() {
+    let frame = ethernet_ipv4_udp(8600, &cat048_block());
+    let path = tmp("extract-trunc.pcap");
+    write_truncated_pcap(&path, &frame);
+    let out_bin = tmp("extract-trunc-out.bin");
+
+    let (ok, _out, err) = run(
+        "extract",
+        &[path.to_str().unwrap(), "--out", out_bin.to_str().unwrap()],
+    );
+    assert!(!ok, "truncated capture must exit non-zero");
+    assert!(err.contains("capture truncated"), "stderr:\n{err}");
+    // The salvaged prefix (one good packet) was still written and decodes.
+    let (dok, dout) = run_decode(&[out_bin.to_str().unwrap(), "--cat", "48"]);
+    assert!(dok, "decode of salvaged bin failed; stdout:\n{dout}");
+    assert!(
+        dout.contains("summary: 1 blocks, 2 records"),
+        "stdout:\n{dout}"
+    );
+
+    let _ = std::fs::remove_file(path);
+    let _ = std::fs::remove_file(out_bin);
+}
+
+#[test]
+fn extract_raw_file_is_passthrough() {
+    // A raw ASTERIX file is copied through unchanged.
+    let raw = cat048_block();
+    let path = tmp("extract-raw.bin");
+    std::fs::write(&path, &raw).unwrap();
+    let out_bin = tmp("extract-raw-out.bin");
+
+    let (ok, out, _) = run(
+        "extract",
+        &[path.to_str().unwrap(), "--out", out_bin.to_str().unwrap()],
+    );
+    assert!(ok, "stdout:\n{out}");
+    assert!(out.contains("pcap:    none"), "stdout:\n{out}");
+    assert_eq!(
+        std::fs::read(&out_bin).unwrap(),
+        raw,
+        "passthrough must be byte-identical"
+    );
+
+    let _ = std::fs::remove_file(path);
+    let _ = std::fs::remove_file(out_bin);
+}
+
+// --- rewrite over pcap -------------------------------------------------------
+
+#[test]
+fn rewrite_pcap_sets_sac_sic() {
+    let frame = ethernet_ipv4_udp(8600, &cat048_block());
+    let path = tmp("rewrite.pcap");
+    write_classic_pcap(&path, &[frame]);
+    let out_bin = tmp("rewrite-out.bin");
+
+    let (ok, out, _) = run(
+        "rewrite",
+        &[
+            path.to_str().unwrap(),
+            "--cat",
+            "48",
+            "--set-sac",
+            "17",
+            "--set-sic",
+            "34",
+            "--out",
+            out_bin.to_str().unwrap(),
+        ],
+    );
+    assert!(ok, "rewrite exited non-zero; stdout:\n{out}");
+    assert!(
+        out.contains("pcap:    1 packets, 1 datagrams"),
+        "stdout:\n{out}"
+    );
+    assert!(out.contains("rewrote: 2/2 records"), "stdout:\n{out}");
+
+    // The re-encoded raw stream carries the new SAC/SIC.
+    let (dok, dout) = run_decode(&[out_bin.to_str().unwrap(), "--cat", "48"]);
+    assert!(dok, "decode of rewritten bin failed; stdout:\n{dout}");
+    assert!(dout.contains("SAC: 17"), "stdout:\n{dout}");
+    assert!(dout.contains("SIC: 34"), "stdout:\n{dout}");
+
+    let _ = std::fs::remove_file(path);
+    let _ = std::fs::remove_file(out_bin);
 }

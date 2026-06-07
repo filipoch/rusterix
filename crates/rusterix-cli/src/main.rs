@@ -4,6 +4,7 @@ mod asterix;
 mod cli;
 mod decode;
 mod error;
+mod extract;
 mod meta_cmd;
 mod pcap;
 mod rewrite;
@@ -38,7 +39,8 @@ fn run(cli: Cli) -> CliResult<i32> {
         Command::Udp(cmd) => tui::run_udp(cmd).map(|()| EXIT_OK),
         Command::Decode(cmd) => decode::run(cmd),
         Command::Meta(cmd) => meta_cmd::run(cmd).map(|()| EXIT_OK),
-        Command::Rewrite(cmd) => rewrite::run(cmd).map(|()| EXIT_OK),
+        Command::Rewrite(cmd) => rewrite::run(cmd),
         Command::Validate(cmd) => validate::run(cmd),
+        Command::Extract(cmd) => extract::run(cmd),
     }
 }
