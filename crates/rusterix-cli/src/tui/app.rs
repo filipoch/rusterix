@@ -168,6 +168,15 @@ fn drain_live(state: &mut AppState, live: &LiveSource) {
     state.live_datagrams = live.stats.datagrams.load(Ordering::Relaxed);
     state.loading = !live.stats.done.load(Ordering::Relaxed);
 
+    // Mirror the pcap de-encapsulation tally for the status display.
+    if let Some(pcap) = state.pcap.as_mut() {
+        pcap.packets = live.stats.pcap_packets.load(Ordering::Relaxed);
+        pcap.non_udp = live.stats.pcap_non_udp.load(Ordering::Relaxed);
+        pcap.other_port = live.stats.pcap_other_port.load(Ordering::Relaxed);
+        pcap.unsupported_link = live.stats.pcap_unsupported_link.load(Ordering::Relaxed);
+        pcap.truncated = live.stats.pcap_truncated.load(Ordering::Relaxed);
+    }
+
     // Drain batches the reader produced. push_block is cheap relative to the
     // reader's decode, so the channel stays small; the cap only bounds a single
     // frame's worst case.

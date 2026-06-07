@@ -285,6 +285,24 @@ pub enum SourceKind {
     Udp,
 }
 
+/// pcap/pcapng de-encapsulation tally for the status display, mirrored from the
+/// reader thread. Present only when the `file` source is a capture.
+#[derive(Debug, Default, Clone, Copy)]
+pub struct PcapLive {
+    pub packets: u64,
+    pub non_udp: u64,
+    pub other_port: u64,
+    pub unsupported_link: u64,
+    pub truncated: bool,
+}
+
+impl PcapLive {
+    /// Packets dropped for any reason (not ASTERIX-over-UDP / filtered port).
+    pub fn skipped(&self) -> u64 {
+        self.non_udp + self.other_port + self.unsupported_link
+    }
+}
+
 /// A modal overlay drawn over the main UI.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Overlay {
@@ -382,6 +400,8 @@ pub struct AppState {
     pub live_datagrams: u64,
     /// Total capture size in bytes (file mode), for the load gauge.
     pub file_total: Option<u64>,
+    /// pcap de-encapsulation tally, when the file source is a capture.
+    pub pcap: Option<PcapLive>,
     /// Cumulative records ingested (monotonic; for the rate sparkline).
     pub total_ingested: u64,
     /// Records-per-second over recent seconds (newest at the back).
@@ -441,6 +461,7 @@ impl AppState {
             live_bytes: 0,
             live_datagrams: 0,
             file_total: None,
+            pcap: None,
             total_ingested: 0,
             rate_ring: VecDeque::new(),
             source: SourceKind::File,

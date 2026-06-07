@@ -15,11 +15,11 @@ mod ui;
 use crate::asterix::{self, CodecCache};
 use crate::cli::{FileCommand, UdpCommand};
 use crate::error::{CliError, CliResult};
-use crate::pcap::{self, PcapDatagrams};
+use crate::pcap;
 use crate::source;
 use crate::tui::decode::CategoryResolver;
 use crate::tui::live::LiveSource;
-use crate::tui::state::{AppState, SourceKind};
+use crate::tui::state::{AppState, PcapLive, SourceKind};
 
 /// Streams a capture file into the TUI via a background reader thread, so large
 /// files open instantly and stream in.
@@ -35,25 +35,30 @@ pub fn run_file(cmd: FileCommand) -> CliResult<()> {
 
     let pcap_kind = detect_pcap(&mut file, &cmd.path)?;
 
-    let (live, label, file_total) = match pcap_kind {
+    let (live, label, file_total, pcap) = match pcap_kind {
         Some(_) => {
-            // The capture is de-encapsulated and replayed datagram-by-datagram.
-            // The load gauge tracks ASTERIX payload bytes, not file size, so it
-            // is left off (the two are not comparable).
-            let datagrams = PcapDatagrams::open(Box::new(file), cmd.pcap.udp_port)?;
-            let live = LiveSource::spawn_pcap(datagrams, resolver);
-            (live, format!("{} (pcap)", cmd.path.display()), None)
+            // The capture is de-encapsulated and replayed datagram-by-datagram on
+            // the reader thread, which counts raw file bytes for the load gauge.
+            let total = std::fs::metadata(&cmd.path).ok().map(|m| m.len());
+            let live = LiveSource::spawn_pcap(file, cmd.pcap.udp_port, resolver);
+            (
+                live,
+                format!("{} (pcap)", cmd.path.display()),
+                total,
+                Some(PcapLive::default()),
+            )
         }
         None => {
             let live = LiveSource::spawn_file(file, resolver);
             let total = std::fs::metadata(&cmd.path).ok().map(|m| m.len());
-            (live, cmd.path.display().to_string(), total)
+            (live, cmd.path.display().to_string(), total, None)
         }
     };
 
     let mut state = AppState::new(label, cmd.max_records);
     state.source = SourceKind::File;
     state.file_total = file_total;
+    state.pcap = pcap;
     let engine = build_engine(&mut state);
 
     app::run(state, engine, Some(live)).map_err(|e| CliError::Other(format!("terminal error: {e}")))

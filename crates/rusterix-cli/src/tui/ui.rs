@@ -91,15 +91,20 @@ fn draw_meter(frame: &mut Frame, area: Rect, state: &AppState) {
                 Some(total) if total > 0 => (state.live_bytes as f64 / total as f64).min(1.0),
                 _ => 0.0,
             };
+            // For a capture, the kept-datagram count is more meaningful than the
+            // ASTERIX byte total (most file bytes are packet/link headers).
+            let detail = match state.pcap {
+                Some(pcap) => format!("{} pkts → {} dgrams", pcap.packets, state.live_datagrams),
+                None => format!(
+                    "{} / {}",
+                    human_bytes(state.live_bytes),
+                    state.file_total.map(human_bytes).unwrap_or_default(),
+                ),
+            };
             let gauge = Gauge::default()
                 .gauge_style(Style::default().fg(theme::ACCENT))
                 .ratio(ratio)
-                .label(format!(
-                    "loading {:.0}%  ({} / {})",
-                    ratio * 100.0,
-                    human_bytes(state.live_bytes),
-                    state.file_total.map(human_bytes).unwrap_or_default(),
-                ));
+                .label(format!("loading {:.0}%  ({detail})", ratio * 100.0));
             frame.render_widget(gauge, area);
         }
         SourceKind::Udp => {
@@ -171,7 +176,21 @@ fn draw_status(frame: &mut Frame, area: Rect, state: &AppState) {
             )
             .into(),
         ),
-        SourceKind::File => {}
+        SourceKind::File => {
+            // For a capture, surface the de-encapsulation tally (packets seen,
+            // datagrams kept, packets skipped) and flag a truncated capture.
+            if let Some(pcap) = state.pcap {
+                let mut segment =
+                    format!(" | {} pkts → {} dgrams", pcap.packets, state.live_datagrams);
+                if pcap.skipped() > 0 {
+                    segment.push_str(&format!(", {} skipped", pcap.skipped()));
+                }
+                spans.push(segment.dark_gray());
+                if pcap.truncated {
+                    spans.push(" truncated".red());
+                }
+            }
+        }
     }
     if !state.errors.is_empty() {
         spans.push(format!(" | {} errors (E)", state.errors.len()).red());

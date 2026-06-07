@@ -28,10 +28,19 @@ const BATCH_QUEUE_CAP: usize = 1024;
 /// Running counters shared between reader and UI.
 #[derive(Default)]
 pub struct LiveStats {
+    /// Bytes read from the underlying input (file chunks, datagrams, or — for a
+    /// capture — the raw pcap file bytes consumed by the parser, so the load
+    /// gauge tracks file progress).
     pub bytes: AtomicU64,
     pub datagrams: AtomicU64,
-    /// Set by a file reader when it reaches EOF (always false for UDP).
+    /// Set by a file/pcap reader when it reaches EOF (always false for UDP).
     pub done: AtomicBool,
+    /// pcap-only de-encapsulation tally (0 for file/UDP readers).
+    pub pcap_packets: AtomicU64,
+    pub pcap_non_udp: AtomicU64,
+    pub pcap_other_port: AtomicU64,
+    pub pcap_unsupported_link: AtomicU64,
+    pub pcap_truncated: AtomicBool,
 }
 
 /// A batch of decoded blocks/errors from one read (datagram or file chunk).
@@ -65,11 +74,13 @@ impl LiveSource {
         })
     }
 
-    /// Spawns a pcap/pcapng reader that streams the capture, de-encapsulating
-    /// each packet's UDP payload into one batch (like the live UDP reader).
-    pub fn spawn_pcap(datagrams: PcapDatagrams, resolver: CategoryResolver) -> Self {
+    /// Spawns a pcap/pcapng reader that streams the capture from `file`,
+    /// de-encapsulating each packet's UDP payload into one batch (like the live
+    /// UDP reader). The capture is opened on the reader thread so its file-read
+    /// progress feeds the load gauge via [`CountingReader`].
+    pub fn spawn_pcap(file: File, udp_port: Option<u16>, resolver: CategoryResolver) -> Self {
         Self::spawn("rusterix-pcap-reader", move |tx, stats, stop| {
-            pcap_reader_loop(datagrams, resolver, tx, stats, stop)
+            pcap_reader_loop(file, udp_port, resolver, tx, stats, stop)
         })
     }
 
@@ -201,17 +212,43 @@ fn file_reader_loop(
     stats.done.store(true, Ordering::Relaxed);
 }
 
-/// Streams a pcap/pcapng capture, de-encapsulating each packet's UDP payload and
-/// framing it as one batch — the same one-datagram-per-batch model as the live
-/// UDP reader. Any trailing/garbage bytes within a packet are dropped (ASTERIX
-/// blocks do not straddle datagrams). Sets `stats.done` at end of capture.
+/// Streams a pcap/pcapng capture from `file`, de-encapsulating each packet's UDP
+/// payload and framing it as one batch — the same one-datagram-per-batch model
+/// as the live UDP reader. Any trailing/garbage bytes within a packet are dropped
+/// (ASTERIX blocks do not straddle datagrams). The capture is read through a
+/// [`CountingReader`] so `stats.bytes` tracks file progress for the load gauge,
+/// and the de-encapsulation tally is published to the pcap-specific counters.
+/// Sets `stats.done` at end of capture.
 fn pcap_reader_loop(
-    mut datagrams: PcapDatagrams,
+    file: File,
+    udp_port: Option<u16>,
     mut resolver: CategoryResolver,
     tx: SyncSender<IngestBatch>,
     stats: Arc<LiveStats>,
     stop: Arc<AtomicBool>,
 ) {
+    // Count raw file bytes as the parser reads them (header + every record), so
+    // the load gauge reflects how far through the file we are.
+    let counting = CountingReader {
+        inner: file,
+        stats: Arc::clone(&stats),
+    };
+    let mut datagrams = match PcapDatagrams::open(Box::new(counting), udp_port) {
+        Ok(datagrams) => datagrams,
+        Err(err) => {
+            let _ = tx.send(IngestBatch {
+                blocks: Vec::new(),
+                errors: vec![DecodeErrorRow {
+                    global_block_idx: 0,
+                    category: 0,
+                    message: format!("pcap open error: {err}"),
+                }],
+            });
+            stats.done.store(true, Ordering::Relaxed);
+            return;
+        }
+    };
+
     let mut global_block_idx = 0u64;
 
     while !stop.load(Ordering::Relaxed) {
@@ -220,6 +257,7 @@ fn pcap_reader_loop(
             // A container parse error is terminal (the parser cannot resync past
             // a corrupt record): surface it and stop ingesting this capture.
             Some(Err(err)) => {
+                publish_pcap_stats(&stats, &datagrams.stats());
                 let _ = tx.send(IngestBatch {
                     blocks: Vec::new(),
                     errors: vec![DecodeErrorRow {
@@ -233,10 +271,8 @@ fn pcap_reader_loop(
             None => break, // end of capture
         };
 
-        stats
-            .bytes
-            .fetch_add(payload.len() as u64, Ordering::Relaxed);
         stats.datagrams.fetch_add(1, Ordering::Relaxed);
+        publish_pcap_stats(&stats, &datagrams.stats());
 
         let (batch, _consumed) = frame_and_resync(&mut resolver, &payload, &mut global_block_idx);
         if (!batch.blocks.is_empty() || !batch.errors.is_empty()) && tx.send(batch).is_err() {
@@ -244,7 +280,38 @@ fn pcap_reader_loop(
         }
     }
 
+    publish_pcap_stats(&stats, &datagrams.stats());
     stats.done.store(true, Ordering::Relaxed);
+}
+
+/// Publishes the pcap de-encapsulation tally into the shared counters for the UI.
+fn publish_pcap_stats(stats: &LiveStats, pcap: &crate::pcap::Stats) {
+    stats.pcap_packets.store(pcap.packets, Ordering::Relaxed);
+    stats.pcap_non_udp.store(pcap.non_udp, Ordering::Relaxed);
+    stats
+        .pcap_other_port
+        .store(pcap.other_port, Ordering::Relaxed);
+    stats
+        .pcap_unsupported_link
+        .store(pcap.unsupported_link, Ordering::Relaxed);
+    stats
+        .pcap_truncated
+        .store(pcap.truncated, Ordering::Relaxed);
+}
+
+/// A [`Read`] adapter that adds every read's byte count to `stats.bytes`, so a
+/// streaming parser's file progress is observable by the UI thread.
+struct CountingReader<R> {
+    inner: R,
+    stats: Arc<LiveStats>,
+}
+
+impl<R: Read> Read for CountingReader<R> {
+    fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+        let n = self.inner.read(buf)?;
+        self.stats.bytes.fetch_add(n as u64, Ordering::Relaxed);
+        Ok(n)
+    }
 }
 
 /// Frames `bytes`, decoding each block and **resyncing past corruption**.
@@ -448,5 +515,45 @@ mod tests {
         assert!(batch.blocks.is_empty());
         assert!(batch.errors.is_empty());
         assert_eq!(gbi, 0, "no index consumed for an unfinished block");
+    }
+
+    #[test]
+    fn counting_reader_tracks_bytes_read() {
+        use std::io::Read;
+
+        let stats = Arc::new(LiveStats::default());
+        let data = vec![0u8; 100];
+        let mut reader = CountingReader {
+            inner: std::io::Cursor::new(data),
+            stats: Arc::clone(&stats),
+        };
+
+        let mut buf = [0u8; 40];
+        assert_eq!(reader.read(&mut buf).unwrap(), 40);
+        assert_eq!(stats.bytes.load(Ordering::Relaxed), 40);
+
+        let mut rest = Vec::new();
+        reader.read_to_end(&mut rest).unwrap();
+        assert_eq!(stats.bytes.load(Ordering::Relaxed), 100, "counts all reads");
+    }
+
+    #[test]
+    fn publish_pcap_stats_mirrors_into_shared_counters() {
+        let stats = LiveStats::default();
+        let pcap = crate::pcap::Stats {
+            packets: 12,
+            datagrams: 9,
+            non_udp: 2,
+            other_port: 1,
+            unsupported_link: 0,
+            truncated: true,
+        };
+        publish_pcap_stats(&stats, &pcap);
+
+        assert_eq!(stats.pcap_packets.load(Ordering::Relaxed), 12);
+        assert_eq!(stats.pcap_non_udp.load(Ordering::Relaxed), 2);
+        assert_eq!(stats.pcap_other_port.load(Ordering::Relaxed), 1);
+        assert_eq!(stats.pcap_unsupported_link.load(Ordering::Relaxed), 0);
+        assert!(stats.pcap_truncated.load(Ordering::Relaxed));
     }
 }
