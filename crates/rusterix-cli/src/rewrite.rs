@@ -5,13 +5,10 @@
 //! Identifier (SAC, SIC) in the common categories. Requires a single fixed
 //! category / binding (`--cat auto` has no single codec to re-encode with).
 
-use crate::asterix;
+use crate::asterix::{self, FRN_DATA_SOURCE_ID};
 use crate::cli::RewriteCommand;
 use crate::error::{CliError, CliResult};
 use crate::source;
-
-/// FRN of the Data Source Identifier item in the common categories.
-const FRN_DATA_SOURCE_ID: u16 = 1;
 
 pub fn run(cmd: RewriteCommand) -> CliResult<()> {
     if cmd.set_sac.is_none() && cmd.set_sic.is_none() {

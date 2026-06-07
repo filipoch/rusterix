@@ -10,7 +10,7 @@ use std::sync::{Arc, OnceLock};
 use rusterix::decode::ProfileId;
 use rusterix::untyped::Codec;
 
-use crate::asterix::{CodecCache, Frame};
+use crate::asterix::{self, CodecCache, Frame};
 use crate::tui::state::{BlockEntry, ItemRef, RecordMeta, SummaryFields};
 
 /// Resolves the codec to use for a block's category.
@@ -80,7 +80,7 @@ pub fn structural_decode(
 ///
 /// FRN 1 is the Data Source Identifier (SAC, SIC) in the common categories.
 /// Time of Day lives in a category-specific FRN as a 3-byte value in units of
-/// 1/128 s.
+/// 1/128 s. See [`crate::asterix`] for the shared heuristic.
 fn extract_summary(category: u8, items: &[ItemRef], block: &[u8]) -> SummaryFields {
     let mut summary = SummaryFields::default();
 
@@ -90,27 +90,17 @@ fn extract_summary(category: u8, items: &[ItemRef], block: &[u8]) -> SummaryFiel
             .find(|i| i.frn == frn && matches!(i.profile, ProfileId::Cat))
     };
 
-    if let Some(item) = find(1) {
-        let raw = item.slice(block);
-        if raw.len() >= 2 {
-            summary.sac = Some(raw[0]);
-            summary.sic = Some(raw[1]);
-        }
+    if let Some(item) = find(asterix::FRN_DATA_SOURCE_ID)
+        && let Some((sac, sic)) = asterix::source_id(item.slice(block))
+    {
+        summary.sac = Some(sac);
+        summary.sic = Some(sic);
     }
 
-    let tod_frn = match category {
-        48 => Some(2),
-        62 | 34 | 1 => Some(3),
-        _ => None,
-    };
-    if let Some(frn) = tod_frn
+    if let Some(frn) = asterix::tod_frn(category)
         && let Some(item) = find(frn)
     {
-        let raw = item.slice(block);
-        if raw.len() >= 3 {
-            let ticks = (u32::from(raw[0]) << 16) | (u32::from(raw[1]) << 8) | u32::from(raw[2]);
-            summary.time_of_day = Some(f64::from(ticks) / 128.0);
-        }
+        summary.time_of_day = asterix::time_of_day_secs(item.slice(block));
     }
 
     summary

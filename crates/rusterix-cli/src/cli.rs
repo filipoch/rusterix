@@ -1,8 +1,8 @@
 //! Command-line surface for the `rusterix` binary.
 //!
 //! The TUI-first commands (`file`, `udp`) launch the interactive inspector by
-//! default. The remaining commands (`decode`, and the deferred `meta`,
-//! `rewrite`, `validate`) are non-TUI utilities.
+//! default. The remaining commands (`decode`, `meta`, `rewrite`, `validate`)
+//! are non-TUI utilities.
 
 use std::path::PathBuf;
 
@@ -24,11 +24,11 @@ pub enum Command {
     Udp(UdpCommand),
     /// Decode a file and print a summary (non-TUI).
     Decode(DecodeCommand),
-    /// Inspect category metadata (deferred).
+    /// Inspect a category's item layout from the metadata registry.
     Meta(MetaCommand),
-    /// Rewrite fields in a capture (deferred).
+    /// Rewrite the SAC/SIC of every record and write the result out.
     Rewrite(RewriteCommand),
-    /// Validate a capture (deferred).
+    /// Validate a capture: decode every block and report pass/fail.
     Validate(ValidateCommand),
 }
 

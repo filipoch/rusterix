@@ -38,6 +38,48 @@ pub fn parse_binding(text: &str) -> CliResult<Binding> {
         .map_err(|e| CliError::Other(format!("invalid binding `{text}`: {e}")))
 }
 
+// ---------------------------------------------------------------------------
+// Shared per-record source heuristics
+//
+// Several commands surface a record's data source and time tag without running
+// the field engine: FRN 1 is the Data Source Identifier (SAC, SIC) in every
+// standard category that carries one, and Time of Day is a category-specific
+// 3-byte FRN in units of 1/128 s. Kept in one place so the inspector,
+// `decode --stats`, and `rewrite` cannot drift apart.
+// ---------------------------------------------------------------------------
+
+/// FRN of the Data Source Identifier (SAC, SIC) in the common categories.
+pub const FRN_DATA_SOURCE_ID: u16 = 1;
+
+/// FRN of the Time-of-Day item for `category`, or `None` when it has no known
+/// fixed Time-of-Day item.
+pub fn tod_frn(category: u8) -> Option<u16> {
+    match category {
+        48 => Some(2),
+        62 | 34 | 1 => Some(3),
+        _ => None,
+    }
+}
+
+/// Decodes Data Source Identifier item bytes into `(SAC, SIC)`.
+pub fn source_id(raw: &[u8]) -> Option<(u8, u8)> {
+    match raw {
+        [sac, sic, ..] => Some((*sac, *sic)),
+        _ => None,
+    }
+}
+
+/// Decodes a Time-of-Day item (3 bytes, units of 1/128 s) into seconds.
+pub fn time_of_day_secs(raw: &[u8]) -> Option<f64> {
+    match raw {
+        [a, b, c, ..] => {
+            let ticks = (u32::from(*a) << 16) | (u32::from(*b) << 8) | u32::from(*c);
+            Some(f64::from(ticks) / 128.0)
+        }
+        _ => None,
+    }
+}
+
 /// One framed ASTERIX data block: its category and the complete block bytes
 /// (including the 3-byte header).
 #[derive(Debug, Clone, Copy)]
@@ -47,9 +89,10 @@ pub struct Frame<'a> {
 }
 
 /// Why frame iteration stopped.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Default, Clone, PartialEq, Eq)]
 pub enum StopReason {
     /// All bytes consumed into complete frames.
+    #[default]
     Complete,
     /// Trailing bytes form a header/block that is not yet complete. In live
     /// mode these should be preserved and retried once more bytes arrive; in
@@ -57,6 +100,34 @@ pub enum StopReason {
     IncompleteTail { remaining: usize },
     /// A block declared a length smaller than the 3-byte header.
     Malformed { offset: usize, declared: u16 },
+}
+
+impl StopReason {
+    /// A human-readable warning for a non-clean stop, or `None` when complete.
+    pub fn warning(&self) -> Option<String> {
+        match self {
+            StopReason::Complete => None,
+            StopReason::IncompleteTail { remaining } => {
+                Some(format!("{remaining} trailing bytes (incomplete block)"))
+            }
+            StopReason::Malformed { offset, declared } => Some(format!(
+                "malformed block at offset {offset} (declared length {declared})"
+            )),
+        }
+    }
+
+    /// A JSON projection of the stop reason for machine-readable output.
+    pub fn to_json(&self) -> serde_json::Value {
+        match self {
+            StopReason::Complete => serde_json::json!("complete"),
+            StopReason::IncompleteTail { remaining } => {
+                serde_json::json!({ "incomplete_tail": remaining })
+            }
+            StopReason::Malformed { offset, declared } => {
+                serde_json::json!({ "malformed": { "offset": offset, "declared": declared } })
+            }
+        }
+    }
 }
 
 /// Splits a byte buffer into complete ASTERIX blocks.

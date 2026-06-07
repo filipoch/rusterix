@@ -4,8 +4,9 @@ use std::net::{Ipv4Addr, SocketAddrV4, UdpSocket};
 use std::path::Path;
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
+use crate::asterix::{self, BlockHandler, StopReason};
 use crate::error::CliError;
 
 /// A resolved input for the non-TUI data commands: a finite file buffer or a
@@ -28,6 +29,45 @@ pub struct Live {
 impl Input {
     pub fn is_live(&self) -> bool {
         matches!(self, Input::Live(_))
+    }
+}
+
+/// What driving an [`Input`] to completion produced, with the file/live split
+/// hidden: bytes consumed, why framing stopped, and (live only) the count of
+/// datagrams that didn't frame cleanly.
+#[derive(Debug, Clone)]
+pub struct DriveOutcome {
+    pub consumed: usize,
+    pub stop: StopReason,
+    pub datagram_errors: u64,
+}
+
+/// Drives a resolved input through `handler`, hiding the file vs. live split.
+/// `duration` bounds a live feed (ignored for files); a file always frames to
+/// completion.
+pub fn drive(
+    input: &Input,
+    duration: Option<Duration>,
+    handler: &mut impl BlockHandler,
+) -> DriveOutcome {
+    match input {
+        Input::File(bytes) => {
+            let (consumed, stop) = asterix::drive_file(bytes, handler);
+            DriveOutcome {
+                consumed,
+                stop,
+                datagram_errors: 0,
+            }
+        }
+        Input::Live(live) => {
+            let deadline = duration.map(|d| Instant::now() + d);
+            let report = asterix::drive_udp(&live.socket, &live.stop, deadline, handler);
+            DriveOutcome {
+                consumed: report.received,
+                stop: StopReason::Complete,
+                datagram_errors: report.malformed_datagrams,
+            }
+        }
     }
 }
 

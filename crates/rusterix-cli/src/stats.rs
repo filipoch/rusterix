@@ -14,7 +14,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::{self, BufWriter, Write};
 use std::ops::ControlFlow;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use serde_json::{Value, json};
 
@@ -24,7 +24,7 @@ use rusterix::untyped::Codec;
 use crate::asterix::{self, BlockHandler, CodecCache, StopReason};
 use crate::cli::{DecodeCommand, OutputFormat, StatsBy};
 use crate::error::{CliError, CliResult};
-use crate::source::Input;
+use crate::source::{self, Input};
 
 pub fn run(cmd: &DecodeCommand, input: Input, fixed: Option<Codec>) -> CliResult<bool> {
     let live = input.is_live();
@@ -40,23 +40,7 @@ pub fn run(cmd: &DecodeCommand, input: Input, fixed: Option<Codec>) -> CliResult
         seen: live.then(BTreeSet::new),
     };
 
-    let (consumed, stop, datagram_errors) = match &input {
-        Input::File(bytes) => {
-            let (consumed, stop) = asterix::drive_file(bytes, &mut handler);
-            (consumed, stop, 0)
-        }
-        Input::Live(feed) => {
-            let deadline = cmd
-                .duration
-                .map(|secs| Instant::now() + Duration::from_secs(secs));
-            let report = asterix::drive_udp(&feed.socket, &feed.stop, deadline, &mut handler);
-            (
-                report.received,
-                StopReason::Complete,
-                report.malformed_datagrams,
-            )
-        }
-    };
+    let outcome = source::drive(&input, cmd.duration.map(Duration::from_secs), &mut handler);
 
     let stats = Stats {
         fine: handler.fine,
@@ -64,9 +48,9 @@ pub fn run(cmd: &DecodeCommand, input: Input, fixed: Option<Codec>) -> CliResult
         blocks_ok: handler.blocks_ok,
         blocks_err: handler.blocks_err,
         decode_failures: handler.decode_failures,
-        datagram_errors,
-        consumed,
-        stop,
+        datagram_errors: outcome.datagram_errors,
+        consumed: outcome.consumed,
+        stop: outcome.stop,
     };
 
     let (source_label, bytes) = match &input {
@@ -77,7 +61,7 @@ pub fn run(cmd: &DecodeCommand, input: Input, fixed: Option<Codec>) -> CliResult
                 .unwrap_or_default(),
             b.len(),
         ),
-        Input::Live(feed) => (format!("udp {}", feed.addr), consumed),
+        Input::Live(feed) => (format!("udp {}", feed.addr), outcome.consumed),
     };
     let header = if live {
         format!("source: {source_label} ({bytes} bytes received)")
@@ -221,15 +205,6 @@ impl BlockHandler for StatsHandler<'_> {
     }
 }
 
-/// The FRN of the Time-of-Day item, which varies by category.
-fn tod_frn(category: u8) -> Option<u16> {
-    match category {
-        48 => Some(2),
-        62 | 34 | 1 => Some(3),
-        _ => None,
-    }
-}
-
 /// Reads SAC/SIC (FRN 1) and Time of Day from one record's structural view.
 fn extract_source(
     view: &rusterix::decode::DecodedDataBlockView<'_, '_>,
@@ -237,7 +212,7 @@ fn extract_source(
     category: u8,
 ) -> (Option<u8>, Option<u8>, Option<f64>) {
     let (mut sac, mut sic, mut tod) = (None, None, None);
-    let tod_frn = tod_frn(category);
+    let tod_frn = asterix::tod_frn(category);
     let item_count = view.record_item_count(record_idx).unwrap_or(0);
     for pos in 0..item_count {
         let Some((profile, frn, raw)) = view.item_raw_with_profile(record_idx, pos) else {
@@ -246,12 +221,13 @@ fn extract_source(
         if !matches!(profile, ProfileId::Cat) {
             continue;
         }
-        if frn == 1 && raw.len() >= 2 {
-            sac = Some(raw[0]);
-            sic = Some(raw[1]);
-        } else if Some(frn) == tod_frn && raw.len() >= 3 {
-            let ticks = (u32::from(raw[0]) << 16) | (u32::from(raw[1]) << 8) | u32::from(raw[2]);
-            tod = Some(f64::from(ticks) / 128.0);
+        if frn == asterix::FRN_DATA_SOURCE_ID {
+            if let Some((s, i)) = asterix::source_id(raw) {
+                sac = Some(s);
+                sic = Some(i);
+            }
+        } else if Some(frn) == tod_frn {
+            tod = asterix::time_of_day_secs(raw);
         }
     }
     (sac, sic, tod)
@@ -425,7 +401,7 @@ fn write_warnings(out: &mut dyn Write, stats: &Stats) -> io::Result<()> {
             stats.datagram_errors,
         )?;
     }
-    if let Some(w) = stop_warning(&stats.stop) {
+    if let Some(w) = stats.stop.warning() {
         writeln!(out, "warning: {w}")?;
     }
     Ok(())
@@ -563,7 +539,7 @@ fn write_json(
             "decode_failures": stats.decode_failures,
             "datagram_errors": stats.datagram_errors,
             "consumed": stats.consumed,
-            "stop": stop_json(&stats.stop),
+            "stop": stats.stop.to_json(),
         },
         "groups": group_values(stats, by),
     });
@@ -588,30 +564,4 @@ fn write_ndjson(mut out: impl Write, by: StatsBy, stats: &Stats) -> io::Result<(
     )?;
     write_warnings(&mut err, stats)?;
     err.flush()
-}
-
-// ---------------------------------------------------------------------------
-// Stop-reason helpers (shared shape with `decode`)
-// ---------------------------------------------------------------------------
-
-fn stop_json(stop: &StopReason) -> Value {
-    match stop {
-        StopReason::Complete => json!("complete"),
-        StopReason::IncompleteTail { remaining } => json!({ "incomplete_tail": remaining }),
-        StopReason::Malformed { offset, declared } => {
-            json!({ "malformed": { "offset": offset, "declared": declared } })
-        }
-    }
-}
-
-fn stop_warning(stop: &StopReason) -> Option<String> {
-    match stop {
-        StopReason::Complete => None,
-        StopReason::IncompleteTail { remaining } => {
-            Some(format!("{remaining} trailing bytes (incomplete block)"))
-        }
-        StopReason::Malformed { offset, declared } => Some(format!(
-            "malformed block at offset {offset} (declared length {declared})"
-        )),
-    }
 }

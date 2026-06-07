@@ -22,6 +22,8 @@
 
 use rusterix::meta::FieldValue;
 
+use crate::tui::semantic::format_field_value;
+
 /// Decode cost of a predicate, so evaluation can do cheap leaves first.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Cost {
@@ -274,7 +276,7 @@ fn field_compare(field: &FieldValue, op: Op, v: &Value) -> bool {
     {
         return num_compare(actual, op, v);
     }
-    let rendered = render_field(field).to_lowercase();
+    let rendered = format_field_value(field).to_lowercase();
     str_compare(&rendered, op, &v.lexeme.to_lowercase())
 }
 
@@ -284,19 +286,6 @@ fn field_as_f64(field: &FieldValue) -> Option<f64> {
         FieldValue::Float(f) => Some(*f),
         FieldValue::Bool(b) => Some(if *b { 1.0 } else { 0.0 }),
         _ => None,
-    }
-}
-
-fn render_field(field: &FieldValue) -> String {
-    match field {
-        FieldValue::Bool(v) => v.to_string(),
-        FieldValue::Int(v) => v.to_string(),
-        FieldValue::Float(v) => format!("{v}"),
-        FieldValue::Hex(v) => format!("0x{v}"),
-        FieldValue::Icao6String(v) => v.clone(),
-        FieldValue::OctalString(v) => format!("0o{v}"),
-        FieldValue::RawBits(_) => String::new(),
-        FieldValue::BdsSemantic(w) => w.to_string(),
     }
 }
 

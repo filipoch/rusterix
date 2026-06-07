@@ -3,12 +3,12 @@
 
 use std::collections::BTreeMap;
 
-use crate::asterix::{self, CodecCache, Frames, StopReason};
+use crate::asterix::{self, CodecCache, Frames};
 use crate::cli::ValidateCommand;
-use crate::error::CliResult;
+use crate::error::{CliResult, EXIT_BAD_INPUT, EXIT_OK};
 use crate::source;
 
-pub fn run(cmd: ValidateCommand) -> CliResult<()> {
+pub fn run(cmd: ValidateCommand) -> CliResult<i32> {
     let bytes = source::read_file(&cmd.path)?;
     let fixed = asterix::resolve_fixed_codec(&cmd.decode)?;
     let mut cache = CodecCache::new();
@@ -57,15 +57,7 @@ pub fn run(cmd: ValidateCommand) -> CliResult<()> {
         }
     }
 
-    let tail = match frames.stop_reason() {
-        StopReason::Complete => None,
-        StopReason::IncompleteTail { remaining } => {
-            Some(format!("{remaining} trailing bytes (incomplete block)"))
-        }
-        StopReason::Malformed { offset, declared } => Some(format!(
-            "malformed block at offset {offset} (declared length {declared})"
-        )),
-    };
+    let tail = frames.stop_reason().warning();
 
     println!("file:    {} ({} bytes)", cmd.path.display(), bytes.len());
     println!(
@@ -88,8 +80,5 @@ pub fn run(cmd: ValidateCommand) -> CliResult<()> {
 
     let ok = blocks_err == 0 && tail.is_none();
     println!("\n{}", if ok { "VALID" } else { "INVALID" });
-    if !ok {
-        std::process::exit(1);
-    }
-    Ok(())
+    Ok(if ok { EXIT_OK } else { EXIT_BAD_INPUT })
 }

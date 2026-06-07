@@ -19,7 +19,7 @@ use std::io::{self, BufWriter, Write};
 use std::ops::ControlFlow;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use serde_json::{Value, json};
 
@@ -29,15 +29,10 @@ use rusterix::untyped::Codec;
 
 use crate::asterix::{self, BlockHandler, CodecCache, StopReason};
 use crate::cli::{DecodeCommand, DecodeLevel, OutputFormat};
-use crate::error::{CliError, CliResult};
+use crate::error::{CliError, CliResult, EXIT_BAD_INPUT, EXIT_OK};
 use crate::source::{self, Input};
 
-/// Exit code when a finite input decoded but contained bad data (a decode
-/// failure or a malformed/truncated stream) — distinct from `1` (operational
-/// errors: bad args, missing file, write failure).
-pub const EXIT_BAD_INPUT: i32 = 2;
-
-pub fn run(cmd: DecodeCommand) -> CliResult<()> {
+pub fn run(cmd: DecodeCommand) -> CliResult<i32> {
     // `--item` is a metadata-backed projection by item token, so it only applies
     // to the semantic level (the structural/counts views have only raw FRNs).
     if !cmd.items.is_empty() && !cmd.stats && cmd.level != DecodeLevel::Semantic {
@@ -56,10 +51,7 @@ pub fn run(cmd: DecodeCommand) -> CliResult<()> {
     // `--stats` is a whole-stream aggregate, not a per-record dump.
     if cmd.stats {
         let bad_input = crate::stats::run(&cmd, input, fixed)?;
-        if bad_input {
-            std::process::exit(EXIT_BAD_INPUT);
-        }
-        return Ok(());
+        return Ok(exit_code(bad_input));
     }
 
     // The single JSON document buffers every block, so it needs a finite input.
@@ -89,10 +81,12 @@ pub fn run(cmd: DecodeCommand) -> CliResult<()> {
         Err(e) if e.kind() == io::ErrorKind::BrokenPipe => false,
         Err(e) => return Err(CliError::Other(format!("write error: {e}"))),
     };
-    if bad_input {
-        std::process::exit(EXIT_BAD_INPUT);
-    }
-    Ok(())
+    Ok(exit_code(bad_input))
+}
+
+/// Maps a "bad input" flag to the process exit code.
+fn exit_code(bad_input: bool) -> i32 {
+    if bad_input { EXIT_BAD_INPUT } else { EXIT_OK }
 }
 
 /// Resolves the input: a file buffer, or a live UDP feed with a Ctrl-C stop
@@ -155,7 +149,7 @@ fn emit(
     // Run the driver in a scope so the handler's borrows of `summary`/`emitter`
     // release before we finalize and finish.
     let io_err;
-    let (consumed, stop, malformed) = {
+    let outcome = {
         let mut handler = EmitHandler {
             level: cmd.level,
             range: cmd.records,
@@ -169,34 +163,18 @@ fn emit(
             block_idx: 0,
             io_err: None,
         };
-        let result = match &input {
-            Input::File(bytes) => {
-                let (consumed, stop) = asterix::drive_file(bytes, &mut handler);
-                (consumed, stop, 0)
-            }
-            Input::Live(live) => {
-                let deadline = cmd
-                    .duration
-                    .map(|secs| Instant::now() + Duration::from_secs(secs));
-                let report = asterix::drive_udp(&live.socket, &live.stop, deadline, &mut handler);
-                (
-                    report.received,
-                    StopReason::Complete,
-                    report.malformed_datagrams,
-                )
-            }
-        };
+        let outcome = source::drive(&input, cmd.duration.map(Duration::from_secs), &mut handler);
         io_err = handler.io_err.take();
-        result
+        outcome
     };
     if let Some(e) = io_err {
         return Err(e);
     }
 
-    summary.finalize(consumed, stop);
-    summary.datagram_errors = malformed;
+    summary.finalize(outcome.consumed, outcome.stop);
+    summary.datagram_errors = outcome.datagram_errors;
     if input.is_live() {
-        summary.file_len = consumed;
+        summary.file_len = outcome.consumed;
     }
     // A live feed or an early-stopped (`--records`) walk makes no all-clean claim.
     let bad_input = !input.is_live() && !summary.partial && summary.had_bad_input();
@@ -768,7 +746,7 @@ fn write_text_summary(out: &mut dyn Write, summary: &Summary) -> io::Result<()> 
             summary.datagram_errors,
         )?;
     }
-    if let Some(warning) = stop_warning(&summary.stop) {
+    if let Some(warning) = summary.stop.warning() {
         writeln!(out, "warning: {warning}")?;
     }
     Ok(())
@@ -806,30 +784,8 @@ fn summary_json(summary: &Summary) -> Value {
         "trailing": summary.trailing(),
         "partial": summary.partial,
         "by_category": Value::Object(by_category),
-        "stop": stop_json(&summary.stop),
+        "stop": summary.stop.to_json(),
     })
-}
-
-fn stop_json(stop: &StopReason) -> Value {
-    match stop {
-        StopReason::Complete => json!("complete"),
-        StopReason::IncompleteTail { remaining } => json!({ "incomplete_tail": remaining }),
-        StopReason::Malformed { offset, declared } => {
-            json!({ "malformed": { "offset": offset, "declared": declared } })
-        }
-    }
-}
-
-fn stop_warning(stop: &StopReason) -> Option<String> {
-    match stop {
-        StopReason::Complete => None,
-        StopReason::IncompleteTail { remaining } => {
-            Some(format!("{remaining} trailing bytes (incomplete block)"))
-        }
-        StopReason::Malformed { offset, declared } => Some(format!(
-            "malformed block at offset {offset} (declared length {declared})"
-        )),
-    }
 }
 
 fn trailing_note(trailing: usize) -> String {

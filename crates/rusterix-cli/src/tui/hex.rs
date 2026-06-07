@@ -11,40 +11,9 @@ pub const ROW_PREFIX: usize = 8;
 /// Columns per byte in the hex column (`hh ` → 3).
 pub const BYTE_STRIDE: usize = 3;
 
-/// Plain, unstyled hex dump. Stable output, kept for tests and as a future
-/// plain-text export fallback.
-#[allow(dead_code)]
-///
-/// Each row is `OOOOOO  hh hh ..  |ascii|`, base address `base`.
-pub fn hex_dump(data: &[u8], base: usize) -> String {
-    let mut out = String::new();
-    for (row, chunk) in data.chunks(BYTES_PER_ROW).enumerate() {
-        let addr = base + row * BYTES_PER_ROW;
-        out.push_str(&format!("{addr:06X}  "));
-        for col in 0..BYTES_PER_ROW {
-            if let Some(b) = chunk.get(col) {
-                out.push_str(&format!("{b:02X} "));
-            } else {
-                out.push_str("   ");
-            }
-        }
-        out.push(' ');
-        out.push('|');
-        for b in chunk {
-            out.push(if b.is_ascii_graphic() || *b == b' ' {
-                *b as char
-            } else {
-                '.'
-            });
-        }
-        out.push('|');
-        out.push('\n');
-    }
-    out
-}
-
 /// Styled hex dump where bytes whose index falls in `highlight` (relative to
-/// `data`) are emphasized.
+/// `data`) are emphasized. Each row is `OOOOOO  hh hh ..  |ascii|`, base
+/// address `base`.
 pub fn hex_lines(data: &[u8], base: usize, highlight: Range<usize>) -> Vec<Line<'static>> {
     let hi = Style::default().add_modifier(Modifier::REVERSED | Modifier::BOLD);
     let normal = Style::default();
@@ -87,10 +56,23 @@ pub fn hex_lines(data: &[u8], base: usize, highlight: Range<usize>) -> Vec<Line<
 mod tests {
     use super::*;
 
+    /// Flattens styled lines back to their plain text (ignoring styling) so the
+    /// dump layout can be asserted directly.
+    fn plain(lines: &[Line<'_>]) -> String {
+        let mut out = String::new();
+        for line in lines {
+            for span in &line.spans {
+                out.push_str(&span.content);
+            }
+            out.push('\n');
+        }
+        out
+    }
+
     #[test]
     fn stable_dump() {
         let data: Vec<u8> = (0..18).collect();
-        let dump = hex_dump(&data, 0);
+        let dump = plain(&hex_lines(&data, 0, 0..0));
         let expected = "\
 000000  00 01 02 03 04 05 06 07 08 09 0A 0B 0C 0D 0E 0F  |................|
 000010  10 11                                            |..|
@@ -100,7 +82,7 @@ mod tests {
 
     #[test]
     fn ascii_column_shows_printable() {
-        let dump = hex_dump(b"AB\x00z", 0);
+        let dump = plain(&hex_lines(b"AB\x00z", 0, 0..0));
         assert!(dump.trim_end().ends_with("|AB.z|"));
     }
 }

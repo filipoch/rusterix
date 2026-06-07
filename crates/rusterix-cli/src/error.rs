@@ -2,6 +2,16 @@
 
 use std::path::PathBuf;
 
+/// Process exit code for a successful run.
+pub const EXIT_OK: i32 = 0;
+/// Process exit code for an operational error (bad arguments, missing file,
+/// write failure) — surfaced via a returned [`CliError`].
+pub const EXIT_ERROR: i32 = 1;
+/// Process exit code for a finite input that decoded but contained bad data
+/// (a decode failure or a malformed/truncated stream), as opposed to an
+/// operational error.
+pub const EXIT_BAD_INPUT: i32 = 2;
+
 /// Top-level CLI error.
 #[derive(Debug, thiserror::Error)]
 pub enum CliError {
