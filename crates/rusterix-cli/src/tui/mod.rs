@@ -15,6 +15,7 @@ mod ui;
 use crate::asterix::{self, CodecCache};
 use crate::cli::{FileCommand, UdpCommand};
 use crate::error::{CliError, CliResult};
+use crate::pcap::{self, PcapDatagrams};
 use crate::source;
 use crate::tui::decode::CategoryResolver;
 use crate::tui::live::LiveSource;
@@ -22,20 +23,57 @@ use crate::tui::state::{AppState, SourceKind};
 
 /// Streams a capture file into the TUI via a background reader thread, so large
 /// files open instantly and stream in.
+///
+/// A pcap/pcapng capture (auto-detected by magic number) is de-encapsulated into
+/// per-packet ASTERIX datagrams; a raw ASTERIX file is framed directly.
 pub fn run_file(cmd: FileCommand) -> CliResult<()> {
     let resolver = resolver_for(&cmd.decode)?;
-    let file = std::fs::File::open(&cmd.path).map_err(|source| CliError::Io {
+    let mut file = std::fs::File::open(&cmd.path).map_err(|source| CliError::Io {
         path: cmd.path.clone(),
         source,
     })?;
-    let live = LiveSource::spawn_file(file, resolver);
 
-    let mut state = AppState::new(cmd.path.display().to_string(), cmd.max_records);
+    let pcap_kind = detect_pcap(&mut file, &cmd.path)?;
+
+    let (live, label, file_total) = match pcap_kind {
+        Some(_) => {
+            // The capture is de-encapsulated and replayed datagram-by-datagram.
+            // The load gauge tracks ASTERIX payload bytes, not file size, so it
+            // is left off (the two are not comparable).
+            let datagrams = PcapDatagrams::open(Box::new(file), cmd.pcap.udp_port)?;
+            let live = LiveSource::spawn_pcap(datagrams, resolver);
+            (live, format!("{} (pcap)", cmd.path.display()), None)
+        }
+        None => {
+            let live = LiveSource::spawn_file(file, resolver);
+            let total = std::fs::metadata(&cmd.path).ok().map(|m| m.len());
+            (live, cmd.path.display().to_string(), total)
+        }
+    };
+
+    let mut state = AppState::new(label, cmd.max_records);
     state.source = SourceKind::File;
-    state.file_total = std::fs::metadata(&cmd.path).ok().map(|m| m.len());
+    state.file_total = file_total;
     let engine = build_engine(&mut state);
 
     app::run(state, engine, Some(live)).map_err(|e| CliError::Other(format!("terminal error: {e}")))
+}
+
+/// Peeks a file's first bytes to classify it as a capture, then rewinds so the
+/// reader sees the whole stream from the start.
+fn detect_pcap(
+    file: &mut std::fs::File,
+    path: &std::path::Path,
+) -> CliResult<Option<pcap::PcapKind>> {
+    use std::io::{Read, Seek, SeekFrom};
+    let mut magic = [0u8; 4];
+    let n = file.read(&mut magic).map_err(|source| CliError::Io {
+        path: path.to_path_buf(),
+        source,
+    })?;
+    file.seek(SeekFrom::Start(0))
+        .map_err(|e| CliError::Other(format!("failed to rewind capture: {e}")))?;
+    Ok(pcap::detect(&magic[..n]))
 }
 
 /// Binds a UDP source and launches the TUI with a background reader thread.

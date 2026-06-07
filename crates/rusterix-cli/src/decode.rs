@@ -30,6 +30,7 @@ use rusterix::untyped::Codec;
 use crate::asterix::{self, BlockHandler, CodecCache, StopReason};
 use crate::cli::{DecodeCommand, DecodeLevel, OutputFormat};
 use crate::error::{CliError, CliResult, EXIT_BAD_INPUT, EXIT_OK};
+use crate::pcap;
 use crate::source::{self, Input};
 
 pub fn run(cmd: DecodeCommand) -> CliResult<i32> {
@@ -41,7 +42,7 @@ pub fn run(cmd: DecodeCommand) -> CliResult<i32> {
         ));
     }
 
-    let input = resolve_input(&cmd)?;
+    let (input, pcap_stats) = resolve_input(&cmd)?;
     let fixed = asterix::resolve_fixed_codec(&cmd.decode)?;
     let mode = fixed
         .as_ref()
@@ -50,7 +51,7 @@ pub fn run(cmd: DecodeCommand) -> CliResult<i32> {
 
     // `--stats` is a whole-stream aggregate, not a per-record dump.
     if cmd.stats {
-        let bad_input = crate::stats::run(&cmd, input, fixed)?;
+        let bad_input = crate::stats::run(&cmd, input, fixed, pcap_stats)?;
         return Ok(exit_code(bad_input));
     }
 
@@ -75,7 +76,7 @@ pub fn run(cmd: DecodeCommand) -> CliResult<i32> {
         OutputFormat::Ndjson => Box::new(NdjsonEmitter::new(BufWriter::new(io::stdout().lock()))),
     };
 
-    let bad_input = match emit(&cmd, input, fixed, &mode, &mut sem, emitter) {
+    let bad_input = match emit(&cmd, input, fixed, &mode, &mut sem, emitter, pcap_stats) {
         Ok(bad_input) => bad_input,
         // A closed downstream pipe (`… | head`) is a normal, clean stop.
         Err(e) if e.kind() == io::ErrorKind::BrokenPipe => false,
@@ -89,9 +90,11 @@ fn exit_code(bad_input: bool) -> i32 {
     if bad_input { EXIT_BAD_INPUT } else { EXIT_OK }
 }
 
-/// Resolves the input: a file buffer, or a live UDP feed with a Ctrl-C stop
-/// flag installed so the final summary is flushed on exit.
-pub fn resolve_input(cmd: &DecodeCommand) -> CliResult<Input> {
+/// Resolves the input: a file buffer (or pcap-extracted datagrams), or a live
+/// UDP feed with a Ctrl-C stop flag installed so the final summary is flushed on
+/// exit. The second tuple element carries pcap extraction stats when the file
+/// was a capture.
+pub fn resolve_input(cmd: &DecodeCommand) -> CliResult<(Input, Option<pcap::Stats>)> {
     if let Some(addr) = &cmd.udp {
         let socket = source::bind_udp(addr, &cmd.interface)?;
         let stop = Arc::new(AtomicBool::new(false));
@@ -99,17 +102,20 @@ pub fn resolve_input(cmd: &DecodeCommand) -> CliResult<Input> {
         // Ctrl-C flips the flag; the read loop notices within one timeout tick.
         // (The handler can only be set once per process; ignore a later error.)
         let _ = ctrlc::set_handler(move || flag.store(true, Ordering::SeqCst));
-        Ok(Input::Live(source::Live {
-            socket,
-            stop,
-            addr: addr.clone(),
-        }))
+        Ok((
+            Input::Live(source::Live {
+                socket,
+                stop,
+                addr: addr.clone(),
+            }),
+            None,
+        ))
     } else {
         let path = cmd
             .path
             .as_ref()
             .expect("clap requires a path unless --udp");
-        Ok(Input::File(source::read_file(path)?))
+        source::read_blocks(path, cmd.pcap.udp_port)
     }
 }
 
@@ -122,15 +128,27 @@ fn emit(
     mode: &str,
     sem: &mut Option<SemanticCache>,
     mut emitter: Box<dyn Emitter>,
+    pcap_stats: Option<pcap::Stats>,
 ) -> io::Result<bool> {
+    let path_label = || {
+        cmd.path
+            .as_ref()
+            .map(|p| p.display().to_string())
+            .unwrap_or_default()
+    };
     let (source_label, header) = match &input {
         Input::File(bytes) => {
-            let label = cmd
-                .path
-                .as_ref()
-                .map(|p| p.display().to_string())
-                .unwrap_or_default();
+            let label = path_label();
             let header = format!("file: {label} ({} bytes)  mode: {mode}", bytes.len());
+            (label, header)
+        }
+        Input::Datagrams(datagrams) => {
+            let label = path_label();
+            let bytes: usize = datagrams.iter().map(Vec::len).sum();
+            let pcap_note = pcap_stats
+                .map(|s| format!("  pcap: {}", s.summary()))
+                .unwrap_or_default();
+            let header = format!("file: {label} ({bytes} bytes)  mode: {mode}{pcap_note}");
             (label, header)
         }
         Input::Live(live) => {
@@ -141,10 +159,7 @@ fn emit(
     };
     emitter.begin(&header)?;
 
-    let mut summary = Summary::new(match &input {
-        Input::File(bytes) => bytes.len(),
-        Input::Live(_) => 0,
-    });
+    let mut summary = Summary::new(input.byte_len());
 
     // Run the driver in a scope so the handler's borrows of `summary`/`emitter`
     // release before we finalize and finish.
@@ -173,11 +188,17 @@ fn emit(
 
     summary.finalize(outcome.consumed, outcome.stop);
     summary.datagram_errors = outcome.datagram_errors;
+    summary.pcap = pcap_stats;
     if input.is_live() {
         summary.file_len = outcome.consumed;
     }
-    // A live feed or an early-stopped (`--records`) walk makes no all-clean claim.
-    let bad_input = !input.is_live() && !summary.partial && summary.had_bad_input();
+    // A live feed or an early-stopped (`--records`) walk makes no all-clean
+    // claim about the ASTERIX stream. A truncated/corrupt capture container is a
+    // definite input error known at extraction time, so it counts even for a
+    // partial walk (but never for a live feed).
+    let pcap_truncated = pcap_stats.is_some_and(|s| s.truncated);
+    let bad_input =
+        !input.is_live() && (pcap_truncated || (!summary.partial && summary.had_bad_input()));
     emitter.finish(&source_label, &summary)?;
     Ok(bad_input)
 }
@@ -641,6 +662,10 @@ struct Summary {
     /// The walk stopped early at a `--records` upper bound, so the tallies cover
     /// only the prefix walked — not the whole stream.
     partial: bool,
+    /// pcap/pcapng de-encapsulation stats, when the input was a capture. Carried
+    /// here so every output format (not just the text header) can surface it —
+    /// in particular a `truncated` capture that drives the non-zero exit code.
+    pcap: Option<pcap::Stats>,
     per_cat: BTreeMap<u8, CatTally>,
 }
 
@@ -656,6 +681,7 @@ impl Summary {
             datagram_errors: 0,
             records: 0,
             partial: false,
+            pcap: None,
             per_cat: BTreeMap::new(),
         }
     }
@@ -690,11 +716,14 @@ impl Summary {
         self.file_len.saturating_sub(self.consumed)
     }
 
-    /// Whether a full (non-partial) file walk hit bad input — a decode failure
-    /// or a stream that did not end on a clean block boundary. Used for the exit
+    /// Whether a full (non-partial) file walk hit bad input — a decode failure,
+    /// a stream that did not end on a clean block boundary, or (for a capture) a
+    /// datagram whose ASTERIX payload did not frame cleanly. Used for the exit
     /// code; live feeds and partial (`--records`-truncated) walks never fail.
     fn had_bad_input(&self) -> bool {
-        self.decode_failures > 0 || !matches!(self.stop, StopReason::Complete)
+        self.decode_failures > 0
+            || self.datagram_errors > 0
+            || !matches!(self.stop, StopReason::Complete)
     }
 }
 
@@ -746,6 +775,12 @@ fn write_text_summary(out: &mut dyn Write, summary: &Summary) -> io::Result<()> 
             summary.datagram_errors,
         )?;
     }
+    if summary.pcap.is_some_and(|p| p.truncated) {
+        writeln!(
+            out,
+            "warning: capture truncated (incomplete or corrupt pcap)"
+        )?;
+    }
     if let Some(warning) = summary.stop.warning() {
         writeln!(out, "warning: {warning}")?;
     }
@@ -773,7 +808,7 @@ fn summary_json(summary: &Summary) -> Value {
             }),
         );
     }
-    json!({
+    let mut obj = json!({
         "blocks": summary.blocks_ok,
         "blocks_failed": summary.blocks_err,
         "decode_failures": summary.decode_failures,
@@ -785,6 +820,24 @@ fn summary_json(summary: &Summary) -> Value {
         "partial": summary.partial,
         "by_category": Value::Object(by_category),
         "stop": summary.stop.to_json(),
+    });
+    // For a capture, expose the de-encapsulation tally (incl. `truncated`) so
+    // machine-readable output explains a non-zero exit, not just the text header.
+    if let Some(pcap) = &summary.pcap {
+        obj["pcap"] = pcap_json(pcap);
+    }
+    obj
+}
+
+/// JSON projection of the pcap/pcapng de-encapsulation stats.
+fn pcap_json(stats: &pcap::Stats) -> Value {
+    json!({
+        "packets": stats.packets,
+        "datagrams": stats.datagrams,
+        "non_udp": stats.non_udp,
+        "other_port": stats.other_port,
+        "unsupported_link": stats.unsupported_link,
+        "truncated": stats.truncated,
     })
 }
 

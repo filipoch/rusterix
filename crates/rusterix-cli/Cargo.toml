@@ -19,7 +19,12 @@ ctrlc = "3"
 # Use ratatui's re-exported crossterm (do not add crossterm directly) to avoid
 # two crossterm versions in the tree.
 ratatui = "0.30"
+# Pure-Rust pcap/pcapng container parsing (no system libpcap) for de-encapsulating
+# ASTERIX-over-UDP captures in the `file`/`decode`/`validate` commands.
+pcap-file = "2"
 
 [dev-dependencies]
 # Used by integration tests to craft small ASTERIX fixtures via the encode API.
 rusterix = { path = "../.." }
+# Builds pcap/pcapng fixtures (wrapping ASTERIX in Ethernet/IPv4/UDP) for tests.
+pcap-file = "2"

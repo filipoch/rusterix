@@ -28,6 +28,9 @@ pub enum CliError {
     #[error("failed to decode: {0}")]
     Decode(#[from] rusterix::error::DecodeError),
 
+    #[error("pcap parse error: {0}")]
+    Pcap(#[from] pcap_file::PcapError),
+
     #[error("{0}")]
     Other(String),
 }

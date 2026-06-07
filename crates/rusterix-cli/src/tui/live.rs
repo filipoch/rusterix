@@ -15,6 +15,7 @@ use std::sync::mpsc::{Receiver, SyncSender, sync_channel};
 use std::thread::JoinHandle;
 
 use crate::asterix::Frame;
+use crate::pcap::PcapDatagrams;
 use crate::tui::decode::{CategoryResolver, structural_decode};
 use crate::tui::state::{BlockEntry, DecodeErrorRow};
 
@@ -61,6 +62,14 @@ impl LiveSource {
     pub fn spawn_file(file: File, resolver: CategoryResolver) -> Self {
         Self::spawn("rusterix-file-reader", move |tx, stats, stop| {
             file_reader_loop(file, resolver, tx, stats, stop)
+        })
+    }
+
+    /// Spawns a pcap/pcapng reader that streams the capture, de-encapsulating
+    /// each packet's UDP payload into one batch (like the live UDP reader).
+    pub fn spawn_pcap(datagrams: PcapDatagrams, resolver: CategoryResolver) -> Self {
+        Self::spawn("rusterix-pcap-reader", move |tx, stats, stop| {
+            pcap_reader_loop(datagrams, resolver, tx, stats, stop)
         })
     }
 
@@ -187,6 +196,52 @@ fn file_reader_loop(
                 message: format!("truncated input: {} trailing byte(s) at EOF", buf.len()),
             }],
         });
+    }
+
+    stats.done.store(true, Ordering::Relaxed);
+}
+
+/// Streams a pcap/pcapng capture, de-encapsulating each packet's UDP payload and
+/// framing it as one batch — the same one-datagram-per-batch model as the live
+/// UDP reader. Any trailing/garbage bytes within a packet are dropped (ASTERIX
+/// blocks do not straddle datagrams). Sets `stats.done` at end of capture.
+fn pcap_reader_loop(
+    mut datagrams: PcapDatagrams,
+    mut resolver: CategoryResolver,
+    tx: SyncSender<IngestBatch>,
+    stats: Arc<LiveStats>,
+    stop: Arc<AtomicBool>,
+) {
+    let mut global_block_idx = 0u64;
+
+    while !stop.load(Ordering::Relaxed) {
+        let payload = match datagrams.next_datagram() {
+            Some(Ok(payload)) => payload,
+            // A container parse error is terminal (the parser cannot resync past
+            // a corrupt record): surface it and stop ingesting this capture.
+            Some(Err(err)) => {
+                let _ = tx.send(IngestBatch {
+                    blocks: Vec::new(),
+                    errors: vec![DecodeErrorRow {
+                        global_block_idx,
+                        category: 0,
+                        message: format!("pcap parse error: {err}"),
+                    }],
+                });
+                break;
+            }
+            None => break, // end of capture
+        };
+
+        stats
+            .bytes
+            .fetch_add(payload.len() as u64, Ordering::Relaxed);
+        stats.datagrams.fetch_add(1, Ordering::Relaxed);
+
+        let (batch, _consumed) = frame_and_resync(&mut resolver, &payload, &mut global_block_idx);
+        if (!batch.blocks.is_empty() || !batch.errors.is_empty()) && tx.send(batch).is_err() {
+            return;
+        }
     }
 
     stats.done.store(true, Ordering::Relaxed);

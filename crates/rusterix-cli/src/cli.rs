@@ -66,13 +66,28 @@ pub struct DecodeOpts {
     pub binding: Option<String>,
 }
 
+/// Shared pcap/pcapng options for the commands that accept capture input.
+///
+/// Capture files are auto-detected by magic number, so no flag is needed to
+/// enable pcap mode; these options only refine how packets are selected.
+#[derive(Debug, Args)]
+pub struct PcapOpts {
+    /// For pcap/pcapng input, keep only UDP packets to this destination port.
+    /// Ignored for raw ASTERIX input.
+    #[arg(long, value_name = "PORT")]
+    pub udp_port: Option<u16>,
+}
+
 #[derive(Debug, Args)]
 pub struct FileCommand {
-    /// Path to the ASTERIX capture.
+    /// Path to the ASTERIX capture (raw blocks or a pcap/pcapng file).
     pub path: PathBuf,
 
     #[command(flatten)]
     pub decode: DecodeOpts,
+
+    #[command(flatten)]
+    pub pcap: PcapOpts,
 
     /// Maximum records retained in the ring buffer.
     #[arg(long, default_value_t = 100_000)]
@@ -187,7 +202,8 @@ impl std::str::FromStr for RecordRange {
 
 #[derive(Debug, Args)]
 pub struct DecodeCommand {
-    /// Path to the ASTERIX capture (omit when using `--udp`).
+    /// Path to the ASTERIX capture (raw blocks or a pcap/pcapng file; omit when
+    /// using `--udp`).
     #[arg(required_unless_present = "udp")]
     pub path: Option<PathBuf>,
 
@@ -205,6 +221,9 @@ pub struct DecodeCommand {
 
     #[command(flatten)]
     pub decode: DecodeOpts,
+
+    #[command(flatten)]
+    pub pcap: PcapOpts,
 
     /// Decode depth.
     #[arg(long, value_enum, default_value_t = DecodeLevel::Semantic)]
@@ -268,9 +287,12 @@ pub struct RewriteCommand {
 
 #[derive(Debug, Args)]
 pub struct ValidateCommand {
-    /// Path to the ASTERIX capture.
+    /// Path to the ASTERIX capture (raw blocks or a pcap/pcapng file).
     pub path: PathBuf,
 
     #[command(flatten)]
     pub decode: DecodeOpts,
+
+    #[command(flatten)]
+    pub pcap: PcapOpts,
 }

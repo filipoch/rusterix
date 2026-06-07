@@ -24,9 +24,15 @@ use rusterix::untyped::Codec;
 use crate::asterix::{self, BlockHandler, CodecCache, StopReason};
 use crate::cli::{DecodeCommand, OutputFormat, StatsBy};
 use crate::error::{CliError, CliResult};
+use crate::pcap;
 use crate::source::{self, Input};
 
-pub fn run(cmd: &DecodeCommand, input: Input, fixed: Option<Codec>) -> CliResult<bool> {
+pub fn run(
+    cmd: &DecodeCommand,
+    input: Input,
+    fixed: Option<Codec>,
+    pcap_stats: Option<pcap::Stats>,
+) -> CliResult<bool> {
     let live = input.is_live();
     let mut handler = StatsHandler {
         fixed: &fixed,
@@ -51,6 +57,7 @@ pub fn run(cmd: &DecodeCommand, input: Input, fixed: Option<Codec>) -> CliResult
         datagram_errors: outcome.datagram_errors,
         consumed: outcome.consumed,
         stop: outcome.stop,
+        pcap: pcap_stats,
     };
 
     let (source_label, bytes) = match &input {
@@ -61,12 +68,22 @@ pub fn run(cmd: &DecodeCommand, input: Input, fixed: Option<Codec>) -> CliResult
                 .unwrap_or_default(),
             b.len(),
         ),
+        Input::Datagrams(datagrams) => (
+            cmd.path
+                .as_ref()
+                .map(|p| p.display().to_string())
+                .unwrap_or_default(),
+            datagrams.iter().map(Vec::len).sum(),
+        ),
         Input::Live(feed) => (format!("udp {}", feed.addr), outcome.consumed),
     };
+    let pcap_note = pcap_stats
+        .map(|s| format!("  pcap: {}", s.summary()))
+        .unwrap_or_default();
     let header = if live {
         format!("source: {source_label} ({bytes} bytes received)")
     } else {
-        format!("file: {source_label} ({bytes} bytes)")
+        format!("file: {source_label} ({bytes} bytes){pcap_note}")
     };
 
     let out = BufWriter::new(io::stdout().lock());
@@ -82,10 +99,15 @@ pub fn run(cmd: &DecodeCommand, input: Input, fixed: Option<Codec>) -> CliResult
         Err(e) => return Err(CliError::Other(format!("write error: {e}"))),
     }
 
-    // A finite (file) input that hit corrupt data or didn't end on a clean block
-    // boundary is bad input; live feeds make no such claim.
-    let bad_input =
-        !live && (stats.decode_failures > 0 || !matches!(stats.stop, StopReason::Complete));
+    // A finite (file) input that hit corrupt data, a malformed capture datagram,
+    // a truncated capture container, or didn't end on a clean block boundary is
+    // bad input; live feeds make no such claim.
+    let pcap_truncated = pcap_stats.is_some_and(|s| s.truncated);
+    let bad_input = !live
+        && (stats.decode_failures > 0
+            || stats.datagram_errors > 0
+            || pcap_truncated
+            || !matches!(stats.stop, StopReason::Complete));
     Ok(bad_input)
 }
 
@@ -141,6 +163,10 @@ struct Stats {
     datagram_errors: u64,
     consumed: usize,
     stop: StopReason,
+    /// pcap/pcapng de-encapsulation stats, when the input was a capture. Carried
+    /// here so the JSON/NDJSON outputs (not only the text header) surface it —
+    /// notably a `truncated` capture that drives the non-zero exit code.
+    pcap: Option<pcap::Stats>,
 }
 
 /// Accumulates the per-source tallies, shared by the file and live drivers.
@@ -386,7 +412,10 @@ fn write_text(mut out: impl Write, header: &str, by: StatsBy, stats: &Stats) -> 
 }
 
 fn has_warnings(stats: &Stats) -> bool {
-    stats.blocks_err > 0 || stats.datagram_errors > 0 || !matches!(stats.stop, StopReason::Complete)
+    stats.blocks_err > 0
+        || stats.datagram_errors > 0
+        || stats.pcap.is_some_and(|p| p.truncated)
+        || !matches!(stats.stop, StopReason::Complete)
 }
 
 /// Writes the decode/framing warning lines (shared by the text and NDJSON paths).
@@ -399,6 +428,12 @@ fn write_warnings(out: &mut dyn Write, stats: &Stats) -> io::Result<()> {
             out,
             "warning: {} datagrams had malformed/trailing framing",
             stats.datagram_errors,
+        )?;
+    }
+    if stats.pcap.is_some_and(|p| p.truncated) {
+        writeln!(
+            out,
+            "warning: capture truncated (incomplete or corrupt pcap)"
         )?;
     }
     if let Some(w) = stats.stop.warning() {
@@ -526,7 +561,7 @@ fn write_json(
     by: StatsBy,
     stats: &Stats,
 ) -> io::Result<()> {
-    let doc = json!({
+    let mut doc = json!({
         "file": source,
         "bytes": bytes,
         "by": by_label(by),
@@ -543,9 +578,26 @@ fn write_json(
         },
         "groups": group_values(stats, by),
     });
+    // For a capture, expose the de-encapsulation tally (incl. `truncated`) so a
+    // non-zero exit is explained in the structured output, not just the header.
+    if let Some(pcap) = &stats.pcap {
+        doc["pcap"] = pcap_json(pcap);
+    }
     let text = serde_json::to_string_pretty(&doc).map_err(io::Error::other)?;
     writeln!(out, "{text}")?;
     out.flush()
+}
+
+/// JSON projection of the pcap/pcapng de-encapsulation stats.
+fn pcap_json(stats: &pcap::Stats) -> Value {
+    json!({
+        "packets": stats.packets,
+        "datagrams": stats.datagrams,
+        "non_udp": stats.non_udp,
+        "other_port": stats.other_port,
+        "unsupported_link": stats.unsupported_link,
+        "truncated": stats.truncated,
+    })
 }
 
 fn write_ndjson(mut out: impl Write, by: StatsBy, stats: &Stats) -> io::Result<()> {

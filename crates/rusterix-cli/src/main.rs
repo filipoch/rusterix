@@ -5,6 +5,7 @@ mod cli;
 mod decode;
 mod error;
 mod meta_cmd;
+mod pcap;
 mod rewrite;
 mod source;
 mod stats;
