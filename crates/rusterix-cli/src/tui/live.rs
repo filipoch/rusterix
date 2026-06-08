@@ -9,12 +9,13 @@
 use std::fs::File;
 use std::io::Read;
 use std::net::UdpSocket;
+use std::ops::ControlFlow;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::mpsc::{Receiver, SyncSender, sync_channel};
 use std::thread::JoinHandle;
 
-use crate::asterix::{Frame, MAX_DATAGRAM};
+use crate::asterix::{self, Frame};
 use crate::pcap::PcapDatagrams;
 use crate::tui::decode::{CategoryResolver, structural_decode};
 use crate::tui::state::{BlockEntry, DecodeErrorRow};
@@ -130,36 +131,25 @@ fn udp_reader_loop(
     stats: Arc<LiveStats>,
     stop: Arc<AtomicBool>,
 ) {
-    let mut buf = [0u8; MAX_DATAGRAM];
     let mut global_block_idx = 0u64;
 
-    while !stop.load(Ordering::Relaxed) {
-        let n = match socket.recv_from(&mut buf) {
-            Ok((n, _src)) => n,
-            // Read timeout: loop back to check the stop flag.
-            Err(e)
-                if matches!(
-                    e.kind(),
-                    std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut
-                ) =>
-            {
-                continue;
-            }
-            Err(_) => continue,
-        };
-
-        stats.bytes.fetch_add(n as u64, Ordering::Relaxed);
+    // No deadline in the TUI: the reader runs until the UI drops the source
+    // (which sets `stop`). Framing resyncs past corruption (`frame_and_resync`),
+    // unlike the strict length-framing of the non-TUI `decode --udp` path.
+    asterix::recv_datagrams(&socket, &stop, None, |bytes| {
+        stats.bytes.fetch_add(bytes.len() as u64, Ordering::Relaxed);
         stats.datagrams.fetch_add(1, Ordering::Relaxed);
 
         // One datagram → one batch (typically a handful of blocks). Any
         // trailing/garbage bytes within the datagram are dropped (blocks don't
         // straddle datagrams).
-        let (batch, _consumed) = frame_and_resync(&mut resolver, &buf[..n], &mut global_block_idx);
+        let (batch, _consumed) = frame_and_resync(&mut resolver, bytes, &mut global_block_idx);
         // Receiver gone (UI exited): stop reading.
         if (!batch.blocks.is_empty() || !batch.errors.is_empty()) && tx.send(batch).is_err() {
-            return;
+            return ControlFlow::Break(());
         }
-    }
+        ControlFlow::Continue(())
+    });
 }
 
 /// Streams a file in chunks, framing across chunk boundaries via a rolling tail

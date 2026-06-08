@@ -271,18 +271,24 @@ pub struct UdpReport {
     pub malformed_datagrams: u64,
 }
 
-/// Receives datagrams until `stop` is set or `deadline` passes, framing each one
-/// independently and handing every block to `handler`. Assumes (like the
-/// inspector's reader) that a datagram never splits a block, so trailing bytes
-/// within a datagram are dropped — but counted as a malformed datagram.
-pub fn drive_udp(
+/// Receives UDP datagrams until `stop` is set, `deadline` passes, or
+/// `on_datagram` returns [`ControlFlow::Break`], handing each datagram's bytes to
+/// the callback. Returns the total bytes received.
+///
+/// This is the socket lifecycle shared by both UDP consumers — the non-TUI
+/// [`drive_udp`] and the TUI's background reader. It owns the receive buffer,
+/// turns the socket's read-timeout wakeups into stop/deadline re-checks, and
+/// stops cleanly on a closed socket. Callers supply the per-datagram framing
+/// (length-based here; resyncing in the inspector), which is deliberately
+/// different between the two.
+pub fn recv_datagrams(
     socket: &UdpSocket,
     stop: &AtomicBool,
     deadline: Option<Instant>,
-    handler: &mut impl BlockHandler,
-) -> UdpReport {
+    mut on_datagram: impl FnMut(&[u8]) -> ControlFlow<()>,
+) -> usize {
     let mut buf = vec![0u8; MAX_DATAGRAM];
-    let mut report = UdpReport::default();
+    let mut received = 0usize;
     while !stop.load(Ordering::Relaxed) {
         if deadline.is_some_and(|d| Instant::now() >= d) {
             break;
@@ -293,24 +299,41 @@ pub fn drive_udp(
             Err(e) if matches!(e.kind(), ErrorKind::WouldBlock | ErrorKind::TimedOut) => continue,
             Err(_) => break,
         };
-        report.received += n;
-        let mut frames = Frames::new(&buf[..n]);
-        let mut stopped = false;
+        received += n;
+        if on_datagram(&buf[..n]).is_break() {
+            break;
+        }
+    }
+    received
+}
+
+/// Receives datagrams until `stop` is set or `deadline` passes, framing each one
+/// independently and handing every block to `handler`. Assumes (like the
+/// inspector's reader) that a datagram never splits a block, so trailing bytes
+/// within a datagram are dropped — but counted as a malformed datagram.
+pub fn drive_udp(
+    socket: &UdpSocket,
+    stop: &AtomicBool,
+    deadline: Option<Instant>,
+    handler: &mut impl BlockHandler,
+) -> UdpReport {
+    let mut report = UdpReport::default();
+    let received = recv_datagrams(socket, stop, deadline, |bytes| {
+        let mut frames = Frames::new(bytes);
         for frame in frames.by_ref() {
             if handler.on_block(frame.category, frame.bytes).is_break() {
-                stopped = true;
-                break;
+                // Stop driving; the partial datagram isn't counted as malformed.
+                return ControlFlow::Break(());
             }
-        }
-        if stopped {
-            break;
         }
         // A datagram that didn't frame to a clean boundary held malformed or
         // truncated bytes we couldn't process.
         if !matches!(frames.stop_reason(), StopReason::Complete) {
             report.malformed_datagrams += 1;
         }
-    }
+        ControlFlow::Continue(())
+    });
+    report.received = received;
     report
 }
 
