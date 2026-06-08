@@ -35,7 +35,10 @@ pub fn run(cmd: ExtractCommand) -> CliResult<i32> {
 
     let truncated = pcap_stats.is_some_and(|s| s.truncated);
     if truncated {
-        eprintln!("warning: capture truncated (incomplete or corrupt pcap); wrote salvaged prefix");
+        eprintln!(
+            "warning: {}; wrote salvaged prefix",
+            crate::pcap::TRUNCATED_WARNING
+        );
     }
     Ok(if truncated { EXIT_BAD_INPUT } else { EXIT_OK })
 }

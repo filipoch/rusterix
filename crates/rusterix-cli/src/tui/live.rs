@@ -14,7 +14,7 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::mpsc::{Receiver, SyncSender, sync_channel};
 use std::thread::JoinHandle;
 
-use crate::asterix::Frame;
+use crate::asterix::{Frame, MAX_DATAGRAM};
 use crate::pcap::PcapDatagrams;
 use crate::tui::decode::{CategoryResolver, structural_decode};
 use crate::tui::state::{BlockEntry, DecodeErrorRow};
@@ -130,7 +130,7 @@ fn udp_reader_loop(
     stats: Arc<LiveStats>,
     stop: Arc<AtomicBool>,
 ) {
-    let mut buf = [0u8; 65536];
+    let mut buf = [0u8; MAX_DATAGRAM];
     let mut global_block_idx = 0u64;
 
     while !stop.load(Ordering::Relaxed) {

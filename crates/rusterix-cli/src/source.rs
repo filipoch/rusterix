@@ -134,6 +134,22 @@ fn drive_datagrams(datagrams: &[Vec<u8>], handler: &mut impl BlockHandler) -> (u
     (consumed, malformed)
 }
 
+/// Whether a finite (file/capture) walk hit bad data: a decode failure, a
+/// capture datagram that didn't frame cleanly, a truncated capture container, or
+/// a stream that didn't end on a clean block boundary. Callers gate this on
+/// "not live" — a live feed makes no all-clean claim about its stream.
+pub fn finite_bad_input(
+    stop: &StopReason,
+    decode_failures: u64,
+    datagram_errors: u64,
+    pcap_truncated: bool,
+) -> bool {
+    decode_failures > 0
+        || datagram_errors > 0
+        || pcap_truncated
+        || !matches!(stop, StopReason::Complete)
+}
+
 /// Reads all bytes from a path, mapping I/O errors to [`CliError::Io`].
 pub fn read_file(path: &Path) -> Result<Vec<u8>, CliError> {
     std::fs::read(path).map_err(|source| CliError::Io {

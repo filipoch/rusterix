@@ -17,8 +17,13 @@ use std::io::{Cursor, Read};
 use pcap_file::DataLink;
 use pcap_file::pcap::PcapReader;
 use pcap_file::pcapng::{Block, PcapNgReader};
+use serde_json::{Value, json};
 
 use crate::error::{CliError, CliResult};
+
+/// The core human phrase for a truncated/corrupt capture, shared by every
+/// command's warning line (some append a "; wrote salvaged prefix" suffix).
+pub const TRUNCATED_WARNING: &str = "capture truncated (incomplete or corrupt pcap)";
 
 /// Which capture container a byte stream is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -106,6 +111,20 @@ impl Stats {
             "{} packets, {} datagrams{tail}{truncated}",
             self.packets, self.datagrams
         )
+    }
+
+    /// JSON projection of the de-encapsulation tally, surfaced in the structured
+    /// command outputs so a non-zero exit (e.g. `truncated`) is explained there
+    /// too, not only in the text header.
+    pub fn to_json(self) -> Value {
+        json!({
+            "packets": self.packets,
+            "datagrams": self.datagrams,
+            "non_udp": self.non_udp,
+            "other_port": self.other_port,
+            "unsupported_link": self.unsupported_link,
+            "truncated": self.truncated,
+        })
     }
 }
 

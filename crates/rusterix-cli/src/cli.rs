@@ -261,6 +261,17 @@ pub struct DecodeCommand {
     pub by: StatsBy,
 }
 
+impl DecodeCommand {
+    /// Display string for the input path (empty for a live `--udp` feed, which
+    /// has no path).
+    pub fn path_label(&self) -> String {
+        self.path
+            .as_ref()
+            .map(|p| p.display().to_string())
+            .unwrap_or_default()
+    }
+}
+
 #[derive(Debug, Args)]
 pub struct MetaCommand {
     /// Category token, e.g. `cat048`.

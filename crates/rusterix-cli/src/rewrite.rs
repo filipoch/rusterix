@@ -61,7 +61,8 @@ pub fn run(cmd: RewriteCommand) -> CliResult<i32> {
     let truncated = pcap_stats.is_some_and(|s| s.truncated);
     if truncated {
         eprintln!(
-            "warning: capture truncated (incomplete or corrupt pcap); rewrote salvaged prefix"
+            "warning: {}; rewrote salvaged prefix",
+            crate::pcap::TRUNCATED_WARNING
         );
     }
     Ok(if truncated { EXIT_BAD_INPUT } else { EXIT_OK })

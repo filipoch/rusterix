@@ -17,6 +17,10 @@ use rusterix::untyped::{self, Codec};
 use crate::cli::{CatSelector, DecodeOpts};
 use crate::error::{CliError, CliResult};
 
+/// Receive-buffer size for a single UDP datagram: the maximum UDP payload
+/// (64 KiB). One ASTERIX datagram is assumed to fit in one recv.
+pub const MAX_DATAGRAM: usize = 1 << 16;
+
 /// A codec resolved up front for a fixed category or explicit binding.
 ///
 /// `None` means `--cat auto` with no `--binding`: the category varies per block
@@ -277,7 +281,7 @@ pub fn drive_udp(
     deadline: Option<Instant>,
     handler: &mut impl BlockHandler,
 ) -> UdpReport {
-    let mut buf = vec![0u8; 1 << 16];
+    let mut buf = vec![0u8; MAX_DATAGRAM];
     let mut report = UdpReport::default();
     while !stop.load(Ordering::Relaxed) {
         if deadline.is_some_and(|d| Instant::now() >= d) {

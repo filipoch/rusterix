@@ -145,12 +145,7 @@ fn emit(
     mut emitter: Box<dyn Emitter>,
     pcap_stats: Option<pcap::Stats>,
 ) -> io::Result<bool> {
-    let path_label = || {
-        cmd.path
-            .as_ref()
-            .map(|p| p.display().to_string())
-            .unwrap_or_default()
-    };
+    let path_label = || cmd.path_label();
     let (source_label, header) = match &input {
         Input::File(bytes) => {
             let label = path_label();
@@ -735,10 +730,9 @@ impl Summary {
     /// a stream that did not end on a clean block boundary, or (for a capture) a
     /// datagram whose ASTERIX payload did not frame cleanly. Used for the exit
     /// code; live feeds and partial (`--records`-truncated) walks never fail.
+    /// (The capture-`truncated` flag is handled by the caller, so `false` here.)
     fn had_bad_input(&self) -> bool {
-        self.decode_failures > 0
-            || self.datagram_errors > 0
-            || !matches!(self.stop, StopReason::Complete)
+        source::finite_bad_input(&self.stop, self.decode_failures, self.datagram_errors, false)
     }
 }
 
@@ -791,10 +785,7 @@ fn write_text_summary(out: &mut dyn Write, summary: &Summary) -> io::Result<()> 
         )?;
     }
     if summary.pcap.is_some_and(|p| p.truncated) {
-        writeln!(
-            out,
-            "warning: capture truncated (incomplete or corrupt pcap)"
-        )?;
+        writeln!(out, "warning: {}", pcap::TRUNCATED_WARNING)?;
     }
     if let Some(warning) = summary.stop.warning() {
         writeln!(out, "warning: {warning}")?;
@@ -839,21 +830,9 @@ fn summary_json(summary: &Summary) -> Value {
     // For a capture, expose the de-encapsulation tally (incl. `truncated`) so
     // machine-readable output explains a non-zero exit, not just the text header.
     if let Some(pcap) = &summary.pcap {
-        obj["pcap"] = pcap_json(pcap);
+        obj["pcap"] = pcap.to_json();
     }
     obj
-}
-
-/// JSON projection of the pcap/pcapng de-encapsulation stats.
-fn pcap_json(stats: &pcap::Stats) -> Value {
-    json!({
-        "packets": stats.packets,
-        "datagrams": stats.datagrams,
-        "non_udp": stats.non_udp,
-        "other_port": stats.other_port,
-        "unsupported_link": stats.unsupported_link,
-        "truncated": stats.truncated,
-    })
 }
 
 fn trailing_note(trailing: usize) -> String {

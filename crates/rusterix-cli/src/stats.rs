@@ -61,20 +61,10 @@ pub fn run(
     };
 
     let (source_label, bytes) = match &input {
-        Input::File(b) => (
-            cmd.path
-                .as_ref()
-                .map(|p| p.display().to_string())
-                .unwrap_or_default(),
-            b.len(),
-        ),
-        Input::Datagrams(datagrams) => (
-            cmd.path
-                .as_ref()
-                .map(|p| p.display().to_string())
-                .unwrap_or_default(),
-            datagrams.iter().map(Vec::len).sum(),
-        ),
+        Input::File(b) => (cmd.path_label(), b.len()),
+        Input::Datagrams(datagrams) => {
+            (cmd.path_label(), datagrams.iter().map(Vec::len).sum())
+        }
         Input::Live(feed) => (format!("udp {}", feed.addr), outcome.consumed),
     };
     let pcap_note = pcap_stats
@@ -104,10 +94,12 @@ pub fn run(
     // bad input; live feeds make no such claim.
     let pcap_truncated = pcap_stats.is_some_and(|s| s.truncated);
     let bad_input = !live
-        && (stats.decode_failures > 0
-            || stats.datagram_errors > 0
-            || pcap_truncated
-            || !matches!(stats.stop, StopReason::Complete));
+        && source::finite_bad_input(
+            &stats.stop,
+            stats.decode_failures,
+            stats.datagram_errors,
+            pcap_truncated,
+        );
     Ok(bad_input)
 }
 
@@ -431,10 +423,7 @@ fn write_warnings(out: &mut dyn Write, stats: &Stats) -> io::Result<()> {
         )?;
     }
     if stats.pcap.is_some_and(|p| p.truncated) {
-        writeln!(
-            out,
-            "warning: capture truncated (incomplete or corrupt pcap)"
-        )?;
+        writeln!(out, "warning: {}", pcap::TRUNCATED_WARNING)?;
     }
     if let Some(w) = stats.stop.warning() {
         writeln!(out, "warning: {w}")?;
@@ -581,23 +570,11 @@ fn write_json(
     // For a capture, expose the de-encapsulation tally (incl. `truncated`) so a
     // non-zero exit is explained in the structured output, not just the header.
     if let Some(pcap) = &stats.pcap {
-        doc["pcap"] = pcap_json(pcap);
+        doc["pcap"] = pcap.to_json();
     }
     let text = serde_json::to_string_pretty(&doc).map_err(io::Error::other)?;
     writeln!(out, "{text}")?;
     out.flush()
-}
-
-/// JSON projection of the pcap/pcapng de-encapsulation stats.
-fn pcap_json(stats: &pcap::Stats) -> Value {
-    json!({
-        "packets": stats.packets,
-        "datagrams": stats.datagrams,
-        "non_udp": stats.non_udp,
-        "other_port": stats.other_port,
-        "unsupported_link": stats.unsupported_link,
-        "truncated": stats.truncated,
-    })
 }
 
 fn write_ndjson(mut out: impl Write, by: StatsBy, stats: &Stats) -> io::Result<()> {
