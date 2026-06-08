@@ -9,6 +9,10 @@ pub const ACCENT: Color = Color::Cyan;
 pub const KEY: Color = Color::Yellow;
 /// De-emphasized text (field names, hints, byte lengths).
 pub const DIM: Color = Color::DarkGray;
+/// Errors and failure counts.
+pub const ERROR: Color = Color::Red;
+/// Success / affirmative status.
+pub const OK: Color = Color::Green;
 
 /// Border style for a pane, brighter when focused.
 pub fn pane_border(focused: bool) -> Style {
@@ -36,9 +40,7 @@ pub fn mode_style(paused: bool) -> Style {
     if paused {
         Style::default().fg(KEY).add_modifier(Modifier::BOLD)
     } else {
-        Style::default()
-            .fg(Color::Green)
-            .add_modifier(Modifier::BOLD)
+        Style::default().fg(OK).add_modifier(Modifier::BOLD)
     }
 }
 

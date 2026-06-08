@@ -115,7 +115,7 @@ fn draw_meter(frame: &mut Frame, area: Rect, state: &AppState) {
                 .constraints([Constraint::Length(16), Constraint::Min(0)])
                 .split(area);
             frame.render_widget(
-                Paragraph::new(format!("rec/s {last:<8}").dark_gray()),
+                Paragraph::new(format!("rec/s {last:<8}").fg(theme::DIM)),
                 cols[0],
             );
             let spark = Sparkline::default()
@@ -161,9 +161,9 @@ fn draw_status(frame: &mut Frame, area: Rect, state: &AppState) {
     // Build a styled status line.
     let mut spans = vec![
         state.source_label.clone().bold(),
-        " | ".dark_gray(),
+        " | ".fg(theme::DIM),
         cat_summary.into(),
-        format!(" | rec {position} | dropped: {} | ", state.dropped).dark_gray(),
+        format!(" | rec {position} | dropped: {} | ", state.dropped).fg(theme::DIM),
         Span::styled(format!("{mode} {follow}"), theme::mode_style(state.paused)),
     ];
     // Byte/datagram totals (the load %/rate live in the meter row below).
@@ -185,21 +185,21 @@ fn draw_status(frame: &mut Frame, area: Rect, state: &AppState) {
                 if pcap.skipped() > 0 {
                     segment.push_str(&format!(", {} skipped", pcap.skipped()));
                 }
-                spans.push(segment.dark_gray());
+                spans.push(segment.fg(theme::DIM));
                 if pcap.truncated {
-                    spans.push(" truncated".red());
+                    spans.push(" truncated".fg(theme::ERROR));
                 }
             }
         }
     }
     if !state.errors.is_empty() {
-        spans.push(format!(" | {} errors (E)", state.errors.len()).red());
+        spans.push(format!(" | {} errors (E)", state.errors.len()).fg(theme::ERROR));
     }
     if !state.filter.is_empty() {
-        spans.push(format!(" | filter: {}", state.filter.raw).cyan());
+        spans.push(format!(" | filter: {}", state.filter.raw).fg(theme::ACCENT));
     }
     if let Some(msg) = &state.message {
-        spans.push(" | ".dark_gray());
+        spans.push(" | ".fg(theme::DIM));
         spans.push(msg.clone().into());
     }
 
@@ -379,7 +379,7 @@ fn draw_inspect(
 ) {
     let focused = state.focus == Focus::Detail;
     let Some(handle) = state.selected_handle() else {
-        let para = Paragraph::new("no record selected".dark_gray())
+        let para = Paragraph::new("no record selected".fg(theme::DIM))
             .block(Block::default().borders(Borders::ALL).title("Detail"));
         frame.render_widget(para, area);
         return;
@@ -415,7 +415,7 @@ fn draw_stats(frame: &mut Frame, area: Rect, state: &AppState) {
     frame.render_widget(block, area);
 
     if state.category_stats.is_empty() {
-        frame.render_widget(Paragraph::new("no data".dark_gray()), inner);
+        frame.render_widget(Paragraph::new("no data".fg(theme::DIM)), inner);
         return;
     }
 
@@ -439,7 +439,7 @@ fn draw_stats(frame: &mut Frame, area: Rect, state: &AppState) {
                 format!("  {} rec", s.records).into(),
             ];
             if s.errors > 0 {
-                spans.push(format!("  {} err", s.errors).red());
+                spans.push(format!("  {} err", s.errors).fg(theme::ERROR));
             }
             Line::from(spans)
         })
@@ -559,7 +559,7 @@ fn semantic_tree(
     let meta = handle.meta();
     if meta.items.is_empty() {
         return (
-            vec!["record has no items".dark_gray().into()],
+            vec!["record has no items".fg(theme::DIM).into()],
             None,
             vec![None],
         );
@@ -615,7 +615,7 @@ fn semantic_tree(
             if shown_tokens.iter().any(|t| t == token) {
                 continue;
             }
-            lines.push(Line::from(token.clone().cyan().bold()));
+            lines.push(Line::from(token.clone().fg(theme::ACCENT).bold()));
             line_items.push(None);
             for field in fields {
                 lines.push(field_line(
@@ -639,14 +639,14 @@ fn item_header(
     desc: Option<&str>,
     selected: bool,
 ) -> Line<'static> {
-    let mut spans = vec![format!("FRN {frn:<3}").yellow()];
+    let mut spans = vec![format!("FRN {frn:<3}").fg(theme::KEY)];
     if let Some(token) = token {
-        spans.push(format!(" {token:<5}").cyan().bold());
+        spans.push(format!(" {token:<5}").fg(theme::ACCENT).bold());
     }
     if let Some(desc) = desc {
         spans.push(format!(" {desc}").into());
     }
-    spans.push(format!("  ({len}B)").dark_gray());
+    spans.push(format!("  ({len}B)").fg(theme::DIM));
 
     let line = Line::from(spans);
     if selected { line.reversed() } else { line }
@@ -655,13 +655,13 @@ fn item_header(
 /// A `field: value` line nested under an item.
 fn field_line(field: &str, value: &str, highlight: bool) -> Line<'static> {
     let value_span = if highlight {
-        value.to_string().yellow().bold()
+        value.to_string().fg(theme::KEY).bold()
     } else {
         value.to_string().white()
     };
     Line::from(vec![
         "    ".into(),
-        field.to_string().dark_gray(),
+        field.to_string().fg(theme::DIM),
         ": ".into(),
         value_span,
     ])
@@ -743,13 +743,13 @@ fn help_lines() -> Vec<Line<'static>> {
         ("?", "this help"),
     ];
     KEYS.iter()
-        .map(|(key, desc)| Line::from(vec![format!("  {key:<14}").yellow().bold(), (*desc).into()]))
+        .map(|(key, desc)| Line::from(vec![format!("  {key:<14}").fg(theme::KEY).bold(), (*desc).into()]))
         .collect()
 }
 
 fn error_lines(state: &AppState) -> Vec<Line<'static>> {
     if state.errors.is_empty() {
-        return vec!["  no decode errors".dark_gray().into()];
+        return vec!["  no decode errors".fg(theme::DIM).into()];
     }
     state
         .errors
@@ -758,7 +758,7 @@ fn error_lines(state: &AppState) -> Vec<Line<'static>> {
         .take(500)
         .map(|row| {
             Line::from(vec![
-                format!("  blk#{} CAT{:03}  ", row.global_block_idx, row.category).red(),
+                format!("  blk#{} CAT{:03}  ", row.global_block_idx, row.category).fg(theme::ERROR),
                 row.message.clone().into(),
             ])
         })
@@ -800,7 +800,7 @@ fn draw_footer(frame: &mut Frame, area: Rect, state: &AppState) {
                 .filter(|s| !s.is_empty())
         });
 
-        let mut spans = vec![format!("{}> ", prompt.kind.label()).yellow().bold()];
+        let mut spans = vec![format!("{}> ", prompt.kind.label()).fg(theme::KEY).bold()];
         if at_end {
             // Whole input, then the cursor on the ghost (dim) or a blank.
             spans.push(chars.iter().collect::<String>().into());
@@ -823,29 +823,29 @@ fn draw_footer(frame: &mut Frame, area: Rect, state: &AppState) {
         // A per-kind status/hint after the input.
         let status = match prompt.kind {
             PromptKind::Filter => match crate::tui::filter::Filter::parse(&prompt.input) {
-                Ok(f) if f.is_empty() => "  (all)".dark_gray(),
-                Ok(_) => format!("  ({} matched)", state.visible_count()).green(),
-                Err(_) => "  (invalid)".red(),
+                Ok(f) if f.is_empty() => "  (all)".fg(theme::DIM),
+                Ok(_) => format!("  ({} matched)", state.visible_count()).fg(theme::OK),
+                Err(_) => "  (invalid)".fg(theme::ERROR),
             },
             PromptKind::Search => match crate::tui::filter::Filter::parse(&prompt.input) {
-                Ok(_) => "  (enter → next · n/N repeat)".dark_gray(),
-                Err(_) => "  (invalid)".red(),
+                Ok(_) => "  (enter → next · n/N repeat)".fg(theme::DIM),
+                Err(_) => "  (invalid)".fg(theme::ERROR),
             },
-            PromptKind::Goto => "  (record # → enter)".dark_gray(),
+            PromptKind::Goto => "  (record # → enter)".fg(theme::DIM),
         };
         spans.push(status);
         // When several candidates match, hint that Tab cycles them.
         if let Some(c) = &state.completion
             && c.matches.len() > 1
         {
-            spans.push(format!("  [{} ⇥]", c.matches.len()).cyan());
+            spans.push(format!("  [{} ⇥]", c.matches.len()).fg(theme::ACCENT));
         }
-        spans.push("   (tab complete · esc cancel · ↑↓ history)".dark_gray());
+        spans.push("   (tab complete · esc cancel · ↑↓ history)".fg(theme::DIM));
 
         frame.render_widget(Paragraph::new(Line::from(spans)), area);
         return;
     }
 
     let footer = "q quit | j/k move | tab dive | / filter | f find | n/N next | : goto | v view | L layout | [ ] tabs | s save | e export | ? help";
-    frame.render_widget(Paragraph::new(footer.dark_gray()), area);
+    frame.render_widget(Paragraph::new(footer.fg(theme::DIM)), area);
 }
