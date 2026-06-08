@@ -12,13 +12,13 @@ pub fn run(cmd: MetaCommand) -> CliResult<()> {
     let binding = codec.binding();
 
     let meta = MetaRegistry::default_generated()
-        .map_err(|e| CliError::Other(format!("failed to load metadata: {e}")))?;
+        .map_err(|e| CliError::Meta(format!("failed to load metadata: {e}")))?;
     let binding_ref = meta
         .resolve_binding(binding)
-        .map_err(|e| CliError::Other(format!("failed to resolve {binding}: {e}")))?;
+        .map_err(|e| CliError::Meta(format!("failed to resolve {binding}: {e}")))?;
     let items = meta
         .items(binding_ref)
-        .ok_or_else(|| CliError::Other(format!("no item metadata for {binding}")))?;
+        .ok_or_else(|| CliError::Meta(format!("no item metadata for {binding}")))?;
 
     println!("{binding}  ({} items)", items.len());
     println!("  FRN  Item    Description");
@@ -38,7 +38,7 @@ pub fn run(cmd: MetaCommand) -> CliResult<()> {
 fn parse_category(text: &str) -> CliResult<u8> {
     let digits: String = text.chars().filter(|c| c.is_ascii_digit()).collect();
     digits.parse::<u8>().map_err(|_| {
-        CliError::Other(format!(
+        CliError::Usage(format!(
             "invalid category `{text}` (expected e.g. 48 or cat048)"
         ))
     })

@@ -174,7 +174,7 @@ impl PcapDatagrams {
         read_exact_eof(&mut reader, &mut magic)
             .map_err(|e| CliError::Other(format!("reading capture header: {e}")))?;
         let kind =
-            detect(&magic).ok_or_else(|| CliError::Other("not a pcap/pcapng capture".into()))?;
+            detect(&magic).ok_or_else(|| CliError::Usage("not a pcap/pcapng capture".into()))?;
         let stream: Box<dyn Read + Send> = Box::new(Cursor::new(magic.to_vec()).chain(reader));
 
         let reader = match kind {

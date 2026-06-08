@@ -206,32 +206,29 @@ fn extract_datagrams(
 /// timeout lets the reader thread observe a stop request.
 pub fn bind_udp(addr: &str, interface: &str) -> Result<UdpSocket, CliError> {
     let dest: SocketAddrV4 = addr.parse().map_err(|_| {
-        CliError::Other(format!(
+        CliError::Usage(format!(
             "invalid UDP address `{addr}` (want IPv4 host:port)"
         ))
     })?;
     let iface: Ipv4Addr = interface
         .parse()
-        .map_err(|_| CliError::Other(format!("invalid interface `{interface}` (want IPv4)")))?;
+        .map_err(|_| CliError::Usage(format!("invalid interface `{interface}` (want IPv4)")))?;
 
     let socket = if dest.ip().is_multicast() {
         // Bind to the wildcard on the group's port so the OS delivers the group.
         let socket = UdpSocket::bind(SocketAddrV4::new(Ipv4Addr::UNSPECIFIED, dest.port()))
-            .map_err(|e| {
-                CliError::Other(format!("failed to bind UDP port {}: {e}", dest.port()))
-            })?;
+            .map_err(|e| CliError::network(format!("failed to bind UDP port {}", dest.port()), e))?;
         socket
             .join_multicast_v4(dest.ip(), &iface)
-            .map_err(|e| CliError::Other(format!("failed to join multicast {dest}: {e}")))?;
+            .map_err(|e| CliError::network(format!("failed to join multicast {dest}"), e))?;
         socket
     } else {
-        UdpSocket::bind(dest)
-            .map_err(|e| CliError::Other(format!("failed to bind UDP {dest}: {e}")))?
+        UdpSocket::bind(dest).map_err(|e| CliError::network(format!("failed to bind UDP {dest}"), e))?
     };
 
     socket
         .set_read_timeout(Some(Duration::from_millis(500)))
-        .map_err(|e| CliError::Other(format!("failed to set UDP read timeout: {e}")))?;
+        .map_err(|e| CliError::network("failed to set UDP read timeout", e))?;
     Ok(socket)
 }
 

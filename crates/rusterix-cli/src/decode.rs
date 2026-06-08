@@ -38,12 +38,12 @@ pub fn run(cmd: DecodeCommand) -> CliResult<i32> {
     // reject them with a file input rather than silently ignoring them.
     if cmd.udp.is_none() {
         if cmd.duration.is_some() {
-            return Err(CliError::Other(
+            return Err(CliError::Usage(
                 "`--duration` only applies to a live `--udp` feed".into(),
             ));
         }
         if cmd.interface.is_some() {
-            return Err(CliError::Other(
+            return Err(CliError::Usage(
                 "`--interface` only applies to a live `--udp` feed".into(),
             ));
         }
@@ -52,7 +52,7 @@ pub fn run(cmd: DecodeCommand) -> CliResult<i32> {
     // `--item` is a metadata-backed projection by item token, so it only applies
     // to the semantic level (the structural/counts views have only raw FRNs).
     if !cmd.items.is_empty() && !cmd.stats && cmd.level != DecodeLevel::Semantic {
-        return Err(CliError::Other(
+        return Err(CliError::Usage(
             "`--item` requires `--level semantic`".into(),
         ));
     }
@@ -72,7 +72,7 @@ pub fn run(cmd: DecodeCommand) -> CliResult<i32> {
 
     // The single JSON document buffers every block, so it needs a finite input.
     if input.is_live() && cmd.format == OutputFormat::Json {
-        return Err(CliError::Other(
+        return Err(CliError::Usage(
             "`--format json` needs a finite input; use `--format ndjson` for a live feed".into(),
         ));
     }
@@ -95,7 +95,7 @@ pub fn run(cmd: DecodeCommand) -> CliResult<i32> {
         Ok(bad_input) => bad_input,
         // A closed downstream pipe (`… | head`) is a normal, clean stop.
         Err(e) if e.kind() == io::ErrorKind::BrokenPipe => false,
-        Err(e) => return Err(CliError::Other(format!("write error: {e}"))),
+        Err(e) => return Err(CliError::Write(e)),
     };
     Ok(exit_code(bad_input))
 }
@@ -385,7 +385,7 @@ struct SemanticCache {
 impl SemanticCache {
     fn new(all_fields: bool) -> CliResult<Self> {
         let meta = MetaRegistry::default_generated()
-            .map_err(|e| CliError::Other(format!("failed to load metadata: {e}")))?;
+            .map_err(|e| CliError::Meta(format!("failed to load metadata: {e}")))?;
         Ok(Self {
             meta,
             all_fields,

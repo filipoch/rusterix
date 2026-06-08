@@ -61,7 +61,7 @@ pub fn run_file(cmd: FileCommand) -> CliResult<()> {
     state.pcap = pcap;
     let engine = build_engine(&mut state);
 
-    app::run(state, engine, Some(live)).map_err(|e| CliError::Other(format!("terminal error: {e}")))
+    app::run(state, engine, Some(live)).map_err(CliError::Terminal)
 }
 
 /// Peeks a file's first bytes to classify it as a capture, then rewinds so the
@@ -98,7 +98,7 @@ pub fn run_udp(cmd: UdpCommand) -> CliResult<()> {
     state.source = SourceKind::Udp;
     let engine = build_engine(&mut state);
 
-    app::run(state, engine, Some(live)).map_err(|e| CliError::Other(format!("terminal error: {e}")))
+    app::run(state, engine, Some(live)).map_err(CliError::Terminal)
 }
 
 /// Builds the per-block codec resolver from the decode options.

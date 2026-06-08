@@ -18,13 +18,13 @@ use crate::source;
 
 pub fn run(cmd: RewriteCommand) -> CliResult<i32> {
     if cmd.set_sac.is_none() && cmd.set_sic.is_none() {
-        return Err(CliError::Other(
+        return Err(CliError::Usage(
             "nothing to do: pass --set-sac and/or --set-sic".into(),
         ));
     }
 
     let codec = asterix::resolve_fixed_codec(&cmd.decode)?.ok_or_else(|| {
-        CliError::Other("rewrite requires a fixed `--cat <n>` or `--binding`".into())
+        CliError::Usage("rewrite requires a fixed `--cat <n>` or `--binding`".into())
     })?;
 
     let (input, pcap_stats) = source::read_blocks(&cmd.path, cmd.pcap.udp_port)?;
@@ -90,13 +90,13 @@ fn rewrite_buffer(
         let sic = set_sic.unwrap_or(current[1]);
         record
             .set_item_raw(FRN_DATA_SOURCE_ID, [sac, sic])
-            .map_err(|e| CliError::Other(format!("failed to set SAC/SIC: {e}")))?;
+            .map_err(|e| CliError::Encode(format!("failed to set SAC/SIC: {e}")))?;
         changed += 1;
     }
 
     let total = stream.record_count() as u64;
     let out = codec
         .encode_stream(&stream)
-        .map_err(|e| CliError::Other(format!("failed to re-encode: {e}")))?;
+        .map_err(|e| CliError::Encode(format!("failed to re-encode: {e}")))?;
     Ok((out, changed, total))
 }

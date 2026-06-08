@@ -39,7 +39,7 @@ pub fn resolve_fixed_codec(opts: &DecodeOpts) -> CliResult<Option<Codec>> {
 /// Parses a binding string such as `"CAT048 v1.32"`.
 pub fn parse_binding(text: &str) -> CliResult<Binding> {
     text.parse::<Binding>()
-        .map_err(|e| CliError::Other(format!("invalid binding `{text}`: {e}")))
+        .map_err(|e| CliError::Usage(format!("invalid binding `{text}`: {e}")))
 }
 
 // ---------------------------------------------------------------------------

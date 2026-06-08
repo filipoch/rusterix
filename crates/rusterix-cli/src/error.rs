@@ -31,8 +31,48 @@ pub enum CliError {
     #[error("pcap parse error: {0}")]
     Pcap(#[from] pcap_file::PcapError),
 
+    /// Invalid arguments, unsupported flag combinations, or unparseable user
+    /// input (a user error, not an operational failure).
+    #[error("{0}")]
+    Usage(String),
+
+    /// A UDP socket operation (bind, multicast join, set option) failed.
+    #[error("{context}: {source}")]
+    Network {
+        context: String,
+        #[source]
+        source: std::io::Error,
+    },
+
+    /// A metadata-registry operation (load, resolve, lookup) failed.
+    #[error("{0}")]
+    Meta(String),
+
+    /// Re-encoding a record or stream failed.
+    #[error("{0}")]
+    Encode(String),
+
+    /// The interactive terminal could not be driven.
+    #[error("terminal error: {0}")]
+    Terminal(#[source] std::io::Error),
+
+    /// Writing command output (to stdout) failed.
+    #[error("write error: {0}")]
+    Write(#[source] std::io::Error),
+
+    /// A miscellaneous contextual failure that doesn't fit a specific category.
     #[error("{0}")]
     Other(String),
+}
+
+impl CliError {
+    /// Builds a [`CliError::Network`] from an operation context and its OS error.
+    pub fn network(context: impl Into<String>, source: std::io::Error) -> Self {
+        CliError::Network {
+            context: context.into(),
+            source,
+        }
+    }
 }
 
 pub type CliResult<T> = Result<T, CliError>;

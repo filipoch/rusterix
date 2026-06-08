@@ -86,7 +86,7 @@ pub fn run(
         Ok(()) => {}
         // A closed downstream pipe (`… | head`) is a normal, clean stop.
         Err(e) if e.kind() == io::ErrorKind::BrokenPipe => {}
-        Err(e) => return Err(CliError::Other(format!("write error: {e}"))),
+        Err(e) => return Err(CliError::Write(e)),
     }
 
     // A finite (file) input that hit corrupt data, a malformed capture datagram,
