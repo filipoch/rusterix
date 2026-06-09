@@ -732,7 +732,12 @@ impl Summary {
     /// code; live feeds and partial (`--records`-truncated) walks never fail.
     /// (The capture-`truncated` flag is handled by the caller, so `false` here.)
     fn had_bad_input(&self) -> bool {
-        source::finite_bad_input(&self.stop, self.decode_failures, self.datagram_errors, false)
+        source::finite_bad_input(
+            &self.stop,
+            self.decode_failures,
+            self.datagram_errors,
+            false,
+        )
     }
 }
 

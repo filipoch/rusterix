@@ -217,13 +217,16 @@ pub fn bind_udp(addr: &str, interface: &str) -> Result<UdpSocket, CliError> {
     let socket = if dest.ip().is_multicast() {
         // Bind to the wildcard on the group's port so the OS delivers the group.
         let socket = UdpSocket::bind(SocketAddrV4::new(Ipv4Addr::UNSPECIFIED, dest.port()))
-            .map_err(|e| CliError::network(format!("failed to bind UDP port {}", dest.port()), e))?;
+            .map_err(|e| {
+                CliError::network(format!("failed to bind UDP port {}", dest.port()), e)
+            })?;
         socket
             .join_multicast_v4(dest.ip(), &iface)
             .map_err(|e| CliError::network(format!("failed to join multicast {dest}"), e))?;
         socket
     } else {
-        UdpSocket::bind(dest).map_err(|e| CliError::network(format!("failed to bind UDP {dest}"), e))?
+        UdpSocket::bind(dest)
+            .map_err(|e| CliError::network(format!("failed to bind UDP {dest}"), e))?
     };
 
     socket

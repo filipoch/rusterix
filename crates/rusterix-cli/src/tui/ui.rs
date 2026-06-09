@@ -743,7 +743,12 @@ fn help_lines() -> Vec<Line<'static>> {
         ("?", "this help"),
     ];
     KEYS.iter()
-        .map(|(key, desc)| Line::from(vec![format!("  {key:<14}").fg(theme::KEY).bold(), (*desc).into()]))
+        .map(|(key, desc)| {
+            Line::from(vec![
+                format!("  {key:<14}").fg(theme::KEY).bold(),
+                (*desc).into(),
+            ])
+        })
         .collect()
 }
 

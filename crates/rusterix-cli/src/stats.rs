@@ -62,9 +62,7 @@ pub fn run(
 
     let (source_label, bytes) = match &input {
         Input::File(b) => (cmd.path_label(), b.len()),
-        Input::Datagrams(datagrams) => {
-            (cmd.path_label(), datagrams.iter().map(Vec::len).sum())
-        }
+        Input::Datagrams(datagrams) => (cmd.path_label(), datagrams.iter().map(Vec::len).sum()),
         Input::Live(feed) => (format!("udp {}", feed.addr), outcome.consumed),
     };
     let pcap_note = pcap_stats
