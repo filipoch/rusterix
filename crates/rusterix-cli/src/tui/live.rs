@@ -314,9 +314,19 @@ impl<R: Read> Read for CountingReader<R> {
 /// the category as unsupported. Only a known-category block that fails to decode
 /// (or an implausible length) is taken as real corruption: framing then skips
 /// one byte and re-scans for the next block boundary, recording one error per
-/// skipped run. Returns the decoded batch and the number of bytes consumed; the
-/// unconsumed tail is an aligned block still awaiting bytes (kept for the next
-/// read), surfaced as a truncation only at EOF.
+/// skipped run.
+///
+/// A block recovered *mid-resync* (not at a known-good boundary) must be
+/// **corroborated** before it is trusted: either it ends exactly at the buffer's
+/// end, or a second block decodes immediately after it. This stops false
+/// positives on non-ASTERIX input — e.g. a text file, where the ubiquitous
+/// newline byte (`0x0A` = "CAT010") otherwise fabricates a stream of bogus
+/// records. A genuine corrupt-then-valid run still recovers, because the first
+/// recovered block is corroborated by the next one in the run.
+///
+/// Returns the decoded batch and the number of bytes consumed; the unconsumed
+/// tail is an aligned block still awaiting bytes (kept for the next read),
+/// surfaced as a truncation only at EOF.
 fn frame_and_resync(
     resolver: &mut CategoryResolver,
     bytes: &[u8],
@@ -332,32 +342,51 @@ fn frame_and_resync(
         let category = bytes[pos];
         let declared = u16::from_be_bytes([bytes[pos + 1], bytes[pos + 2]]) as usize;
         let fits = declared >= 3 && pos + declared <= bytes.len();
-        // `Option<&Codec>` is `Copy`, so this keeps the borrow usable below.
-        let codec = resolver.codec(category);
 
-        let decoded = if fits {
-            codec.and_then(|codec| {
-                let frame = Frame {
-                    category,
-                    bytes: &bytes[pos..pos + declared],
-                };
-                structural_decode(codec, frame).ok()
-            })
-        } else {
-            None
+        // Decode into an owned `BlockEntry` (and capture whether the category is
+        // known) in a scope that releases the resolver borrow, so the
+        // corroboration peek below can borrow the resolver again.
+        let codec_is_none;
+        let decoded = {
+            let codec = resolver.codec(category);
+            codec_is_none = codec.is_none();
+            if fits {
+                codec.and_then(|codec| {
+                    let frame = Frame {
+                        category,
+                        bytes: &bytes[pos..pos + declared],
+                    };
+                    structural_decode(codec, frame).ok()
+                })
+            } else {
+                None
+            }
         };
 
         if let Some(mut entry) = decoded {
-            // A real, decodable block. Flush any preceding resync run first so
-            // its error row gets its own index, then stamp the block.
-            if let Some(start) = skip_start.take() {
-                errors.push(resync_error(bytes, start, pos, global_block_idx));
+            // Trust an aligned block immediately; a block recovered mid-resync
+            // needs corroboration (ends the buffer, or another block follows) so
+            // a lone accidental decode in garbage isn't mistaken for real data.
+            let corroborated = aligned
+                || pos + declared == bytes.len()
+                || block_decodes_at(resolver, bytes, pos + declared);
+            if corroborated {
+                // A real, decodable block. Flush any preceding resync run first
+                // so its error row gets its own index, then stamp the block.
+                if let Some(start) = skip_start.take() {
+                    errors.push(resync_error(bytes, start, pos, global_block_idx));
+                }
+                entry.global_block_idx = *global_block_idx;
+                *global_block_idx += 1;
+                blocks.push(Arc::new(entry));
+                pos += declared;
+                aligned = true;
+                continue;
             }
-            entry.global_block_idx = *global_block_idx;
-            *global_block_idx += 1;
-            blocks.push(Arc::new(entry));
-            pos += declared;
-            aligned = true;
+            // Uncorroborated: treat as garbage and keep scanning byte-by-byte.
+            skip_start.get_or_insert(pos);
+            pos += 1;
+            aligned = false;
             continue;
         }
 
@@ -366,7 +395,7 @@ fn frame_and_resync(
         // length and skip the whole block rather than shredding it byte-by-byte
         // and mislabeling it as corruption. (`aligned` implies no pending resync
         // run here, so there's nothing to flush.)
-        if aligned && fits && codec.is_none() {
+        if aligned && fits && codec_is_none {
             errors.push(unsupported_block_error(
                 category,
                 pos,
@@ -392,6 +421,24 @@ fn frame_and_resync(
         errors.push(resync_error(bytes, start, pos, global_block_idx));
     }
     (IngestBatch { blocks, errors }, pos)
+}
+
+/// Whether a block structurally decodes at offset `p` — the corroboration test
+/// for a mid-resync recovery. Cheap (no `BlockEntry` is built); an unknown
+/// category does not count as corroboration.
+fn block_decodes_at(resolver: &mut CategoryResolver, bytes: &[u8], p: usize) -> bool {
+    if bytes.len() < p + 3 {
+        return false;
+    }
+    let category = bytes[p];
+    let declared = u16::from_be_bytes([bytes[p + 1], bytes[p + 2]]) as usize;
+    if declared < 3 || p + declared > bytes.len() {
+        return false;
+    }
+    match resolver.codec(category) {
+        Some(codec) => codec.decode_view_block(&bytes[p..p + declared]).is_ok(),
+        None => false,
+    }
 }
 
 /// Builds one error row summarizing a skipped (resynced) byte run.
@@ -505,6 +552,71 @@ mod tests {
         assert!(batch.blocks.is_empty());
         assert!(batch.errors.is_empty());
         assert_eq!(gbi, 0, "no index consumed for an unfinished block");
+    }
+
+    /// A well-formed CAT048 header with a fitting length but a corrupt body, so
+    /// it fails to decode — used to push framing into resync (byte-skipping).
+    fn corrupt_cat48() -> Vec<u8> {
+        // category 48, declared length 5, body 0xFFFF (an FSPEC that never ends).
+        vec![0x30, 0x00, 0x05, 0xFF, 0xFF]
+    }
+
+    #[test]
+    fn corrupt_then_valid_run_recovers_both_blocks() {
+        // Corruption followed by a run of two real CAT048 blocks: the first
+        // recovered block is mid-resync, but it's corroborated by the second
+        // block that decodes right after it, so both are emitted.
+        let mut bytes = corrupt_cat48();
+        bytes.extend_from_slice(&cat48_block());
+        bytes.extend_from_slice(&cat48_block());
+
+        let mut resolver = CategoryResolver::Auto(CodecCache::new());
+        let mut gbi = 0;
+        let (batch, consumed) = frame_and_resync(&mut resolver, &bytes, &mut gbi);
+
+        assert_eq!(consumed, bytes.len());
+        assert_eq!(batch.blocks.len(), 2, "both real blocks recovered");
+        assert!(batch.blocks.iter().all(|b| b.category == 48));
+        assert!(
+            !batch.errors.is_empty(),
+            "the skipped corrupt prefix is reported"
+        );
+    }
+
+    #[test]
+    fn recovered_block_at_buffer_end_is_kept() {
+        // Corruption then a single real CAT048 block that ends the buffer: with
+        // no following block, end-of-buffer is itself the corroboration.
+        let mut bytes = corrupt_cat48();
+        bytes.extend_from_slice(&cat48_block());
+
+        let mut resolver = CategoryResolver::Auto(CodecCache::new());
+        let mut gbi = 0;
+        let (batch, _consumed) = frame_and_resync(&mut resolver, &bytes, &mut gbi);
+
+        assert_eq!(batch.blocks.len(), 1, "trailing recovered block is kept");
+        assert_eq!(batch.blocks[0].category, 48);
+    }
+
+    #[test]
+    fn uncorroborated_recovery_in_garbage_is_suppressed() {
+        // A lone block that only decodes by accident inside garbage (no real
+        // block follows, and it isn't at the buffer end) is NOT trusted — this
+        // is what stops non-ASTERIX input (e.g. text, where 0x0A reads as a
+        // "CAT010" block start) from fabricating a stream of bogus records.
+        let mut bytes = corrupt_cat48();
+        bytes.extend_from_slice(&cat48_block());
+        bytes.extend_from_slice(&corrupt_cat48());
+
+        let mut resolver = CategoryResolver::Auto(CodecCache::new());
+        let mut gbi = 0;
+        let (batch, _consumed) = frame_and_resync(&mut resolver, &bytes, &mut gbi);
+
+        assert!(
+            batch.blocks.is_empty(),
+            "an uncorroborated mid-garbage decode must not be emitted, got {} block(s)",
+            batch.blocks.len()
+        );
     }
 
     #[test]
