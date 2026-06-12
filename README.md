@@ -31,6 +31,30 @@ Executable examples are the primary API demonstrations.
 | CAT048 SAC/SIC rewrite | `cargo run --example rewrite_cat048_sac_sic` |
 | Semantic rendering | `cargo run --features meta --example semantic_render_sample` |
 
+## Command-line interface
+
+The `rusterix-cli` crate builds a `rusterix` binary: a terminal UI for browsing
+captures and live feeds, plus non-interactive `decode`, `validate`, `rewrite`,
+and `extract` commands. It reads raw ASTERIX block streams or pcap/pcapng
+captures (auto-detected).
+
+| Command | Purpose |
+| --- | --- |
+| `rusterix file <path>` | Inspect a capture in the TUI. |
+| `rusterix udp <addr>` | Monitor a live UDP feed (incl. multicast) in the TUI. |
+| `rusterix decode <path>` | Decode and summarize (text/JSON/NDJSON). |
+| `rusterix validate <path>` | Decode every block, report pass/fail. |
+| `rusterix rewrite <path>` | Set SAC/SIC and write the result out. |
+| `rusterix extract <path>` | De-encapsulate a pcap into raw ASTERIX. |
+| `rusterix meta <category>` | Print a category's item layout. |
+
+```sh
+cargo run -p rusterix-cli -- decode sample.pcap --cat auto
+```
+
+See [`crates/rusterix-cli/README.md`](crates/rusterix-cli/README.md) for the
+full command reference, TUI keys, and the filter language.
+
 ## Supported Categories
 
 Supported categories: CAT001, CAT002, CAT004, CAT007, CAT008, CAT009, CAT010,
