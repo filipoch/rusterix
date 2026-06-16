@@ -125,7 +125,7 @@ pub struct FileCommand {
     pub pcap: PcapOpts,
 
     /// Maximum records retained in the ring buffer.
-    #[arg(long, default_value_t = 100_000)]
+    #[arg(long, default_value_t = 1_000_000)]
     pub max_records: usize,
 
     /// Cap on retained raw block bytes, e.g. `64MB`, `256MiB`. Oldest records
@@ -148,7 +148,7 @@ pub struct UdpCommand {
     pub interface: String,
 
     /// Maximum records retained in the ring buffer.
-    #[arg(long, default_value_t = 100_000)]
+    #[arg(long, default_value_t = 1_000_000)]
     pub max_records: usize,
 
     /// Cap on retained raw block bytes, e.g. `64MB`, `256MiB`. Oldest records

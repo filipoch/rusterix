@@ -84,11 +84,17 @@ rusterix file capture.pcapng --udp-port 8600
 ```
 
 Large files open instantly and stream in via a background reader. Records are
-kept in a bounded ring (`--max-records`, default `100000`): the whole file is
+kept in a bounded ring (`--max-records`, default `1000000`): the whole file is
 still read, but only the most recent N records are retained for browsing —
 older rows are evicted and counted as `dropped` in the status bar, while the
 per-category totals keep accumulating. Raise `--max-records` to keep more
 (memory permitting).
+
+Because record size varies, a count is a rough memory proxy; `--max-buffer-size`
+caps the retained raw block bytes instead, accepting human-readable sizes like
+`64MB` or `256MiB` (suffixes are powers of 1024). Eviction fires when either cap
+is exceeded, and the status bar shows a `buf <used>/<cap>` gauge while a byte cap
+is set. Unbounded when unset.
 
 For a capture, the status bar shows `N pkts → M dgrams (K skipped)` and flags a
 `truncated` capture.
@@ -101,7 +107,8 @@ rusterix udp 192.168.1.10:8600 --cat 48
 ```
 
 A multicast destination joins the group on `--interface`; a unicast address
-binds directly. Same ring/`--max-records` behaviour as `file`.
+binds directly. Same ring eviction behaviour as `file` (`--max-records` and
+`--max-buffer-size`).
 
 ## `decode` — non-TUI decode
 
