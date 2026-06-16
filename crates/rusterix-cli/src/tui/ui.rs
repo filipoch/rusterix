@@ -166,6 +166,17 @@ fn draw_status(frame: &mut Frame, area: Rect, state: &AppState) {
         format!(" | rec {position} | dropped: {} | ", state.dropped).fg(theme::DIM),
         Span::styled(format!("{mode} {follow}"), theme::mode_style(state.paused)),
     ];
+    // Retained-buffer gauge, shown only when a byte cap is in force.
+    if let Some(max) = state.max_bytes {
+        spans.push(
+            format!(
+                " | buf {}/{}",
+                human_bytes(state.retained_bytes),
+                human_bytes(max as u64)
+            )
+            .fg(theme::DIM),
+        );
+    }
     // Byte/datagram totals (the load %/rate live in the meter row below).
     match state.source {
         SourceKind::Udp => spans.push(

@@ -56,6 +56,39 @@ impl std::str::FromStr for CatSelector {
     }
 }
 
+/// A byte-count argument: a plain integer (`1048576`) or a human-readable size
+/// with a suffix (`64MB`, `256MiB`, `1GB`). To round-trip with the TUI's own
+/// `human_bytes` display, every suffix is interpreted in powers of 1024, so
+/// `MB` and `MiB` both mean 1024², etc.
+#[derive(Debug, Clone, Copy)]
+pub struct ByteSize(pub usize);
+
+impl std::str::FromStr for ByteSize {
+    type Err = String;
+
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        let s = s.trim();
+        // Split at the first non-numeric (and non-dot) char into number + suffix.
+        let split = s
+            .find(|c: char| !c.is_ascii_digit() && c != '.')
+            .unwrap_or(s.len());
+        let (num, suffix) = s.split_at(split);
+        // `num` holds only ASCII digits and dots, so a parsed value is never
+        // negative; a leading sign lands in `suffix` and is rejected below.
+        let value: f64 = num
+            .parse()
+            .map_err(|_| format!("invalid byte size `{s}`"))?;
+        let mult: f64 = match suffix.trim().to_ascii_lowercase().as_str() {
+            "" | "b" => 1.0,
+            "k" | "kb" | "kib" => 1024.0,
+            "m" | "mb" | "mib" => 1024.0 * 1024.0,
+            "g" | "gb" | "gib" => 1024.0 * 1024.0 * 1024.0,
+            other => return Err(format!("unknown size suffix `{other}` in `{s}`")),
+        };
+        Ok(Self((value * mult) as usize))
+    }
+}
+
 /// Shared decode-selection flags for the source commands.
 #[derive(Debug, Args)]
 pub struct DecodeOpts {
@@ -94,6 +127,12 @@ pub struct FileCommand {
     /// Maximum records retained in the ring buffer.
     #[arg(long, default_value_t = 100_000)]
     pub max_records: usize,
+
+    /// Cap on retained raw block bytes, e.g. `64MB`, `256MiB`. Oldest records
+    /// are evicted once either this or `--max-records` is exceeded. Unbounded
+    /// when unset.
+    #[arg(long, value_name = "SIZE")]
+    pub max_buffer_size: Option<ByteSize>,
 }
 
 #[derive(Debug, Args)]
@@ -111,6 +150,12 @@ pub struct UdpCommand {
     /// Maximum records retained in the ring buffer.
     #[arg(long, default_value_t = 100_000)]
     pub max_records: usize,
+
+    /// Cap on retained raw block bytes, e.g. `64MB`, `256MiB`. Oldest records
+    /// are evicted once either this or `--max-records` is exceeded. Unbounded
+    /// when unset.
+    #[arg(long, value_name = "SIZE")]
+    pub max_buffer_size: Option<ByteSize>,
 }
 
 /// How deep `decode` decodes each record.
@@ -325,4 +370,47 @@ pub struct ExtractCommand {
     /// Output file for the de-encapsulated raw ASTERIX block stream.
     #[arg(long)]
     pub out: PathBuf,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn parse(s: &str) -> Result<usize, String> {
+        s.parse::<ByteSize>().map(|b| b.0)
+    }
+
+    #[test]
+    fn byte_size_plain_integer_is_bytes() {
+        assert_eq!(parse("1048576"), Ok(1_048_576));
+        assert_eq!(parse("0"), Ok(0));
+    }
+
+    #[test]
+    fn byte_size_suffixes_are_powers_of_1024() {
+        assert_eq!(parse("1B"), Ok(1));
+        assert_eq!(parse("1KB"), Ok(1024));
+        assert_eq!(parse("1KiB"), Ok(1024));
+        assert_eq!(parse("64MB"), Ok(64 * 1024 * 1024));
+        assert_eq!(parse("1GB"), Ok(1024 * 1024 * 1024));
+    }
+
+    #[test]
+    fn byte_size_accepts_fractions_and_whitespace() {
+        assert_eq!(parse("1.5KB"), Ok(1536));
+        assert_eq!(parse(" 2 mb "), Ok(2 * 1024 * 1024));
+    }
+
+    #[test]
+    fn byte_size_is_case_insensitive() {
+        assert_eq!(parse("8mib"), parse("8MiB"));
+    }
+
+    #[test]
+    fn byte_size_rejects_garbage() {
+        assert!(parse("").is_err());
+        assert!(parse("abc").is_err());
+        assert!(parse("10TB").is_err());
+        assert!(parse("-5MB").is_err());
+    }
 }

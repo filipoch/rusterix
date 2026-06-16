@@ -55,7 +55,7 @@ pub fn run_file(cmd: FileCommand) -> CliResult<()> {
         }
     };
 
-    let mut state = AppState::new(label, cmd.max_records);
+    let mut state = AppState::new(label, cmd.max_records, cmd.max_buffer_size.map(|b| b.0));
     state.source = SourceKind::File;
     state.file_total = file_total;
     state.pcap = pcap;
@@ -94,7 +94,7 @@ pub fn run_udp(cmd: UdpCommand) -> CliResult<()> {
         format!("udp {}", cmd.addr)
     };
 
-    let mut state = AppState::new(label, cmd.max_records);
+    let mut state = AppState::new(label, cmd.max_records, cmd.max_buffer_size.map(|b| b.0));
     state.source = SourceKind::Udp;
     let engine = build_engine(&mut state);
 

@@ -397,6 +397,11 @@ pub struct AppState {
     pub category_stats: BTreeMap<u8, CategoryStats>,
     pub errors: VecDeque<DecodeErrorRow>,
     pub max_records: usize,
+    /// Optional cap on retained raw block bytes; eviction honors whichever of
+    /// this and `max_records` binds first. `None` means no byte cap.
+    pub max_bytes: Option<usize>,
+    /// Running sum of `block.bytes.len()` for the blocks currently retained.
+    pub retained_bytes: u64,
     /// Records dropped from the front of the ring (surfaced in the status bar).
     pub dropped: u64,
     /// Live byte/datagram counters (channel-fed sources).
@@ -434,7 +439,7 @@ pub struct AppState {
 }
 
 impl AppState {
-    pub fn new(source_label: String, max_records: usize) -> Self {
+    pub fn new(source_label: String, max_records: usize, max_bytes: Option<usize>) -> Self {
         Self {
             source_label,
             paused: false,
@@ -461,6 +466,8 @@ impl AppState {
             category_stats: BTreeMap::new(),
             errors: VecDeque::new(),
             max_records: max_records.max(1),
+            max_bytes,
+            retained_bytes: 0,
             dropped: 0,
             live_bytes: 0,
             live_datagrams: 0,
@@ -484,8 +491,15 @@ impl AppState {
     }
 
     /// Appends one decoded block and its records, evicting the oldest records
-    /// (and unreferenced blocks) to honor `max_records`.
+    /// (and unreferenced blocks) to honor `max_records` and `max_bytes`.
     pub fn push_block(&mut self, block: Arc<BlockEntry>) {
+        // A content-free block (e.g. a bare 3-byte header) carries no records to
+        // display. Drop it here: no record handle would ever reference it, so it
+        // could never be released from the front of the ring and would pile up
+        // in `blocks`/`retained_bytes` unbounded, silently eating the byte cap.
+        if block.records.is_empty() {
+            return;
+        }
         let stats = self
             .category_stats
             .entry(block.category)
@@ -507,6 +521,7 @@ impl AppState {
                 record_idx,
             });
         }
+        self.retained_bytes += block.bytes.len() as u64;
         self.blocks.push_back(block);
         self.evict();
         self.refilter_needed = true;
@@ -762,20 +777,42 @@ impl AppState {
         }
     }
 
-    /// Trims the record ring to `max_records`, dropping unreferenced blocks.
+    /// Trims the ring to honor both caps, evicting oldest records until the
+    /// record count is within `max_records` and the retained bytes are within
+    /// `max_bytes` (whichever binds). Always keeps at least one record so the
+    /// inspector has something to show, even if a single block exceeds the byte
+    /// cap. Byte accounting is per-block, so the count only drops once the
+    /// oldest block becomes fully unreferenced and is released.
     fn evict(&mut self) {
-        while self.records.len() > self.max_records {
+        while self.records.len() > 1
+            && (self.records.len() > self.max_records || self.over_byte_budget())
+        {
             self.records.pop_front();
             self.dropped += 1;
+            // Releasing after each pop keeps `retained_bytes` current so the
+            // byte-budget check on the next iteration sees freed blocks.
+            self.release_unreferenced_blocks();
         }
-        // Drop blocks no longer referenced by the front of the record ring.
+    }
+
+    /// Whether retained raw bytes exceed the optional byte cap.
+    fn over_byte_budget(&self) -> bool {
+        self.max_bytes
+            .is_some_and(|max| self.retained_bytes > max as u64)
+    }
+
+    /// Releases blocks at the front no longer referenced by any record handle,
+    /// decrementing the retained-byte counter as each is dropped.
+    fn release_unreferenced_blocks(&mut self) {
         let oldest_block = self.records.front().map(|h| h.block.global_block_idx);
         while let Some(front) = self.blocks.front() {
             match oldest_block {
                 Some(oldest) if front.global_block_idx >= oldest => break,
                 None => break,
                 _ => {
-                    self.blocks.pop_front();
+                    if let Some(dropped) = self.blocks.pop_front() {
+                        self.retained_bytes -= dropped.bytes.len() as u64;
+                    }
                 }
             }
         }
@@ -908,11 +945,28 @@ impl FilterCtx for RecordCtx<'_> {
 mod tests {
     use super::*;
 
+    /// Builds a block of `record_count` records over `byte_len` raw bytes.
+    fn block(global_block_idx: u64, record_count: usize, byte_len: usize) -> Arc<BlockEntry> {
+        Arc::new(BlockEntry {
+            global_block_idx,
+            bytes: Arc::from(vec![0u8; byte_len]),
+            category: 48,
+            binding: Binding::cat(48, 1, 32),
+            records: (0..record_count)
+                .map(|_| RecordMeta {
+                    items: Vec::new(),
+                    summary: SummaryFields::default(),
+                })
+                .collect(),
+            semantic: OnceLock::new(),
+        })
+    }
+
     #[test]
     fn push_error_creates_category_entry_for_unsupported_cat() {
         // A stream of only unsupported categories should still show a Stats-tab
         // entry with its error count (binding unknown until a block decodes).
-        let mut state = AppState::new("test".to_string(), 100);
+        let mut state = AppState::new("test".to_string(), 100, None);
         state.push_error(DecodeErrorRow {
             global_block_idx: 0,
             category: 200,
@@ -924,5 +978,79 @@ mod tests {
             .expect("entry created on error");
         assert_eq!(stats.errors, 1);
         assert!(stats.binding.is_none());
+    }
+
+    #[test]
+    fn evicts_by_record_count_when_no_byte_cap() {
+        let mut state = AppState::new("t".to_string(), 2, None);
+        for i in 0..5 {
+            state.push_block(block(i, 1, 10));
+        }
+        assert_eq!(state.records.len(), 2);
+        assert_eq!(state.dropped, 3);
+        // Only the blocks still referenced by the ring are retained.
+        assert_eq!(state.blocks.len(), 2);
+        assert_eq!(state.retained_bytes, 20);
+    }
+
+    #[test]
+    fn evicts_by_byte_cap_before_record_cap() {
+        // Record cap is generous (100); the 25-byte budget binds first. Each
+        // block is one record over 10 bytes, so at most 2 fit (20 <= 25 < 30).
+        let mut state = AppState::new("t".to_string(), 100, Some(25));
+        for i in 0..5 {
+            state.push_block(block(i, 1, 10));
+        }
+        assert_eq!(state.records.len(), 2);
+        assert_eq!(state.retained_bytes, 20);
+        assert!(!state.over_byte_budget());
+    }
+
+    #[test]
+    fn byte_eviction_drops_whole_blocks_not_partial_records() {
+        // Two records share each 10-byte block; the byte counter only drops when
+        // a block becomes fully unreferenced, so the ring trims in block units.
+        let mut state = AppState::new("t".to_string(), 100, Some(25));
+        for i in 0..4 {
+            state.push_block(block(i, 2, 10));
+        }
+        // 8 records across 4 blocks = 40 bytes; trimmed to <=25 means 2 blocks
+        // (20 bytes, 4 records).
+        assert_eq!(state.blocks.len(), 2);
+        assert_eq!(state.records.len(), 4);
+        assert_eq!(state.retained_bytes, 20);
+    }
+
+    #[test]
+    fn skips_content_free_blocks() {
+        // A zero-record block (a bare header) must not enter the ring or the
+        // byte budget: it would never be referenced by a record handle, never
+        // be released, and would leak into `blocks`/`retained_bytes`.
+        let mut state = AppState::new("t".to_string(), 100, Some(1024));
+        state.push_block(block(0, 0, 3));
+        assert_eq!(state.records.len(), 0);
+        assert_eq!(state.blocks.len(), 0);
+        assert_eq!(state.retained_bytes, 0);
+
+        // Interleaved with real blocks, only the real one is retained/counted.
+        state.push_block(block(1, 1, 10));
+        state.push_block(block(2, 0, 3));
+        assert_eq!(state.records.len(), 1);
+        assert_eq!(state.blocks.len(), 1);
+        assert_eq!(state.retained_bytes, 10);
+    }
+
+    #[test]
+    fn keeps_at_least_one_record_when_block_exceeds_cap() {
+        // A single block larger than the whole budget must not be evicted to
+        // nothing — the inspector always shows the latest block.
+        let mut state = AppState::new("t".to_string(), 100, Some(8));
+        state.push_block(block(0, 1, 100));
+        state.push_block(block(1, 1, 100));
+        assert_eq!(state.records.len(), 1);
+        assert_eq!(state.blocks.len(), 1);
+        assert_eq!(state.retained_bytes, 100);
+        // The retained record is the most recent one.
+        assert_eq!(state.records.front().unwrap().block.global_block_idx, 1);
     }
 }
