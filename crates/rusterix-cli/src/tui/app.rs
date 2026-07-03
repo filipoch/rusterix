@@ -152,6 +152,8 @@ fn perform_action(state: &mut AppState, engine: Option<&SemanticEngine>, action:
         PendingAction::SaveBlock => {
             export::save_selected_block(state).map(|path| format!("saved {}", path.display()))
         }
+        PendingAction::SaveVisibleBlocks => export::save_visible_blocks(state)
+            .map(|(path, n)| format!("saved {n} blocks to {}", path.display())),
         PendingAction::ExportVisible => export::export_visible(state, engine)
             .map(|(path, n)| format!("exported {n} records to {}", path.display())),
     };

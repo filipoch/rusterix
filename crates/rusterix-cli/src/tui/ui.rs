@@ -749,7 +749,7 @@ fn help_lines() -> Vec<Line<'static>> {
         ),
         ("f / n / N", "find next match / repeat fwd / back"),
         (":", "goto record by # (global index)"),
-        ("s / e", "save block / export visible"),
+        ("s / S / e", "save block / save visible .bin / export text"),
         ("E / C", "Errors tab / Stats tab"),
         ("?", "this help"),
     ];
@@ -862,6 +862,6 @@ fn draw_footer(frame: &mut Frame, area: Rect, state: &AppState) {
         return;
     }
 
-    let footer = "q quit | j/k move | tab dive | / filter | f find | n/N next | : goto | v view | L layout | [ ] tabs | s save | e export | ? help";
+    let footer = "q quit | j/k move | tab dive | / filter | f find | n/N next | : goto | v view | L layout | [ ] tabs | s save | S save all | e export | ? help";
     frame.render_widget(Paragraph::new(footer.fg(theme::DIM)), area);
 }

@@ -65,6 +65,7 @@ pub fn handle_key(state: &mut AppState, key: KeyEvent) {
         KeyCode::Char('n') => state.pending_search = Some(true),
         KeyCode::Char('N') => state.pending_search = Some(false),
         KeyCode::Char('s') => state.pending_action = Some(PendingAction::SaveBlock),
+        KeyCode::Char('S') => state.pending_action = Some(PendingAction::SaveVisibleBlocks),
         KeyCode::Char('e') => state.pending_action = Some(PendingAction::ExportVisible),
         KeyCode::Char('?') => state.overlay = Some(Overlay::Help),
         KeyCode::Char('E') => {

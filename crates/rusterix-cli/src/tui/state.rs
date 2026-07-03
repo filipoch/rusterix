@@ -278,6 +278,8 @@ pub struct Completion {
 pub enum PendingAction {
     /// Save the selected record's raw block to a file.
     SaveBlock,
+    /// Save the visible (filtered) raw blocks to a binary file.
+    SaveVisibleBlocks,
     /// Export the visible (filtered) records to a text file.
     ExportVisible,
 }
