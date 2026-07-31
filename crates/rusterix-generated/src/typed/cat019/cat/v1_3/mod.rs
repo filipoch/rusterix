@@ -2820,7 +2820,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `rsi`."]
         pub fn rsi_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph0(self.raw).and_then(|projected| field_bits(projected, 0u16, 8u16))
+            ph0(self.raw, 0u32).and_then(|projected| field_bits(projected, 0u16, 8u16))
         }
     
         #[doc = "Receiver 1090 MHz"]
@@ -2835,7 +2835,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `rs1090`."]
         pub fn rs1090_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph0(self.raw).and_then(|projected| field_bits(projected, 9u16, 1u16))
+            ph0(self.raw, 0u32).and_then(|projected| field_bits(projected, 9u16, 1u16))
         }
     
         #[doc = "Transmitter 1030 MHz"]
@@ -2850,7 +2850,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `tx1030`."]
         pub fn tx1030_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph0(self.raw).and_then(|projected| field_bits(projected, 10u16, 1u16))
+            ph0(self.raw, 0u32).and_then(|projected| field_bits(projected, 10u16, 1u16))
         }
     
         #[doc = "Transmitter 1090 MHz"]
@@ -2865,7 +2865,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `tx1090`."]
         pub fn tx1090_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph0(self.raw).and_then(|projected| field_bits(projected, 11u16, 1u16))
+            ph0(self.raw, 0u32).and_then(|projected| field_bits(projected, 11u16, 1u16))
         }
     
         #[doc = "RS Status"]
@@ -2880,7 +2880,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `rss`."]
         pub fn rss_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph0(self.raw).and_then(|projected| field_bits(projected, 12u16, 1u16))
+            ph0(self.raw, 0u32).and_then(|projected| field_bits(projected, 12u16, 1u16))
         }
     
         #[doc = "RS Operational"]
@@ -2895,7 +2895,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `rso`."]
         pub fn rso_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph0(self.raw).and_then(|projected| field_bits(projected, 13u16, 1u16))
+            ph0(self.raw, 0u32).and_then(|projected| field_bits(projected, 13u16, 1u16))
         }
     
     }
@@ -2929,7 +2929,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `reftr1`."]
         pub fn reftr1_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph1(self.raw).and_then(|projected| field_bits(projected, 0u16, 2u16))
+            ph1(self.raw, 0u32).and_then(|projected| field_bits(projected, 0u16, 2u16))
         }
     
         #[doc = "Ref Trans 2 Status"]
@@ -2944,7 +2944,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `reftr2`."]
         pub fn reftr2_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph1(self.raw).and_then(|projected| field_bits(projected, 4u16, 2u16))
+            ph1(self.raw, 0u32).and_then(|projected| field_bits(projected, 4u16, 2u16))
         }
     
         #[doc = "Ref Trans 3 Status"]
@@ -2959,7 +2959,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `reftr3`."]
         pub fn reftr3_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph1(self.raw).and_then(|projected| field_bits(projected, 8u16, 2u16))
+            ph1(self.raw, 0u32).and_then(|projected| field_bits(projected, 8u16, 2u16))
         }
     
         #[doc = "Ref Trans 4 Status"]
@@ -2974,7 +2974,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `reftr4`."]
         pub fn reftr4_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph1(self.raw).and_then(|projected| field_bits(projected, 12u16, 2u16))
+            ph1(self.raw, 0u32).and_then(|projected| field_bits(projected, 12u16, 2u16))
         }
     
     }

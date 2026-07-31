@@ -349,7 +349,12 @@ fn render_registry_descriptor_entry(out: &mut String, lowered: &LoweredSpec) {
     .unwrap();
     writeln!(
         out,
-        "            selector_project_bits: {module_alias}::selector_project_bits,"
+        "            selector_entry_repetitive: {module_alias}::SELECTOR_ENTRY_REPETITIVE,"
+    )
+    .unwrap();
+    writeln!(
+        out,
+        "            selector_project_element_bits: {module_alias}::selector_project_element_bits,"
     )
     .unwrap();
     writeln!(

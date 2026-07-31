@@ -2788,7 +2788,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `con`."]
         pub fn con_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph1(self.raw).and_then(|projected| field_bits(projected, 0u16, 2u16))
+            ph1(self.raw, 0u32).and_then(|projected| field_bits(projected, 0u16, 2u16))
         }
     
         #[doc = "No documentation available for I060.PSR."]
@@ -2798,7 +2798,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `psr`."]
         pub fn psr_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph1(self.raw).and_then(|projected| field_bits(projected, 2u16, 1u16))
+            ph1(self.raw, 0u32).and_then(|projected| field_bits(projected, 2u16, 1u16))
         }
     
         #[doc = "No documentation available for I060.SSR."]
@@ -2808,7 +2808,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `ssr`."]
         pub fn ssr_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph1(self.raw).and_then(|projected| field_bits(projected, 3u16, 1u16))
+            ph1(self.raw, 0u32).and_then(|projected| field_bits(projected, 3u16, 1u16))
         }
     
         #[doc = "No documentation available for I060.MDS."]
@@ -2818,7 +2818,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `mds`."]
         pub fn mds_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph1(self.raw).and_then(|projected| field_bits(projected, 4u16, 1u16))
+            ph1(self.raw, 0u32).and_then(|projected| field_bits(projected, 4u16, 1u16))
         }
     
         #[doc = "No documentation available for I060.ADS."]
@@ -2828,7 +2828,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `ads`."]
         pub fn ads_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph1(self.raw).and_then(|projected| field_bits(projected, 5u16, 1u16))
+            ph1(self.raw, 0u32).and_then(|projected| field_bits(projected, 5u16, 1u16))
         }
     
         #[doc = "No documentation available for I060.MLT."]
@@ -2838,7 +2838,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `mlt`."]
         pub fn mlt_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph1(self.raw).and_then(|projected| field_bits(projected, 6u16, 1u16))
+            ph1(self.raw, 0u32).and_then(|projected| field_bits(projected, 6u16, 1u16))
         }
     
         #[doc = "Operational Release Status of the System"]
@@ -2848,7 +2848,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `ops`."]
         pub fn ops_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph1(self.raw).and_then(|projected| field_bits(projected, 8u16, 1u16))
+            ph1(self.raw, 0u32).and_then(|projected| field_bits(projected, 8u16, 1u16))
         }
     
         #[doc = "Data Processor Overload Indicator"]
@@ -2863,7 +2863,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `odp`."]
         pub fn odp_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph1(self.raw).and_then(|projected| field_bits(projected, 9u16, 1u16))
+            ph1(self.raw, 0u32).and_then(|projected| field_bits(projected, 9u16, 1u16))
         }
     
         #[doc = "Transmission Subsystem Overload Status"]
@@ -2878,7 +2878,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `oxt`."]
         pub fn oxt_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph1(self.raw).and_then(|projected| field_bits(projected, 10u16, 1u16))
+            ph1(self.raw, 0u32).and_then(|projected| field_bits(projected, 10u16, 1u16))
         }
     
         #[doc = "Monitoring System Connected Status"]
@@ -2893,7 +2893,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `msc`."]
         pub fn msc_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph1(self.raw).and_then(|projected| field_bits(projected, 11u16, 1u16))
+            ph1(self.raw, 0u32).and_then(|projected| field_bits(projected, 11u16, 1u16))
         }
     
         #[doc = "Time Source Validity"]
@@ -2908,7 +2908,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `tsv`."]
         pub fn tsv_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph1(self.raw).and_then(|projected| field_bits(projected, 12u16, 1u16))
+            ph1(self.raw, 0u32).and_then(|projected| field_bits(projected, 12u16, 1u16))
         }
     
         #[doc = "No Plot Warning"]
@@ -2923,7 +2923,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `npw`."]
         pub fn npw_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph1(self.raw).and_then(|projected| field_bits(projected, 13u16, 1u16))
+            ph1(self.raw, 0u32).and_then(|projected| field_bits(projected, 13u16, 1u16))
         }
     
         #[doc = "Element Populated Bit"]
@@ -2938,7 +2938,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `ep`."]
         pub fn ep_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph1(self.raw).and_then(|projected| field_bits(projected, 16u16, 1u16))
+            ph1(self.raw, 0u32).and_then(|projected| field_bits(projected, 16u16, 1u16))
         }
     
         #[doc = "Test Target Failure Status Values"]
@@ -2953,7 +2953,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `val`."]
         pub fn val_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph1(self.raw).and_then(|projected| field_bits(projected, 17u16, 1u16))
+            ph1(self.raw, 0u32).and_then(|projected| field_bits(projected, 17u16, 1u16))
         }
     
         #[doc = "Element Populated Bit"]
@@ -2963,7 +2963,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `ep_2`."]
         pub fn ep_2_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph1(self.raw).and_then(|projected| field_bits(projected, 18u16, 1u16))
+            ph1(self.raw, 0u32).and_then(|projected| field_bits(projected, 18u16, 1u16))
         }
     
         #[doc = "Indication of Spoofing Attack Values"]
@@ -2978,7 +2978,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `val_2`."]
         pub fn val_2_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph1(self.raw).and_then(|projected| field_bits(projected, 19u16, 1u16))
+            ph1(self.raw, 0u32).and_then(|projected| field_bits(projected, 19u16, 1u16))
         }
     
     }

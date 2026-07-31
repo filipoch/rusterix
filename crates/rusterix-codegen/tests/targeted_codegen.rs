@@ -1121,7 +1121,7 @@ fn codegen_all_categories_emits_raw_alias_module_for_real_cat048_duplicate_pair(
         .expect("deduped raw module should be readable");
 
     assert!(
-        canonical.contains("pub fn selector_project_bits"),
+        canonical.contains("pub fn selector_project_element_bits"),
         "canonical raw module should retain selector projection implementation"
     );
     assert!(
@@ -1289,4 +1289,62 @@ fn targeted_codegen_rewrites_registry_after_nested_contract_spec_change() {
     assert!(second_registry.contains("trigger_frn: 2"));
     assert!(second_registry.contains("profile: ProfileId::Ref"));
     assert!(second_typed.contains("crate::typed::cat048::r#ref::v1_13::spec::TypedRecordBuilder"));
+}
+
+/// A selector addresses one element with one index, so a field under two
+/// repetitions has no unambiguous element to return.
+///
+/// This must stay a codegen failure rather than becoming output that quietly
+/// projects only the outer repetition's first element. Today the rejection comes
+/// from the decode-plan lowering — a repetitive variation has to be fixed-size,
+/// and a repetition is not — so the guard in the projection helper registry is
+/// the second line of defence, not the one this exercises. The test pins the
+/// property, not which layer enforces it.
+#[test]
+fn codegen_rejects_a_field_nested_under_two_repetitions() {
+    let workspace = TempWorkspace::new("rusterix-codegen-nested-repetition");
+    fs::create_dir_all(workspace.root.join("crates/rusterix-generated/src"))
+        .expect("generated output root should be creatable");
+
+    let mut cat_spec = cat_single_item_fixture_spec("cat");
+    // I010 becomes a REP-counted list whose element is itself a REP-counted list.
+    cat_spec["contents"]["catalogue"][0]["rule"] = json!({
+        "tag": "ContextFree",
+        "contents": {
+            "tag": "Repetitive",
+            "contents": {
+                "type": {"tag": "RepetitiveRegular", "contents": {"byteSize": 1}},
+                "variation": {
+                    "tag": "Repetitive",
+                    "contents": {
+                        "type": {"tag": "RepetitiveRegular", "contents": {"byteSize": 1}},
+                        "variation": {
+                            "tag": "Element",
+                            "contents": {
+                                "bitSize": 8,
+                                "rule": {"tag": "ContextFree", "contents": {"tag": "ContentRaw", "contents": []}}
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    });
+    write_json(&workspace.root.join(CAT_SPEC_PATH), &cat_spec);
+    write_json(
+        &workspace.root.join(REF_SPEC_PATH),
+        &ref_single_item_fixture_spec("ref"),
+    );
+
+    let err = run_in_dir(
+        vec!["--all-categories".to_string()].into_iter(),
+        &workspace.root,
+    )
+    .expect_err("codegen should reject a doubly-nested repetition")
+    .to_string();
+    assert!(
+        err.contains("repetitive variation must be fixed-size")
+            || err.contains("nests 2 repetitive levels"),
+        "error should point at the nested repetition, got: {err}"
+    );
 }

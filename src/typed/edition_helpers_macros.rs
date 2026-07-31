@@ -221,7 +221,8 @@ macro_rules! typed_generated_runtime_consts {
                 selector_entry_scales: $generated_raw::SELECTOR_ENTRY_SCALE,
                 selector_entry_constraints: $generated_raw::SELECTOR_ENTRY_CONSTRAINTS,
                 selector_entry_bit_len_hint: $generated_raw::SELECTOR_ENTRY_BIT_LEN_HINT,
-                selector_project_bits: $generated_raw::selector_project_bits,
+                selector_entry_repetitive: $generated_raw::SELECTOR_ENTRY_REPETITIVE,
+                selector_project_element_bits: $generated_raw::selector_project_element_bits,
                 decode_variable_item_boundary: $generated_raw::decode_variable_item_boundary,
                 nested_couplings: GENERATED_NESTED_COUPLINGS,
             };
@@ -285,7 +286,8 @@ macro_rules! typed_generated_runtime_consts {
                 selector_entry_scales: $default_ref_generated::SELECTOR_ENTRY_SCALE,
                 selector_entry_constraints: $default_ref_generated::SELECTOR_ENTRY_CONSTRAINTS,
                 selector_entry_bit_len_hint: $default_ref_generated::SELECTOR_ENTRY_BIT_LEN_HINT,
-                selector_project_bits: $default_ref_generated::selector_project_bits,
+                selector_entry_repetitive: $default_ref_generated::SELECTOR_ENTRY_REPETITIVE,
+                selector_project_element_bits: $default_ref_generated::selector_project_element_bits,
                 decode_variable_item_boundary: $default_ref_generated::decode_variable_item_boundary,
                 nested_couplings: &[],
             };
@@ -327,7 +329,8 @@ macro_rules! typed_generated_runtime_consts {
                 selector_entry_scales: $generated_raw::SELECTOR_ENTRY_SCALE,
                 selector_entry_constraints: $generated_raw::SELECTOR_ENTRY_CONSTRAINTS,
                 selector_entry_bit_len_hint: $generated_raw::SELECTOR_ENTRY_BIT_LEN_HINT,
-                selector_project_bits: $generated_raw::selector_project_bits,
+                selector_entry_repetitive: $generated_raw::SELECTOR_ENTRY_REPETITIVE,
+                selector_project_element_bits: $generated_raw::selector_project_element_bits,
                 decode_variable_item_boundary: $generated_raw::decode_variable_item_boundary,
                 nested_couplings: GENERATED_NESTED_COUPLINGS,
             };

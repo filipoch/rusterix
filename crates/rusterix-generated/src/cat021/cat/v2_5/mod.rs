@@ -37,6 +37,7 @@ pub use super::v2_3::{
     SELECTOR_ENTRY_ITEM_INDEX,
     SELECTOR_ENTRY_ITEM_TOKEN,
     SELECTOR_ENTRY_PATH,
+    SELECTOR_ENTRY_REPETITIVE,
     SELECTOR_ENTRY_RUNTIME_FIELD_ID,
     SELECTOR_ENTRY_SCALE,
     SELECTOR_ENTRY_SIGNEDNESS,
@@ -55,5 +56,5 @@ pub use super::v2_3::{
     UAP_CASE_0_FSPEC_RUN_VARIABLE,
     UAP_SELECTOR,
     decode_variable_item_boundary,
-    selector_project_bits,
+    selector_project_element_bits,
 };

@@ -1,6 +1,7 @@
 use serde_json::Value;
 
 use super::*;
+use crate::render::selectors::is_repetitive_projection_step;
 use crate::render::typed::docs::{render_doc_attributes, typed_field_doc_text};
 use crate::render::typed::naming::{identifier_with_suffix, typed_field_setter_name};
 
@@ -16,6 +17,19 @@ pub(super) fn render_typed_field_getters(
         let bits_name = identifier_with_suffix(field_name, "_bits");
         let bit_layout = typed_field_bit_layout(ctx.field_bits_lookup, item.item_idx, &field.path);
         let projection = field.projection.as_ref();
+        // These accessors read one item view, so a field reached through a
+        // repetition is the first element's. Say so on the accessor: the
+        // selector path (`decode`, the TUI) reports every element, and a reader
+        // comparing the two would otherwise see them disagree with no
+        // explanation.
+        if projection.is_some_and(|plan| plan.steps.iter().any(is_repetitive_projection_step)) {
+            render_doc_attributes(
+                out,
+                indent,
+                "Reads the first element only; this item repeats. Use a selector \
+                 (`selector_project_element_bits`) to reach the others.",
+            );
+        }
         let scale_bits = typed_field_lsb_scale_bits(field);
         let semantic = typed_field_semantic_value_kind(
             field,
@@ -104,7 +118,7 @@ pub(super) fn render_typed_field_getters(
                     out,
                     indent + 1,
                     &format!(
-                        "{helper_alias}(self.raw).and_then(|projected| field_bits(projected, {}u16, {}u16))",
+                        "{helper_alias}(self.raw, 0u32).and_then(|projected| field_bits(projected, {}u16, {}u16))",
                         projection.bit_offset, projection.bit_len
                     ),
                 );
@@ -197,6 +211,13 @@ pub(super) fn render_typed_field_setters(
                 write_indented_line(out, indent + 1, "Ok(self)");
                 write_indented_line(out, indent, "}");
             }
+            // Renders for no field in the current corpus, and that is a property
+            // of the specs rather than a gap here: a fixed-layout signed field
+            // always carries an LSB scale and so lands in `ScaledF64Signed`,
+            // while the plain signed integers (CAT008 I036/I038/I050/I100,
+            // CAT009 I030/I080) sit on repetitive element views, which get no
+            // setters at all because `ensure_slot_for_bits` addresses an item,
+            // not an element. Writing those needs element-aware slots first.
             TypedFieldSemanticValueKind::SignedI8
             | TypedFieldSemanticValueKind::SignedI16
             | TypedFieldSemanticValueKind::SignedI32

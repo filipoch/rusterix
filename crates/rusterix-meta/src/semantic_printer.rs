@@ -79,8 +79,19 @@ impl SemanticRecord {
             return writeln!(out, "  (no projected fields)");
         }
         for (item, fields) in &self.items {
-            writeln!(out, "  {item}")?;
+            // A repetitive item is headed by its element count and its fields
+            // are grouped under an `[n]` marker per element, so the reader can
+            // see how many elements there are without counting lines.
+            match element_count(fields) {
+                Some(count) => writeln!(out, "  {item}  ({count} {})", element_noun(count))?,
+                None => writeln!(out, "  {item}")?,
+            }
+            let mut current_element = None;
             for field in fields {
+                if field.element.is_some() && field.element != current_element {
+                    current_element = field.element;
+                    writeln!(out, "    [{}]", field.element.unwrap_or(0))?;
+                }
                 render_text_field(out, &field.field, &field.value)?;
             }
         }
@@ -99,6 +110,9 @@ impl SemanticRecord {
 pub struct SemanticField {
     pub field: String,
     pub value: FieldValue,
+    /// Which element of a repetitive item this value came from; `None` for
+    /// items that do not repeat.
+    pub element: Option<u32>,
 }
 
 impl SemanticRecordPrinter {
@@ -266,10 +280,14 @@ impl SemanticBlock {
     }
 }
 
+/// One projected value: which element of a repetitive item it came from, its
+/// field name, and the value itself.
+type PrettyRow = (Option<u32>, String, FieldValue);
+
 #[derive(Default)]
 struct PrettySink {
-    // record_idx -> item -> (field, rendered_value)
-    rows: BTreeMap<usize, BTreeMap<String, Vec<(String, FieldValue)>>>,
+    // record_idx -> item -> rows
+    rows: BTreeMap<usize, BTreeMap<String, Vec<PrettyRow>>>,
 }
 
 impl TypedOutputSink for PrettySink {
@@ -281,9 +299,21 @@ impl TypedOutputSink for PrettySink {
     fn on_typed_value(
         &mut self,
         record_idx: usize,
+        rule_idx: usize,
+        selector: &str,
+        target: &str,
+        value: &FieldValue,
+    ) -> Result<(), ApplyError> {
+        self.on_typed_element_value(record_idx, rule_idx, selector, target, None, value)
+    }
+
+    fn on_typed_element_value(
+        &mut self,
+        record_idx: usize,
         _rule_idx: usize,
         selector: &str,
         _target: &str,
+        element: Option<u32>,
         value: &FieldValue,
     ) -> Result<(), ApplyError> {
         let (_, item, field) = split_selector(selector)?;
@@ -292,7 +322,7 @@ impl TypedOutputSink for PrettySink {
             .or_default()
             .entry(item.to_owned())
             .or_default()
-            .push((field.to_owned(), value.clone()));
+            .push((element, field.to_owned(), value.clone()));
         Ok(())
     }
 }
@@ -312,9 +342,17 @@ impl PrettySink {
             let mut semantic_items = BTreeMap::<String, Vec<SemanticField>>::new();
             for (item, fields) in items {
                 let mut semantic_fields = Vec::<SemanticField>::with_capacity(fields.len());
-                for (field, value) in fields {
-                    semantic_fields.push(SemanticField { field, value });
+                for (element, field, value) in fields {
+                    semantic_fields.push(SemanticField {
+                        field,
+                        value,
+                        element,
+                    });
                 }
+                // Rules are applied field-by-field, so a repetitive item arrives
+                // grouped by field. Regroup by element so each element reads as
+                // one unit.
+                semantic_fields.sort_by_key(|field| field.element);
                 applied_rules_printed = applied_rules_printed.saturating_add(semantic_fields.len());
                 semantic_items.insert(item, semantic_fields);
             }
@@ -338,6 +376,31 @@ impl PrettySink {
     }
 }
 
+/// Number of elements an item's fields span, or `None` when the item is not
+/// itself a repetition.
+///
+/// Every field has to carry an element for the item to be an N-element list. A
+/// compound that merely *contains* a repetitive subitem also carries fields
+/// belonging to the compound itself, and heading it `(N elements)` would say the
+/// whole item repeats N times. Those items get no count; the per-element `[n]`
+/// markers still separate the repeating part.
+fn element_count(fields: &[SemanticField]) -> Option<u32> {
+    if fields.is_empty() || fields.iter().any(|field| field.element.is_none()) {
+        return None;
+    }
+    fields
+        .iter()
+        .filter_map(|field| field.element)
+        .max()
+        .map(|highest| highest.saturating_add(1))
+}
+
+/// A repetitive item carrying one element is common — an FX chain that never
+/// continued — so the count reads as prose rather than as `(1 elements)`.
+pub(crate) fn element_noun(count: u32) -> &'static str {
+    if count == 1 { "element" } else { "elements" }
+}
+
 fn record_json_value(record: &SemanticRecord) -> Value {
     let mut record_json = serde_json::Map::new();
     let record_idx_value = match u64::try_from(record.record_idx) {
@@ -352,6 +415,12 @@ fn record_json_value(record: &SemanticRecord) -> Value {
             let mut field_json = serde_json::Map::new();
             field_json.insert("field".to_owned(), Value::String(field.field.clone()));
             field_json.insert("value".to_owned(), field_value_to_json(&field.value));
+            // Only repetitive items carry an element index, so output for every
+            // other item keeps exactly the shape it had before repetitions were
+            // rendered.
+            if let Some(element) = field.element {
+                field_json.insert("element".to_owned(), Value::from(element));
+            }
             fields_json.push(Value::Object(field_json));
         }
         items_json.insert(item.clone(), Value::Array(fields_json));

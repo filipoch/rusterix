@@ -1,4 +1,4 @@
-use super::selectors::{SelectorBitSource, SelectorEntrySpec};
+use super::selectors::{SelectorBitSource, SelectorEntrySpec, selector_entry_is_repetitive};
 use super::*;
 
 struct SelectorRenderData {
@@ -374,12 +374,24 @@ fn render_selector_entry_tables(out: &mut String, selector_data: &SelectorRender
             .map(|entry| entry.bit_len_hint)
             .collect::<Vec<_>>(),
     );
+    // Marks selectors whose item repeats, so callers know an element index is
+    // meaningful rather than inferring it from how many elements happened to be
+    // present in one record.
+    render_bool_slice(
+        out,
+        "SELECTOR_ENTRY_REPETITIVE",
+        &selector_data
+            .selector_entries
+            .iter()
+            .map(selector_entry_is_repetitive)
+            .collect::<Vec<_>>(),
+    );
 }
 
 fn render_selector_projection_fn(out: &mut String, selector_data: &SelectorRenderData) {
     writeln!(
         out,
-        "pub fn selector_project_bits<'a>(selector_idx: u16, frn_to_raw_item: &'a [Option<&'a [u8]>]) -> Option<SelectorBitSlice<'a>> {{"
+        "pub fn selector_project_element_bits<'a>(selector_idx: u16, frn_to_raw_item: &'a [Option<&'a [u8]>], element_idx: u32) -> Option<SelectorBitSlice<'a>> {{"
     )
     .unwrap();
     writeln!(out, "    match selector_idx {{").unwrap();
@@ -401,6 +413,15 @@ fn render_selector_projection_case(out: &mut String, indent: usize, entry: &Sele
             return;
         }
         SelectorBitSource::WholeItem => {
+            // The whole item is the source either because nothing repeats — one
+            // element only, so anything past index 0 means the caller has walked
+            // off the end — or because a repetitive step inside the projection
+            // plan will consume the index below.
+            if !selector_entry_is_repetitive(entry) {
+                write_indented_line(out, indent, "if element_idx > 0 {");
+                write_indented_line(out, indent + 1, "return None;");
+                write_indented_line(out, indent, "}");
+            }
             write_indented_line(
                 out,
                 indent,
@@ -423,7 +444,7 @@ fn render_selector_projection_case(out: &mut String, indent: usize, entry: &Sele
                 out,
                 indent,
                 &format!(
-                    "let raw = crate::shared::typed::projection_repetitive_regular_first(raw, usize::try_from({elem_bytes}u32).ok()?)?;"
+                    "let raw = crate::shared::typed::projection_repetitive_regular_nth(raw, usize::try_from({elem_bytes}u32).ok()?, element_idx)?;"
                 ),
             );
         }
@@ -440,7 +461,7 @@ fn render_selector_projection_case(out: &mut String, indent: usize, entry: &Sele
                 out,
                 indent,
                 &format!(
-                    "let raw = crate::shared::typed::projection_repetitive_fx_first(raw, usize::try_from({chunk_bytes}u32).ok()?)?;"
+                    "let raw = crate::shared::typed::projection_repetitive_fx_nth(raw, usize::try_from({chunk_bytes}u32).ok()?, element_idx)?;"
                 ),
             );
         }
@@ -453,7 +474,7 @@ fn render_selector_projection_case(out: &mut String, indent: usize, entry: &Sele
             out,
             indent,
             &format!(
-                "let projected = crate::shared_typed_projection_helpers::{helper_name}(raw)?;"
+                "let projected = crate::shared_typed_projection_helpers::{helper_name}(raw, element_idx)?;"
             ),
         );
     } else {

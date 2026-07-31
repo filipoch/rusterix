@@ -1,3 +1,4 @@
+use super::selectors::is_repetitive_projection_step;
 use super::*;
 use crate::GeneratedArtifact;
 
@@ -1360,20 +1361,59 @@ fn render_shared_helpers_module() -> &'static str {
             raw: &[u8],
             elem_bytes: usize,
         ) -> Option<&[u8]> {
+            projection_repetitive_regular_nth(raw, elem_bytes, 0)
+        }
+
+        /// Element `element_idx` of a REP-counted repetitive item, or `None`
+        /// once the index reaches the repetition count.
+        #[inline(always)]
+        pub fn projection_repetitive_regular_nth(
+            raw: &[u8],
+            elem_bytes: usize,
+            element_idx: u32,
+        ) -> Option<&[u8]> {
             let rep = usize::from(*raw.first()?);
-            if rep == 0 {
+            let idx = usize::try_from(element_idx).ok()?;
+            if idx >= rep {
                 return None;
             }
-            let end = 1usize.checked_add(elem_bytes)?;
-            raw.get(1..end)
+            let start = 1usize.checked_add(idx.checked_mul(elem_bytes)?)?;
+            let end = start.checked_add(elem_bytes)?;
+            raw.get(start..end)
         }
 
         #[inline(always)]
         pub fn projection_repetitive_fx_first(raw: &[u8], chunk_bytes: usize) -> Option<&[u8]> {
+            projection_repetitive_fx_nth(raw, chunk_bytes, 0)
+        }
+
+        /// Chunk `element_idx` of an FX-chained repetitive item.
+        ///
+        /// Chunks are fixed width, so the offset is arithmetic. `raw` is the
+        /// slice the structural decode produced by following the FX chain to its
+        /// end, so it holds whole chunks and nothing after them: a chunk that
+        /// fits inside it is a chunk that exists. Checking the preceding chunk's
+        /// FX bit keeps the local invariant without rescanning the chain, which
+        /// is what made walking every element quadratic in the element count.
+        #[inline(always)]
+        pub fn projection_repetitive_fx_nth(
+            raw: &[u8],
+            chunk_bytes: usize,
+            element_idx: u32,
+        ) -> Option<&[u8]> {
             if chunk_bytes == 0 {
                 return None;
             }
-            raw.get(0..chunk_bytes)
+            let index = usize::try_from(element_idx).ok()?;
+            let start = index.checked_mul(chunk_bytes)?;
+            if index > 0 {
+                let previous = raw.get(start.checked_sub(chunk_bytes)?..start)?;
+                if (previous[chunk_bytes - 1] & 0x01) == 0 {
+                    return None;
+                }
+            }
+            let end = start.checked_add(chunk_bytes)?;
+            raw.get(start..end)
         }
 
         #[inline(always)]
@@ -1797,6 +1837,25 @@ fn collect_shared_typed_projection_helper_registry(
                 let Some(projection) = field.projection.as_ref() else {
                     continue;
                 };
+                // A selector addresses elements with a single index, so a field
+                // buried under two repetitions has no unambiguous element to
+                // return. Unreachable while a repetitive variation is required to
+                // be fixed-size — a repetition is not — but that rule lives in
+                // the decode-plan lowering, far from here; keep the check so
+                // relaxing it surfaces as an error instead of as output that
+                // silently projects only the outer repetition's first element.
+                let repetitive_levels = projection
+                    .steps
+                    .iter()
+                    .filter(|step| is_repetitive_projection_step(step))
+                    .count();
+                if repetitive_levels > 1 {
+                    return Err(format!(
+                        "cat{:03} {} typed projection for `{}` nests {repetitive_levels} repetitive levels; \
+                         selector element indexing addresses one",
+                        lowered.category, lowered.profile, field.path
+                    ));
+                }
                 let name = shared_typed_projection_helper_fn_name(
                     &projection.steps,
                     projection.extended_chain,
@@ -1838,7 +1897,7 @@ fn render_shared_typed_projection_helper_module(
         &mut out,
         &[
             "#[allow(unused_imports)]",
-            "use crate::shared::typed::{projection_compound_bit_set, projection_repetitive_fx_first, projection_repetitive_regular_first, projection_take_compound_presence};",
+            "use crate::shared::typed::{projection_compound_bit_set, projection_repetitive_fx_first, projection_repetitive_fx_nth, projection_repetitive_regular_first, projection_repetitive_regular_nth, projection_take_compound_presence};",
         ],
     );
 
@@ -1915,12 +1974,17 @@ fn render_shared_typed_projection_helper_entry(
     out: &mut String,
     entry: &ProjectionHelperRegistryEntry,
 ) {
+    let element_param = if indexed_repetitive_step(&entry.steps).is_some() {
+        "element_idx"
+    } else {
+        "_element_idx"
+    };
     write_indented_line(out, 1, "#[inline(always)]");
     write_indented_line(
         out,
         1,
         &format!(
-            "pub(crate) fn {}(raw: &[u8]) -> Option<&[u8]> {{",
+            "pub(crate) fn {}(raw: &[u8], {element_param}: u32) -> Option<&[u8]> {{",
             entry.name
         ),
     );
@@ -1928,6 +1992,13 @@ fn render_shared_typed_projection_helper_entry(
     write_indented_line(out, 2, "Some(projected)");
     write_indented_line(out, 1, "}");
     writeln!(out).unwrap();
+}
+
+/// The repetitive step an element index addresses. Step lists carrying more than
+/// one repetitive level are rejected when the registry is collected, so there is
+/// never a choice to make here.
+fn indexed_repetitive_step(steps: &[TypedProjectionStep]) -> Option<usize> {
+    steps.iter().position(is_repetitive_projection_step)
 }
 
 fn render_shared_projection_helper_steps(
@@ -1940,25 +2011,32 @@ fn render_shared_projection_helper_steps(
     } else {
         write_indented_line(out, indent, "let mut projected = raw;");
     }
+    let indexed_step = indexed_repetitive_step(steps);
     for (step_idx, step) in steps.iter().enumerate() {
         match step {
             TypedProjectionStep::RepetitiveRegularFirst { elem_bytes } => {
-                write_indented_line(
-                    out,
-                    indent,
-                    &format!(
+                let line = if indexed_step == Some(step_idx) {
+                    format!(
+                        "projected = projection_repetitive_regular_nth(projected, usize::try_from({elem_bytes}u32).ok()?, element_idx)?;"
+                    )
+                } else {
+                    format!(
                         "projected = projection_repetitive_regular_first(projected, usize::try_from({elem_bytes}u32).ok()?)?;"
-                    ),
-                );
+                    )
+                };
+                write_indented_line(out, indent, &line);
             }
             TypedProjectionStep::RepetitiveFxFirst { chunk_bytes } => {
-                write_indented_line(
-                    out,
-                    indent,
-                    &format!(
+                let line = if indexed_step == Some(step_idx) {
+                    format!(
+                        "projected = projection_repetitive_fx_nth(projected, usize::try_from({chunk_bytes}u32).ok()?, element_idx)?;"
+                    )
+                } else {
+                    format!(
                         "projected = projection_repetitive_fx_first(projected, usize::try_from({chunk_bytes}u32).ok()?)?;"
-                    ),
-                );
+                    )
+                };
+                write_indented_line(out, indent, &line);
             }
             TypedProjectionStep::CompoundSubitem {
                 max_map_bytes,

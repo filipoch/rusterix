@@ -1,13 +1,21 @@
 use crate::{
-    ApplyError, ApplyOptions, ApplyReport, BindingRef, CompiledTypedRule, MetaError,
+    ApplyError, ApplyOptions, ApplyPolicy, ApplyReport, BindingRef, CompiledTypedRule, MetaError,
     RuleSkipDiagnostic, RuleSpec, SelectorCompiler, SkipReason, TypedOutputSink, apply_hook_result,
-    apply_value_result, build_record_item_slots, build_typed_rules_by_field_id,
-    classify_typed_bds_selector_kind, compare_compiled_typed_rules,
-    field_value_from_bits_with_selector, finish_event_apply_decode,
+    build_record_item_slots, build_typed_rules_by_field_id, classify_typed_bds_selector_kind,
+    compare_compiled_typed_rules, field_value_from_bits_with_selector, finish_event_apply_decode,
     implicit_default_ref_cat_editions_for_key, parse_rule_selector_and_target,
     supports_decode_binding_for_key, typed_value_is_empty_icao6,
 };
-use rusterix_core::{SelectorProjectBitsFn, SpecKey};
+use rusterix_core::{SelectorProjectElementBitsFn, SpecKey};
+
+/// Hard ceiling on elements read from one repetitive item.
+///
+/// An element occupies at least one octet and an item cannot outgrow the data
+/// block holding it, whose length field is a `u16`, so no well-formed item can
+/// reach this — it exists only so a malformed projection cannot loop forever.
+/// Deliberately not a smaller number such as 255: that bounds a REP-counted
+/// item, but an FX chain of one-octet chunks is bounded only by the block.
+const MAX_REPETITION_ELEMENTS: u32 = u16::MAX as u32 + 1;
 use rusterix_runtime::{
     Binding, BoundDecoder, DecodedDataBlockView, Edition, bds::BdsI250CarrierCategory,
 };
@@ -28,8 +36,13 @@ pub struct CompiledTypedExtractionPlan {
     pub(crate) rules_by_field_id: crate::FieldRuleDispatchIndex,
     pub(crate) implicit_default_ref_cat_editions: Vec<Edition>,
     pub(crate) typed_bds_selector_kinds: Vec<TypedBdsSelectorKind>,
-    pub(crate) has_non_runtime_rules: bool,
-    pub(crate) selector_project_bits: SelectorProjectBitsFn,
+    /// Whether these rules have to go through the view path. The event path is
+    /// driven by runtime field callbacks, which deliver one value per field —
+    /// enough for a rule that names a runtime field of a non-repeating item, and
+    /// not enough for anything else.
+    pub(crate) requires_view_apply: bool,
+    pub(crate) selector_project_element_bits: SelectorProjectElementBitsFn,
+    pub(crate) selector_entry_repetitive: &'static [bool],
 }
 
 impl CompiledTypedExtractionPlan {
@@ -81,9 +94,20 @@ impl CompiledTypedExtractionPlan {
         }
         debug_assert_eq!(compiled_rules.len(), typed_bds_selector_kinds.len());
         let rules_by_field_id = build_typed_rules_by_field_id(key.profile, &compiled_rules);
-        let has_non_runtime_rules = compiled_rules
-            .iter()
-            .any(|rule| rule.field.runtime_field_id == crate::RUNTIME_FIELD_ABSENT);
+        // A repetitive selector yields one value per element, which a runtime
+        // field callback cannot express, so it needs the view path even when it
+        // does name a runtime field. No generated repetitive selector carries a
+        // runtime field id today, making the second term redundant — state it
+        // anyway, so the two paths cannot start disagreeing silently if one ever
+        // does.
+        let requires_view_apply = compiled_rules.iter().any(|rule| {
+            rule.field.runtime_field_id == crate::RUNTIME_FIELD_ABSENT
+                || descriptor
+                    .selector_entry_repetitive
+                    .get(usize::from(rule.field.selector_idx))
+                    .copied()
+                    .unwrap_or(false)
+        });
         let implicit_default_ref_cat_editions =
             implicit_default_ref_cat_editions_for_key(compiler.meta, key);
 
@@ -94,8 +118,9 @@ impl CompiledTypedExtractionPlan {
             rules_by_field_id,
             implicit_default_ref_cat_editions,
             typed_bds_selector_kinds,
-            has_non_runtime_rules,
-            selector_project_bits: descriptor.selector_project_bits,
+            requires_view_apply,
+            selector_project_element_bits: descriptor.selector_project_element_bits,
+            selector_entry_repetitive: descriptor.selector_entry_repetitive,
         })
     }
 
@@ -122,27 +147,70 @@ impl CompiledTypedExtractionPlan {
             .iter()
             .zip(self.typed_bds_selector_kinds.iter().copied())
         {
-            let Some(bits) = (self.selector_project_bits)(rule.field.selector_idx, &record_slots)
-            else {
-                continue;
+            // A repetitive item yields one value per element; everything else
+            // stops after index 0. Walking until the projection is exhausted
+            // handles both without the plan needing the repetition count.
+            let repetitive = self
+                .selector_entry_repetitive
+                .get(usize::from(rule.field.selector_idx))
+                .copied()
+                .unwrap_or(false);
+
+            // Probing index 1 only to be told `None` would double the projection
+            // cost of every field of every record, so a non-repetitive selector
+            // stops after the one element it can have.
+            let element_limit = if repetitive {
+                MAX_REPETITION_ELEMENTS
+            } else {
+                1
             };
-            let typed_value =
-                field_value_from_bits_with_selector(bits, &rule.field, bds_selector_kind);
-            if typed_value_is_empty_icao6(&typed_value) {
-                continue;
-            }
-            if apply_value_result(
-                out.on_typed_value(
+
+            let mut rule_applied = false;
+            let mut rule_rejected = false;
+
+            for element_idx in 0..element_limit {
+                let Some(bits) = (self.selector_project_element_bits)(
+                    rule.field.selector_idx,
+                    &record_slots,
+                    element_idx,
+                ) else {
+                    break;
+                };
+                let typed_value =
+                    field_value_from_bits_with_selector(bits, &rule.field, bds_selector_kind);
+                if typed_value_is_empty_icao6(&typed_value) {
+                    continue;
+                }
+                match out.on_typed_element_value(
                     record_idx,
                     rule.source_rule_idx,
                     &rule.selector,
                     &rule.target,
+                    repetitive.then_some(element_idx),
                     &typed_value,
-                ),
-                options.policy,
-                &mut report,
-            )? {
+                ) {
+                    Ok(()) => rule_applied = true,
+                    Err(error) => match options.policy {
+                        ApplyPolicy::Strict => return Err(error),
+                        // The sink has rejected this rule; feeding it the
+                        // remaining elements would only repeat the rejection.
+                        ApplyPolicy::BestEffort => {
+                            rule_rejected = true;
+                            break;
+                        }
+                    },
+                }
+            }
+
+            // Counted per rule, not per element: a rule that fills thirty
+            // elements is still one applied rule, so these stay comparable with
+            // the raw plan's counts and one rejection stays one diagnostic
+            // rather than one per element.
+            if rule_rejected {
+                report.skipped_rules += 1;
                 emit_sink_error_skip(out, record_idx, rule);
+            } else if rule_applied {
+                report.applied_rules += 1;
             }
         }
 
@@ -157,7 +225,7 @@ impl CompiledTypedExtractionPlan {
         options: ApplyOptions,
         out: &mut dyn TypedOutputSink,
     ) -> Result<(usize, ApplyReport), ApplyError> {
-        if self.has_non_runtime_rules {
+        if self.requires_view_apply {
             let (view, decode_report) = decoder.decode_view_block_with_report(bytes)?;
             let mut report = ApplyReport::default();
             for record_idx in 0..view.record_count() {

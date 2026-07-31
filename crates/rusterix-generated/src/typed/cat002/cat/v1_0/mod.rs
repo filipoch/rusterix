@@ -2778,13 +2778,14 @@ pub mod spec {
         #[doc = "Remark: Due to the diversity in hardware design and requirement of"]
         #[doc = "present and future radar stations, it is felt impractical to attempt to"]
         #[doc = "define the individual bits."]
+        #[doc = "Reads the first element only; this item repeats. Use a selector (`selector_project_element_bits`) to reach the others."]
         pub fn i050(&self) -> Option<u8> {
             self.i050_bits().and_then(|bits| bits_to_u64(bits.bytes(), bits.bit_offset(), bits.bit_len())).and_then(|value| u8::try_from(value).ok())
         }
     
         #[doc = "Raw bit-slice accessor for `i050`."]
         pub fn i050_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph0(self.raw).and_then(|projected| field_bits(projected, 0u16, 7u16))
+            ph0(self.raw, 0u32).and_then(|projected| field_bits(projected, 0u16, 7u16))
         }
     
     }
@@ -2862,13 +2863,14 @@ pub mod spec {
         #[doc = "2. Only the structure of this Data Item is defined, no attempt is made to"]
         #[doc = "standardise its contents, in order not to hamper any application or future"]
         #[doc = "development."]
+        #[doc = "Reads the first element only; this item repeats. Use a selector (`selector_project_element_bits`) to reach the others."]
         pub fn i060(&self) -> Option<u8> {
             self.i060_bits().and_then(|bits| bits_to_u64(bits.bytes(), bits.bit_offset(), bits.bit_len())).and_then(|value| u8::try_from(value).ok())
         }
     
         #[doc = "Raw bit-slice accessor for `i060`."]
         pub fn i060_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph0(self.raw).and_then(|projected| field_bits(projected, 0u16, 7u16))
+            ph0(self.raw, 0u32).and_then(|projected| field_bits(projected, 0u16, 7u16))
         }
     
     }
@@ -2940,7 +2942,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `a`."]
         pub fn a_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph1(self.raw).and_then(|projected| field_bits(projected, 0u16, 1u16))
+            ph1(self.raw, 0u32).and_then(|projected| field_bits(projected, 0u16, 1u16))
         }
     
         #[doc = "No documentation available for I070[].IDENT."]
@@ -2950,7 +2952,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `ident`."]
         pub fn ident_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph1(self.raw).and_then(|projected| field_bits(projected, 1u16, 5u16))
+            ph1(self.raw, 0u32).and_then(|projected| field_bits(projected, 1u16, 5u16))
         }
     
         #[doc = "No documentation available for I070[].COUNTER."]
@@ -2961,7 +2963,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `counter`."]
         pub fn counter_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph1(self.raw).and_then(|projected| field_bits(projected, 6u16, 10u16))
+            ph1(self.raw, 0u32).and_then(|projected| field_bits(projected, 6u16, 10u16))
         }
     
     }
@@ -3192,13 +3194,14 @@ pub mod spec {
         #[doc = "Warning/error condition values 1-63 are reserved for common"]
         #[doc = "Standard use, whereas the values 64-127 are application"]
         #[doc = "dependent."]
+        #[doc = "Reads the first element only; this item repeats. Use a selector (`selector_project_element_bits`) to reach the others."]
         pub fn i080(&self) -> Option<u8> {
             self.i080_bits().and_then(|bits| bits_to_u64(bits.bytes(), bits.bit_offset(), bits.bit_len())).and_then(|value| u8::try_from(value).ok())
         }
     
         #[doc = "Raw bit-slice accessor for `i080`."]
         pub fn i080_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph0(self.raw).and_then(|projected| field_bits(projected, 0u16, 7u16))
+            ph0(self.raw, 0u32).and_then(|projected| field_bits(projected, 0u16, 7u16))
         }
     
     }

@@ -390,6 +390,9 @@ fn validate_descriptor_shape(descriptor: &RuntimeSpecDescriptor) -> Result<(), M
         || descriptor.selector_entry_scales.len() != selector_entry_len
         || descriptor.selector_entry_constraints.len() != selector_entry_len
         || descriptor.selector_entry_bit_len_hint.len() != selector_entry_len
+        // Load-bearing, not decorative: a short table reads as `false` and would
+        // silently stop a repetitive item after its first element.
+        || descriptor.selector_entry_repetitive.len() != selector_entry_len
     {
         return Err(MetaError::InvalidDescriptor {
             key: descriptor.key,

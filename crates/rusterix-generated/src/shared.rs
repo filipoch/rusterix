@@ -791,20 +791,59 @@ mod shared {
             raw: &[u8],
             elem_bytes: usize,
         ) -> Option<&[u8]> {
+            projection_repetitive_regular_nth(raw, elem_bytes, 0)
+        }
+
+        /// Element `element_idx` of a REP-counted repetitive item, or `None`
+        /// once the index reaches the repetition count.
+        #[inline(always)]
+        pub fn projection_repetitive_regular_nth(
+            raw: &[u8],
+            elem_bytes: usize,
+            element_idx: u32,
+        ) -> Option<&[u8]> {
             let rep = usize::from(*raw.first()?);
-            if rep == 0 {
+            let idx = usize::try_from(element_idx).ok()?;
+            if idx >= rep {
                 return None;
             }
-            let end = 1usize.checked_add(elem_bytes)?;
-            raw.get(1..end)
+            let start = 1usize.checked_add(idx.checked_mul(elem_bytes)?)?;
+            let end = start.checked_add(elem_bytes)?;
+            raw.get(start..end)
         }
 
         #[inline(always)]
         pub fn projection_repetitive_fx_first(raw: &[u8], chunk_bytes: usize) -> Option<&[u8]> {
+            projection_repetitive_fx_nth(raw, chunk_bytes, 0)
+        }
+
+        /// Chunk `element_idx` of an FX-chained repetitive item.
+        ///
+        /// Chunks are fixed width, so the offset is arithmetic. `raw` is the
+        /// slice the structural decode produced by following the FX chain to its
+        /// end, so it holds whole chunks and nothing after them: a chunk that
+        /// fits inside it is a chunk that exists. Checking the preceding chunk's
+        /// FX bit keeps the local invariant without rescanning the chain, which
+        /// is what made walking every element quadratic in the element count.
+        #[inline(always)]
+        pub fn projection_repetitive_fx_nth(
+            raw: &[u8],
+            chunk_bytes: usize,
+            element_idx: u32,
+        ) -> Option<&[u8]> {
             if chunk_bytes == 0 {
                 return None;
             }
-            raw.get(0..chunk_bytes)
+            let index = usize::try_from(element_idx).ok()?;
+            let start = index.checked_mul(chunk_bytes)?;
+            if index > 0 {
+                let previous = raw.get(start.checked_sub(chunk_bytes)?..start)?;
+                if (previous[chunk_bytes - 1] & 0x01) == 0 {
+                    return None;
+                }
+            }
+            let end = start.checked_add(chunk_bytes)?;
+            raw.get(start..end)
         }
 
         #[inline(always)]

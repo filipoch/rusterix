@@ -4936,7 +4936,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `momu`."]
         pub fn momu_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph28(self.raw).and_then(|projected| field_bits(projected, 0u16, 2u16))
+            ph28(self.raw, 0u32).and_then(|projected| field_bits(projected, 0u16, 2u16))
         }
     
         #[doc = "Target Taxonomy"]
@@ -4951,7 +4951,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `ttax`."]
         pub fn ttax_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph28(self.raw).and_then(|projected| field_bits(projected, 2u16, 2u16))
+            ph28(self.raw, 0u32).and_then(|projected| field_bits(projected, 2u16, 2u16))
         }
     
         #[doc = "Scanning Direction"]
@@ -4966,7 +4966,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `scd`."]
         pub fn scd_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph28(self.raw).and_then(|projected| field_bits(projected, 4u16, 2u16))
+            ph28(self.raw, 0u32).and_then(|projected| field_bits(projected, 4u16, 2u16))
         }
     
     }
@@ -5062,13 +5062,14 @@ pub mod spec {
         #[doc = "of the remaining values of this data item shall be defined in a"]
         #[doc = "local Interface Control Document."]
         #[doc = "Note 5: The value of “0” must not be assigned."]
+        #[doc = "Reads the first element only; this item repeats. Use a selector (`selector_project_element_bits`) to reach the others."]
         pub fn i030(&self) -> Option<u8> {
             self.i030_bits().and_then(|bits| bits_to_u64(bits.bytes(), bits.bit_offset(), bits.bit_len())).and_then(|value| u8::try_from(value).ok())
         }
     
         #[doc = "Raw bit-slice accessor for `i030`."]
         pub fn i030_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph9(self.raw).and_then(|projected| field_bits(projected, 0u16, 7u16))
+            ph9(self.raw, 0u32).and_then(|projected| field_bits(projected, 0u16, 7u16))
         }
     
     }
@@ -5237,7 +5238,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `biz`."]
         pub fn biz_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph28(self.raw).and_then(|projected| field_bits(projected, 0u16, 1u16))
+            ph28(self.raw, 0u32).and_then(|projected| field_bits(projected, 0u16, 1u16))
         }
     
         #[doc = "No documentation available for I170.BAZ."]
@@ -5247,7 +5248,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `baz`."]
         pub fn baz_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph28(self.raw).and_then(|projected| field_bits(projected, 1u16, 1u16))
+            ph28(self.raw, 0u32).and_then(|projected| field_bits(projected, 1u16, 1u16))
         }
     
         #[doc = "No documentation available for I170.TUR."]
@@ -5257,7 +5258,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `tur`."]
         pub fn tur_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph28(self.raw).and_then(|projected| field_bits(projected, 2u16, 1u16))
+            ph28(self.raw, 0u32).and_then(|projected| field_bits(projected, 2u16, 1u16))
         }
     
         #[doc = "Coasted - Position"]
@@ -5272,7 +5273,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `cstp`."]
         pub fn cstp_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph28(self.raw).and_then(|projected| field_bits(projected, 4u16, 1u16))
+            ph28(self.raw, 0u32).and_then(|projected| field_bits(projected, 4u16, 1u16))
         }
     
         #[doc = "Coasted – Height"]
@@ -5287,7 +5288,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `csth`."]
         pub fn csth_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph28(self.raw).and_then(|projected| field_bits(projected, 5u16, 1u16))
+            ph28(self.raw, 0u32).and_then(|projected| field_bits(projected, 5u16, 1u16))
         }
     
         #[doc = "Confirmed vs. Tentative Track"]
@@ -5302,7 +5303,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `cnf`."]
         pub fn cnf_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph28(self.raw).and_then(|projected| field_bits(projected, 6u16, 1u16))
+            ph28(self.raw, 0u32).and_then(|projected| field_bits(projected, 6u16, 1u16))
         }
     
     }
@@ -5392,7 +5393,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `len`."]
         pub fn len_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph30(self.raw).and_then(|projected| field_bits(projected, 0u16, 16u16))
+            ph30(self.raw, 0u32).and_then(|projected| field_bits(projected, 0u16, 16u16))
         }
     
         #[doc = "Target Width"]
@@ -5414,7 +5415,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `wdt`."]
         pub fn wdt_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph35(self.raw).and_then(|projected| field_bits(projected, 0u16, 16u16))
+            ph35(self.raw, 0u32).and_then(|projected| field_bits(projected, 0u16, 16u16))
         }
     
         #[doc = "Target Height"]
@@ -5436,7 +5437,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `hgt`."]
         pub fn hgt_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph26(self.raw).and_then(|projected| field_bits(projected, 0u16, 16u16))
+            ph26(self.raw, 0u32).and_then(|projected| field_bits(projected, 0u16, 16u16))
         }
     
         #[doc = "Target Orientation"]
@@ -5461,7 +5462,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `ort`."]
         pub fn ort_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph41(self.raw).and_then(|projected| field_bits(projected, 0u16, 16u16))
+            ph41(self.raw, 0u32).and_then(|projected| field_bits(projected, 0u16, 16u16))
         }
     
     }
@@ -5557,7 +5558,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `cls`."]
         pub fn cls_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph24(self.raw).and_then(|projected| field_bits(projected, 0u16, 9u16))
+            ph24(self.raw, 0u32).and_then(|projected| field_bits(projected, 0u16, 9u16))
         }
     
         #[doc = "Probability"]
@@ -5573,7 +5574,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `prb`."]
         pub fn prb_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph24(self.raw).and_then(|projected| field_bits(projected, 9u16, 7u16))
+            ph24(self.raw, 0u32).and_then(|projected| field_bits(projected, 9u16, 7u16))
         }
     
     }
@@ -5675,7 +5676,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `latitude`."]
         pub fn latitude_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph12(self.raw).and_then(|projected| field_bits(projected, 0u16, 32u16))
+            ph12(self.raw, 0u32).and_then(|projected| field_bits(projected, 0u16, 32u16))
         }
     
         #[doc = "Longitude in WGS-84, in Two’s complement."]
@@ -5689,7 +5690,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `longitude`."]
         pub fn longitude_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph12(self.raw).and_then(|projected| field_bits(projected, 32u16, 32u16))
+            ph12(self.raw, 0u32).and_then(|projected| field_bits(projected, 32u16, 32u16))
         }
     
         #[doc = "Horizontal position resolution of the target in"]
@@ -5704,7 +5705,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `rshpx`."]
         pub fn rshpx_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph3(self.raw).and_then(|projected| field_bits(projected, 0u16, 16u16))
+            ph3(self.raw, 0u32).and_then(|projected| field_bits(projected, 0u16, 16u16))
         }
     
         #[doc = "Horizontal position resolution of the target in"]
@@ -5719,7 +5720,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `rshpy`."]
         pub fn rshpy_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph3(self.raw).and_then(|projected| field_bits(projected, 16u16, 16u16))
+            ph3(self.raw, 0u32).and_then(|projected| field_bits(projected, 16u16, 16u16))
         }
     
         #[doc = "Correlation of horizontal position resolution"]
@@ -5733,7 +5734,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `corshpxy`."]
         pub fn corshpxy_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph3(self.raw).and_then(|projected| field_bits(projected, 32u16, 8u16))
+            ph3(self.raw, 0u32).and_then(|projected| field_bits(projected, 32u16, 8u16))
         }
     
         #[doc = "Standard Deviation of horizontal position of the"]
@@ -5749,7 +5750,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `sdhpx`."]
         pub fn sdhpx_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph39(self.raw).and_then(|projected| field_bits(projected, 0u16, 16u16))
+            ph39(self.raw, 0u32).and_then(|projected| field_bits(projected, 0u16, 16u16))
         }
     
         #[doc = "Standard Deviation of horizontal position of the"]
@@ -5765,7 +5766,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `sdhpy`."]
         pub fn sdhpy_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph39(self.raw).and_then(|projected| field_bits(projected, 16u16, 16u16))
+            ph39(self.raw, 0u32).and_then(|projected| field_bits(projected, 16u16, 16u16))
         }
     
         #[doc = "Correlation of standard deviation of horizontal"]
@@ -5779,7 +5780,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `cosdhpxy`."]
         pub fn cosdhpxy_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph39(self.raw).and_then(|projected| field_bits(projected, 32u16, 8u16))
+            ph39(self.raw, 0u32).and_then(|projected| field_bits(projected, 32u16, 8u16))
         }
     
     }
@@ -5822,7 +5823,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `gh`."]
         pub fn gh_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph31(self.raw).and_then(|projected| field_bits(projected, 0u16, 24u16))
+            ph31(self.raw, 0u32).and_then(|projected| field_bits(projected, 0u16, 24u16))
         }
     
         #[doc = "Geometric Height Resolution"]
@@ -5844,7 +5845,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `rsgh`."]
         pub fn rsgh_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph10(self.raw).and_then(|projected| field_bits(projected, 0u16, 24u16))
+            ph10(self.raw, 0u32).and_then(|projected| field_bits(projected, 0u16, 24u16))
         }
     
         #[doc = "Geometric Height Precision"]
@@ -5866,7 +5867,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `sdgh`."]
         pub fn sdgh_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph49(self.raw).and_then(|projected| field_bits(projected, 0u16, 24u16))
+            ph49(self.raw, 0u32).and_then(|projected| field_bits(projected, 0u16, 24u16))
         }
     
         #[doc = "Upper confidence interval for Geometric Height (67%)"]
@@ -5880,7 +5881,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `uci6`."]
         pub fn uci6_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph13(self.raw).and_then(|projected| field_bits(projected, 0u16, 12u16))
+            ph13(self.raw, 0u32).and_then(|projected| field_bits(projected, 0u16, 12u16))
         }
     
         #[doc = "Lower confidence interval for Geometric Height (67%)"]
@@ -5894,7 +5895,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `lci6`."]
         pub fn lci6_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph13(self.raw).and_then(|projected| field_bits(projected, 12u16, 12u16))
+            ph13(self.raw, 0u32).and_then(|projected| field_bits(projected, 12u16, 12u16))
         }
     
         #[doc = "Upper confidence interval for Geometric Height (95%)"]
@@ -5908,7 +5909,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `uci9`."]
         pub fn uci9_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph50(self.raw).and_then(|projected| field_bits(projected, 0u16, 12u16))
+            ph50(self.raw, 0u32).and_then(|projected| field_bits(projected, 0u16, 12u16))
         }
     
         #[doc = "Lower confidence interval for Geometric Height (95%)"]
@@ -5922,7 +5923,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `lci9`."]
         pub fn lci9_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph50(self.raw).and_then(|projected| field_bits(projected, 12u16, 12u16))
+            ph50(self.raw, 0u32).and_then(|projected| field_bits(projected, 12u16, 12u16))
         }
     
         #[doc = "Correlation of Geometric Height converted into"]
@@ -5937,7 +5938,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `x`."]
         pub fn x_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph33(self.raw).and_then(|projected| field_bits(projected, 0u16, 8u16))
+            ph33(self.raw, 0u32).and_then(|projected| field_bits(projected, 0u16, 8u16))
         }
     
         #[doc = "Correlation of Geometric Height converted into"]
@@ -5952,7 +5953,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `y`."]
         pub fn y_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph33(self.raw).and_then(|projected| field_bits(projected, 8u16, 8u16))
+            ph33(self.raw, 0u32).and_then(|projected| field_bits(projected, 8u16, 8u16))
         }
     
         #[doc = "Correlation of Geometric Height converted into"]
@@ -5967,7 +5968,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `x_2`."]
         pub fn x_2_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph44(self.raw).and_then(|projected| field_bits(projected, 0u16, 8u16))
+            ph44(self.raw, 0u32).and_then(|projected| field_bits(projected, 0u16, 8u16))
         }
     
         #[doc = "Correlation of Geometric Height converted into"]
@@ -5982,7 +5983,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `y_2`."]
         pub fn y_2_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph44(self.raw).and_then(|projected| field_bits(projected, 8u16, 8u16))
+            ph44(self.raw, 0u32).and_then(|projected| field_bits(projected, 8u16, 8u16))
         }
     
         #[doc = "Correlation of Geometric Height converted into"]
@@ -5997,7 +5998,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `x_3`."]
         pub fn x_3_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph25(self.raw).and_then(|projected| field_bits(projected, 0u16, 8u16))
+            ph25(self.raw, 0u32).and_then(|projected| field_bits(projected, 0u16, 8u16))
         }
     
         #[doc = "Correlation of Geometric Height converted into"]
@@ -6012,7 +6013,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `y_3`."]
         pub fn y_3_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph25(self.raw).and_then(|projected| field_bits(projected, 8u16, 8u16))
+            ph25(self.raw, 0u32).and_then(|projected| field_bits(projected, 8u16, 8u16))
         }
     
     }
@@ -6046,7 +6047,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `x`."]
         pub fn x_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph15(self.raw).and_then(|projected| field_bits(projected, 0u16, 20u16))
+            ph15(self.raw, 0u32).and_then(|projected| field_bits(projected, 0u16, 20u16))
         }
     
         #[doc = "Horizontal Velocity in (Y-component), in Two’s"]
@@ -6061,7 +6062,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `y`."]
         pub fn y_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph15(self.raw).and_then(|projected| field_bits(projected, 20u16, 20u16))
+            ph15(self.raw, 0u32).and_then(|projected| field_bits(projected, 20u16, 20u16))
         }
     
         #[doc = "Horizontal velocity resolution of the target in"]
@@ -6076,7 +6077,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `x_2`."]
         pub fn x_2_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph11(self.raw).and_then(|projected| field_bits(projected, 0u16, 16u16))
+            ph11(self.raw, 0u32).and_then(|projected| field_bits(projected, 0u16, 16u16))
         }
     
         #[doc = "Horizontal velocity resolution of the target in"]
@@ -6091,7 +6092,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `y_2`."]
         pub fn y_2_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph11(self.raw).and_then(|projected| field_bits(projected, 16u16, 16u16))
+            ph11(self.raw, 0u32).and_then(|projected| field_bits(projected, 16u16, 16u16))
         }
     
         #[doc = "Correlation of horizontal position resolution of"]
@@ -6105,7 +6106,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `corshvxy`."]
         pub fn corshvxy_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph11(self.raw).and_then(|projected| field_bits(projected, 32u16, 8u16))
+            ph11(self.raw, 0u32).and_then(|projected| field_bits(projected, 32u16, 8u16))
         }
     
         #[doc = "Standard Deviation of horizontal velocity"]
@@ -6120,7 +6121,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `x_3`."]
         pub fn x_3_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph51(self.raw).and_then(|projected| field_bits(projected, 0u16, 16u16))
+            ph51(self.raw, 0u32).and_then(|projected| field_bits(projected, 0u16, 16u16))
         }
     
         #[doc = "Standard Deviation of horizontal velocity"]
@@ -6135,7 +6136,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `y_3`."]
         pub fn y_3_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph51(self.raw).and_then(|projected| field_bits(projected, 16u16, 16u16))
+            ph51(self.raw, 0u32).and_then(|projected| field_bits(projected, 16u16, 16u16))
         }
     
         #[doc = "Correlation of standard deviation of horizontal"]
@@ -6149,7 +6150,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `cohvxy`."]
         pub fn cohvxy_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph51(self.raw).and_then(|projected| field_bits(projected, 32u16, 8u16))
+            ph51(self.raw, 0u32).and_then(|projected| field_bits(projected, 32u16, 8u16))
         }
     
         #[doc = "Correlation of Horizontal Velocity (X-component)"]
@@ -6164,7 +6165,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `cohvxhpx`."]
         pub fn cohvxhpx_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph40(self.raw).and_then(|projected| field_bits(projected, 0u16, 8u16))
+            ph40(self.raw, 0u32).and_then(|projected| field_bits(projected, 0u16, 8u16))
         }
     
         #[doc = "Correlation of Horizontal Velocity (X-component)"]
@@ -6179,7 +6180,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `cohvxhpy`."]
         pub fn cohvxhpy_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph40(self.raw).and_then(|projected| field_bits(projected, 8u16, 8u16))
+            ph40(self.raw, 0u32).and_then(|projected| field_bits(projected, 8u16, 8u16))
         }
     
         #[doc = "Correlation of Horizontal Velocity (Y-component)"]
@@ -6194,7 +6195,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `cohvyhpx`."]
         pub fn cohvyhpx_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph40(self.raw).and_then(|projected| field_bits(projected, 16u16, 8u16))
+            ph40(self.raw, 0u32).and_then(|projected| field_bits(projected, 16u16, 8u16))
         }
     
         #[doc = "Correlation of Horizontal Velocity (Y-component)"]
@@ -6209,7 +6210,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `cohvyhpy`."]
         pub fn cohvyhpy_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph40(self.raw).and_then(|projected| field_bits(projected, 24u16, 8u16))
+            ph40(self.raw, 0u32).and_then(|projected| field_bits(projected, 24u16, 8u16))
         }
     
     }
@@ -6243,7 +6244,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `x`."]
         pub fn x_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph4(self.raw).and_then(|projected| field_bits(projected, 0u16, 12u16))
+            ph4(self.raw, 0u32).and_then(|projected| field_bits(projected, 0u16, 12u16))
         }
     
         #[doc = "Horizontal Acceleration (Y-component), in Two’s"]
@@ -6258,7 +6259,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `y`."]
         pub fn y_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph4(self.raw).and_then(|projected| field_bits(projected, 12u16, 12u16))
+            ph4(self.raw, 0u32).and_then(|projected| field_bits(projected, 12u16, 12u16))
         }
     
         #[doc = "Standard Deviation of Horizontal Acceleration"]
@@ -6273,7 +6274,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `x_2`."]
         pub fn x_2_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph6(self.raw).and_then(|projected| field_bits(projected, 0u16, 12u16))
+            ph6(self.raw, 0u32).and_then(|projected| field_bits(projected, 0u16, 12u16))
         }
     
         #[doc = "Standard Deviation of Horizontal Acceleration"]
@@ -6288,7 +6289,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `y_2`."]
         pub fn y_2_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph6(self.raw).and_then(|projected| field_bits(projected, 12u16, 12u16))
+            ph6(self.raw, 0u32).and_then(|projected| field_bits(projected, 12u16, 12u16))
         }
     
         #[doc = "Correlation of standard deviation of Horizontal"]
@@ -6303,7 +6304,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `cohaxy`."]
         pub fn cohaxy_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph6(self.raw).and_then(|projected| field_bits(projected, 24u16, 8u16))
+            ph6(self.raw, 0u32).and_then(|projected| field_bits(projected, 24u16, 8u16))
         }
     
         #[doc = "Correlation of Horizontal Acceleration"]
@@ -6318,7 +6319,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `cohaxhpx`."]
         pub fn cohaxhpx_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph29(self.raw).and_then(|projected| field_bits(projected, 0u16, 8u16))
+            ph29(self.raw, 0u32).and_then(|projected| field_bits(projected, 0u16, 8u16))
         }
     
         #[doc = "Correlation of Horizontal Acceleration"]
@@ -6333,7 +6334,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `cohaxhpy`."]
         pub fn cohaxhpy_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph29(self.raw).and_then(|projected| field_bits(projected, 8u16, 8u16))
+            ph29(self.raw, 0u32).and_then(|projected| field_bits(projected, 8u16, 8u16))
         }
     
         #[doc = "Correlation of Horizontal Acceleration"]
@@ -6348,7 +6349,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `cohayhpx`."]
         pub fn cohayhpx_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph29(self.raw).and_then(|projected| field_bits(projected, 16u16, 8u16))
+            ph29(self.raw, 0u32).and_then(|projected| field_bits(projected, 16u16, 8u16))
         }
     
         #[doc = "Correlation of Horizontal Acceleration"]
@@ -6363,7 +6364,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `coayhpy`."]
         pub fn coayhpy_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph29(self.raw).and_then(|projected| field_bits(projected, 24u16, 8u16))
+            ph29(self.raw, 0u32).and_then(|projected| field_bits(projected, 24u16, 8u16))
         }
     
         #[doc = "Correlation of Horizontal Acceleration"]
@@ -6378,7 +6379,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `cohaxhvx`."]
         pub fn cohaxhvx_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph37(self.raw).and_then(|projected| field_bits(projected, 0u16, 8u16))
+            ph37(self.raw, 0u32).and_then(|projected| field_bits(projected, 0u16, 8u16))
         }
     
         #[doc = "Correlation of Horizontal Acceleration"]
@@ -6393,7 +6394,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `cohaxhvy`."]
         pub fn cohaxhvy_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph37(self.raw).and_then(|projected| field_bits(projected, 8u16, 8u16))
+            ph37(self.raw, 0u32).and_then(|projected| field_bits(projected, 8u16, 8u16))
         }
     
         #[doc = "Correlation of Horizontal Acceleration"]
@@ -6408,7 +6409,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `cohayhvx`."]
         pub fn cohayhvx_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph37(self.raw).and_then(|projected| field_bits(projected, 16u16, 8u16))
+            ph37(self.raw, 0u32).and_then(|projected| field_bits(projected, 16u16, 8u16))
         }
     
         #[doc = "Correlation of Horizontal Acceleration"]
@@ -6423,7 +6424,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `cohayhvy`."]
         pub fn cohayhvy_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph37(self.raw).and_then(|projected| field_bits(projected, 24u16, 8u16))
+            ph37(self.raw, 0u32).and_then(|projected| field_bits(projected, 24u16, 8u16))
         }
     
     }
@@ -6468,7 +6469,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `vv`."]
         pub fn vv_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph4(self.raw).and_then(|projected| field_bits(projected, 0u16, 24u16))
+            ph4(self.raw, 0u32).and_then(|projected| field_bits(projected, 0u16, 24u16))
         }
     
         #[doc = "Vertical Velocity Resolution"]
@@ -6492,7 +6493,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `rsvv`."]
         pub fn rsvv_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph34(self.raw).and_then(|projected| field_bits(projected, 0u16, 16u16))
+            ph34(self.raw, 0u32).and_then(|projected| field_bits(projected, 0u16, 16u16))
         }
     
         #[doc = "Standard Deviation of Vertical Velocity"]
@@ -6506,7 +6507,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `sdvv`."]
         pub fn sdvv_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph2(self.raw).and_then(|projected| field_bits(projected, 0u16, 16u16))
+            ph2(self.raw, 0u32).and_then(|projected| field_bits(projected, 0u16, 16u16))
         }
     
         #[doc = "Correlation of Vertical Velocity and Geometric"]
@@ -6520,7 +6521,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `covvgh`."]
         pub fn covvgh_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph2(self.raw).and_then(|projected| field_bits(projected, 16u16, 8u16))
+            ph2(self.raw, 0u32).and_then(|projected| field_bits(projected, 16u16, 8u16))
         }
     
         #[doc = "Correlation of Vertical Velocity and Horizontal"]
@@ -6534,7 +6535,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `x`."]
         pub fn x_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph48(self.raw).and_then(|projected| field_bits(projected, 0u16, 8u16))
+            ph48(self.raw, 0u32).and_then(|projected| field_bits(projected, 0u16, 8u16))
         }
     
         #[doc = "Correlation of Vertical Velocity and Horizontal"]
@@ -6548,7 +6549,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `y`."]
         pub fn y_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph48(self.raw).and_then(|projected| field_bits(projected, 8u16, 8u16))
+            ph48(self.raw, 0u32).and_then(|projected| field_bits(projected, 8u16, 8u16))
         }
     
         #[doc = "Correlation of Vertical Velocity and Horizontal"]
@@ -6562,7 +6563,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `x_2`."]
         pub fn x_2_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph16(self.raw).and_then(|projected| field_bits(projected, 0u16, 8u16))
+            ph16(self.raw, 0u32).and_then(|projected| field_bits(projected, 0u16, 8u16))
         }
     
         #[doc = "Correlation of Vertical Velocity and Horizontal"]
@@ -6576,7 +6577,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `y_2`."]
         pub fn y_2_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph16(self.raw).and_then(|projected| field_bits(projected, 8u16, 8u16))
+            ph16(self.raw, 0u32).and_then(|projected| field_bits(projected, 8u16, 8u16))
         }
     
         #[doc = "Correlation of Vertical and Horizontal Acceleration"]
@@ -6590,7 +6591,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `x_3`."]
         pub fn x_3_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph22(self.raw).and_then(|projected| field_bits(projected, 0u16, 8u16))
+            ph22(self.raw, 0u32).and_then(|projected| field_bits(projected, 0u16, 8u16))
         }
     
         #[doc = "Correlation of Vertical Velocity and Horizontal"]
@@ -6604,7 +6605,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `y_3`."]
         pub fn y_3_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph22(self.raw).and_then(|projected| field_bits(projected, 8u16, 8u16))
+            ph22(self.raw, 0u32).and_then(|projected| field_bits(projected, 8u16, 8u16))
         }
     
     }
@@ -6650,7 +6651,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `va`."]
         pub fn va_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph30(self.raw).and_then(|projected| field_bits(projected, 0u16, 16u16))
+            ph30(self.raw, 0u32).and_then(|projected| field_bits(projected, 0u16, 16u16))
         }
     
         #[doc = "Standard Deviation of Vertical Acceleration"]
@@ -6664,7 +6665,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `sdva`."]
         pub fn sdva_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph46(self.raw).and_then(|projected| field_bits(projected, 0u16, 16u16))
+            ph46(self.raw, 0u32).and_then(|projected| field_bits(projected, 0u16, 16u16))
         }
     
         #[doc = "Correlation of Vertical Acceleration and Geometric"]
@@ -6678,7 +6679,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `covagh`."]
         pub fn covagh_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph46(self.raw).and_then(|projected| field_bits(projected, 16u16, 8u16))
+            ph46(self.raw, 0u32).and_then(|projected| field_bits(projected, 16u16, 8u16))
         }
     
         #[doc = "Correlation of Vertical Acceleration and Vertical"]
@@ -6692,7 +6693,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `covavv`."]
         pub fn covavv_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph46(self.raw).and_then(|projected| field_bits(projected, 24u16, 8u16))
+            ph46(self.raw, 0u32).and_then(|projected| field_bits(projected, 24u16, 8u16))
         }
     
         #[doc = "Correlation of Vertical Acceleration and Horizontal"]
@@ -6706,7 +6707,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `x`."]
         pub fn x_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph20(self.raw).and_then(|projected| field_bits(projected, 0u16, 8u16))
+            ph20(self.raw, 0u32).and_then(|projected| field_bits(projected, 0u16, 8u16))
         }
     
         #[doc = "Correlation of Vertical Acceleration and Horizontal"]
@@ -6720,7 +6721,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `y`."]
         pub fn y_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph20(self.raw).and_then(|projected| field_bits(projected, 8u16, 8u16))
+            ph20(self.raw, 0u32).and_then(|projected| field_bits(projected, 8u16, 8u16))
         }
     
         #[doc = "Correlation of Vertical Acceleration and Horizontal"]
@@ -6734,7 +6735,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `x_2`."]
         pub fn x_2_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph43(self.raw).and_then(|projected| field_bits(projected, 0u16, 8u16))
+            ph43(self.raw, 0u32).and_then(|projected| field_bits(projected, 0u16, 8u16))
         }
     
         #[doc = "Correlation of Vertical Acceleration and Horizontal"]
@@ -6748,7 +6749,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `y_2`."]
         pub fn y_2_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph43(self.raw).and_then(|projected| field_bits(projected, 8u16, 8u16))
+            ph43(self.raw, 0u32).and_then(|projected| field_bits(projected, 8u16, 8u16))
         }
     
         #[doc = "Correlation of Vertical Acceleration and Horizontal"]
@@ -6762,7 +6763,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `x_3`."]
         pub fn x_3_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph14(self.raw).and_then(|projected| field_bits(projected, 0u16, 8u16))
+            ph14(self.raw, 0u32).and_then(|projected| field_bits(projected, 0u16, 8u16))
         }
     
         #[doc = "Correlation of Vertical Acceleration and Horizontal"]
@@ -6776,7 +6777,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `y_3`."]
         pub fn y_3_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph14(self.raw).and_then(|projected| field_bits(projected, 8u16, 8u16))
+            ph14(self.raw, 0u32).and_then(|projected| field_bits(projected, 8u16, 8u16))
         }
     
     }
@@ -6846,7 +6847,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `i480`."]
         pub fn i480_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph24(self.raw).and_then(|projected| field_bits(projected, 0u16, 40u16))
+            ph24(self.raw, 0u32).and_then(|projected| field_bits(projected, 0u16, 40u16))
         }
     
     }
@@ -6943,7 +6944,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `r`."]
         pub fn r_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph31(self.raw).and_then(|projected| field_bits(projected, 0u16, 24u16))
+            ph31(self.raw, 0u32).and_then(|projected| field_bits(projected, 0u16, 24u16))
         }
     
         #[doc = "Range Resolution"]
@@ -6970,7 +6971,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `rsr`."]
         pub fn rsr_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph10(self.raw).and_then(|projected| field_bits(projected, 0u16, 24u16))
+            ph10(self.raw, 0u32).and_then(|projected| field_bits(projected, 0u16, 24u16))
         }
     
         #[doc = "Range Precision"]
@@ -6992,7 +6993,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `sdr`."]
         pub fn sdr_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph49(self.raw).and_then(|projected| field_bits(projected, 0u16, 24u16))
+            ph49(self.raw, 0u32).and_then(|projected| field_bits(projected, 0u16, 24u16))
         }
     
         #[doc = "Range Rate"]
@@ -7017,7 +7018,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `rr`."]
         pub fn rr_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph13(self.raw).and_then(|projected| field_bits(projected, 0u16, 24u16))
+            ph13(self.raw, 0u32).and_then(|projected| field_bits(projected, 0u16, 24u16))
         }
     
         #[doc = "Range Rate Resolution"]
@@ -7041,7 +7042,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `rsrr`."]
         pub fn rsrr_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph50(self.raw).and_then(|projected| field_bits(projected, 0u16, 24u16))
+            ph50(self.raw, 0u32).and_then(|projected| field_bits(projected, 0u16, 24u16))
         }
     
         #[doc = "Standard Deviation of Range Rate"]
@@ -7055,7 +7056,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `sdrr`."]
         pub fn sdrr_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph42(self.raw).and_then(|projected| field_bits(projected, 0u16, 24u16))
+            ph42(self.raw, 0u32).and_then(|projected| field_bits(projected, 0u16, 24u16))
         }
     
         #[doc = "Correlation of Range Rate and Range, in Two’s"]
@@ -7069,7 +7070,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `corrr`."]
         pub fn corrr_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph42(self.raw).and_then(|projected| field_bits(projected, 24u16, 8u16))
+            ph42(self.raw, 0u32).and_then(|projected| field_bits(projected, 24u16, 8u16))
         }
     
         #[doc = "Range Acceleration"]
@@ -7091,7 +7092,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `ra`."]
         pub fn ra_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph8(self.raw).and_then(|projected| field_bits(projected, 0u16, 16u16))
+            ph8(self.raw, 0u32).and_then(|projected| field_bits(projected, 0u16, 16u16))
         }
     
         #[doc = "Standard Deviation of Range Acceleration"]
@@ -7105,7 +7106,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `sdra`."]
         pub fn sdra_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph47(self.raw).and_then(|projected| field_bits(projected, 0u16, 16u16))
+            ph47(self.raw, 0u32).and_then(|projected| field_bits(projected, 0u16, 16u16))
         }
     
         #[doc = "Correlation of Range Acceleration and Range,"]
@@ -7119,7 +7120,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `corar`."]
         pub fn corar_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph47(self.raw).and_then(|projected| field_bits(projected, 16u16, 8u16))
+            ph47(self.raw, 0u32).and_then(|projected| field_bits(projected, 16u16, 8u16))
         }
     
         #[doc = "Correlation of Range Acceleration and Range Rate,"]
@@ -7133,7 +7134,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `corarr`."]
         pub fn corarr_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph47(self.raw).and_then(|projected| field_bits(projected, 24u16, 8u16))
+            ph47(self.raw, 0u32).and_then(|projected| field_bits(projected, 24u16, 8u16))
         }
     
     }
@@ -7185,7 +7186,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `dv`."]
         pub fn dv_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph31(self.raw).and_then(|projected| field_bits(projected, 0u16, 24u16))
+            ph31(self.raw, 0u32).and_then(|projected| field_bits(projected, 0u16, 24u16))
         }
     
         #[doc = "Precision of Doppler Velocity"]
@@ -7207,7 +7208,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `sddv`."]
         pub fn sddv_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph45(self.raw).and_then(|projected| field_bits(projected, 0u16, 16u16))
+            ph45(self.raw, 0u32).and_then(|projected| field_bits(projected, 0u16, 16u16))
         }
     
         #[doc = "Doppler Acceleration"]
@@ -7241,7 +7242,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `da`."]
         pub fn da_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph18(self.raw).and_then(|projected| field_bits(projected, 0u16, 16u16))
+            ph18(self.raw, 0u32).and_then(|projected| field_bits(projected, 0u16, 16u16))
         }
     
         #[doc = "Standard Deviation of Doppler Acceleration"]
@@ -7255,7 +7256,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `sdda`."]
         pub fn sdda_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph52(self.raw).and_then(|projected| field_bits(projected, 0u16, 16u16))
+            ph52(self.raw, 0u32).and_then(|projected| field_bits(projected, 0u16, 16u16))
         }
     
         #[doc = "Correlation of Doppler Acceleration and Doppler"]
@@ -7269,7 +7270,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `codadv`."]
         pub fn codadv_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph52(self.raw).and_then(|projected| field_bits(projected, 16u16, 8u16))
+            ph52(self.raw, 0u32).and_then(|projected| field_bits(projected, 16u16, 8u16))
         }
     
         #[doc = "Correlation of Doppler Velocity and Range"]
@@ -7285,7 +7286,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `codvr`."]
         pub fn codvr_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph0(self.raw).and_then(|projected| field_bits(projected, 0u16, 8u16))
+            ph0(self.raw, 0u32).and_then(|projected| field_bits(projected, 0u16, 8u16))
         }
     
         #[doc = "Correlation of Doppler Velocity and Range Rate"]
@@ -7300,7 +7301,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `codvrr`."]
         pub fn codvrr_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph23(self.raw).and_then(|projected| field_bits(projected, 0u16, 8u16))
+            ph23(self.raw, 0u32).and_then(|projected| field_bits(projected, 0u16, 8u16))
         }
     
         #[doc = "Correlation of Doppler Velocity and Range Acceleration"]
@@ -7316,7 +7317,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `codvra`."]
         pub fn codvra_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph32(self.raw).and_then(|projected| field_bits(projected, 0u16, 8u16))
+            ph32(self.raw, 0u32).and_then(|projected| field_bits(projected, 0u16, 8u16))
         }
     
         #[doc = "Correlation of Doppler Acceleration and Range"]
@@ -7332,7 +7333,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `codar`."]
         pub fn codar_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph7(self.raw).and_then(|projected| field_bits(projected, 0u16, 8u16))
+            ph7(self.raw, 0u32).and_then(|projected| field_bits(projected, 0u16, 8u16))
         }
     
         #[doc = "Correlation of Doppler Acceleration and Range Rate"]
@@ -7347,7 +7348,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `codarr`."]
         pub fn codarr_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph27(self.raw).and_then(|projected| field_bits(projected, 0u16, 8u16))
+            ph27(self.raw, 0u32).and_then(|projected| field_bits(projected, 0u16, 8u16))
         }
     
         #[doc = "Correlation of Doppler Acceleration and Range Acceleration"]
@@ -7362,7 +7363,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `codara`."]
         pub fn codara_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph36(self.raw).and_then(|projected| field_bits(projected, 0u16, 8u16))
+            ph36(self.raw, 0u32).and_then(|projected| field_bits(projected, 0u16, 8u16))
         }
     
     }
@@ -7413,7 +7414,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `az`."]
         pub fn az_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph30(self.raw).and_then(|projected| field_bits(projected, 0u16, 16u16))
+            ph30(self.raw, 0u32).and_then(|projected| field_bits(projected, 0u16, 16u16))
         }
     
         #[doc = "Azimuth Resolution"]
@@ -7435,7 +7436,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `rsaz`."]
         pub fn rsaz_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph35(self.raw).and_then(|projected| field_bits(projected, 0u16, 16u16))
+            ph35(self.raw, 0u32).and_then(|projected| field_bits(projected, 0u16, 16u16))
         }
     
         #[doc = "Standard Deviation of Azimuth"]
@@ -7456,7 +7457,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `sdasz`."]
         pub fn sdasz_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph26(self.raw).and_then(|projected| field_bits(projected, 0u16, 16u16))
+            ph26(self.raw, 0u32).and_then(|projected| field_bits(projected, 0u16, 16u16))
         }
     
         #[doc = "Azimuth Rate"]
@@ -7477,7 +7478,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `azr`."]
         pub fn azr_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph41(self.raw).and_then(|projected| field_bits(projected, 0u16, 16u16))
+            ph41(self.raw, 0u32).and_then(|projected| field_bits(projected, 0u16, 16u16))
         }
     
         #[doc = "Standard Deviation of Azimuth Rate"]
@@ -7491,7 +7492,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `sdazr`."]
         pub fn sdazr_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph17(self.raw).and_then(|projected| field_bits(projected, 0u16, 16u16))
+            ph17(self.raw, 0u32).and_then(|projected| field_bits(projected, 0u16, 16u16))
         }
     
         #[doc = "Correlation of Azimuth Rate and Azimuth, in Two’s complement"]
@@ -7504,7 +7505,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `coazraz`."]
         pub fn coazraz_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph17(self.raw).and_then(|projected| field_bits(projected, 16u16, 8u16))
+            ph17(self.raw, 0u32).and_then(|projected| field_bits(projected, 16u16, 8u16))
         }
     
         #[doc = "Azimuth Extent Start"]
@@ -7518,7 +7519,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `s`."]
         pub fn s_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph5(self.raw).and_then(|projected| field_bits(projected, 0u16, 16u16))
+            ph5(self.raw, 0u32).and_then(|projected| field_bits(projected, 0u16, 16u16))
         }
     
         #[doc = "Azimuth Extent End"]
@@ -7532,7 +7533,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `e`."]
         pub fn e_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph5(self.raw).and_then(|projected| field_bits(projected, 16u16, 16u16))
+            ph5(self.raw, 0u32).and_then(|projected| field_bits(projected, 16u16, 16u16))
         }
     
     }
@@ -7580,7 +7581,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `el`."]
         pub fn el_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph30(self.raw).and_then(|projected| field_bits(projected, 0u16, 16u16))
+            ph30(self.raw, 0u32).and_then(|projected| field_bits(projected, 0u16, 16u16))
         }
     
         #[doc = "Elevation Resolution"]
@@ -7602,7 +7603,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `rsel`."]
         pub fn rsel_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph35(self.raw).and_then(|projected| field_bits(projected, 0u16, 16u16))
+            ph35(self.raw, 0u32).and_then(|projected| field_bits(projected, 0u16, 16u16))
         }
     
         #[doc = "Standard Deviation of Elevation"]
@@ -7623,7 +7624,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `sdel`."]
         pub fn sdel_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph26(self.raw).and_then(|projected| field_bits(projected, 0u16, 16u16))
+            ph26(self.raw, 0u32).and_then(|projected| field_bits(projected, 0u16, 16u16))
         }
     
         #[doc = "Elevation Rate"]
@@ -7644,7 +7645,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `er`."]
         pub fn er_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph41(self.raw).and_then(|projected| field_bits(projected, 0u16, 16u16))
+            ph41(self.raw, 0u32).and_then(|projected| field_bits(projected, 0u16, 16u16))
         }
     
         #[doc = "Standard Deviation of Elevation Rate"]
@@ -7657,7 +7658,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `sdelr`."]
         pub fn sdelr_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph17(self.raw).and_then(|projected| field_bits(projected, 0u16, 16u16))
+            ph17(self.raw, 0u32).and_then(|projected| field_bits(projected, 0u16, 16u16))
         }
     
         #[doc = "Correlation of Elevation Rate and Elevation,"]
@@ -7671,7 +7672,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `coelrel`."]
         pub fn coelrel_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph17(self.raw).and_then(|projected| field_bits(projected, 16u16, 8u16))
+            ph17(self.raw, 0u32).and_then(|projected| field_bits(projected, 16u16, 8u16))
         }
     
         #[doc = "Elevation Extent Start, in Two’s complement"]
@@ -7685,7 +7686,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `s`."]
         pub fn s_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph5(self.raw).and_then(|projected| field_bits(projected, 0u16, 16u16))
+            ph5(self.raw, 0u32).and_then(|projected| field_bits(projected, 0u16, 16u16))
         }
     
         #[doc = "Elevation Extent End, in Two’s complement"]
@@ -7699,7 +7700,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `e`."]
         pub fn e_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph5(self.raw).and_then(|projected| field_bits(projected, 16u16, 16u16))
+            ph5(self.raw, 0u32).and_then(|projected| field_bits(projected, 16u16, 16u16))
         }
     
     }
@@ -7748,7 +7749,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `dpp`."]
         pub fn dpp_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph19(self.raw).and_then(|projected| field_bits(projected, 0u16, 8u16))
+            ph19(self.raw, 0u32).and_then(|projected| field_bits(projected, 0u16, 8u16))
         }
     
         #[doc = "Direct Path - Signal to Noise Ratio (SNR)"]
@@ -7765,7 +7766,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `dps`."]
         pub fn dps_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph1(self.raw).and_then(|projected| field_bits(projected, 0u16, 8u16))
+            ph1(self.raw, 0u32).and_then(|projected| field_bits(projected, 0u16, 8u16))
         }
     
         #[doc = "Power of reflected path, in Two’s complement\""]
@@ -7779,7 +7780,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `rpp`."]
         pub fn rpp_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph21(self.raw).and_then(|projected| field_bits(projected, 7u16, 9u16))
+            ph21(self.raw, 0u32).and_then(|projected| field_bits(projected, 7u16, 9u16))
         }
     
         #[doc = "Reflected Path - Signal to Noise Ratio (SNR)"]
@@ -7797,7 +7798,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `rps`."]
         pub fn rps_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph38(self.raw).and_then(|projected| field_bits(projected, 0u16, 8u16))
+            ph38(self.raw, 0u32).and_then(|projected| field_bits(projected, 0u16, 8u16))
         }
     
     }
@@ -7876,7 +7877,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `azcon`."]
         pub fn azcon_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph24(self.raw).and_then(|projected| field_bits(projected, 0u16, 16u16))
+            ph24(self.raw, 0u32).and_then(|projected| field_bits(projected, 0u16, 16u16))
         }
     
         #[doc = "Elevation Contour, in Two’s complement"]
@@ -7890,7 +7891,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `elcon`."]
         pub fn elcon_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph24(self.raw).and_then(|projected| field_bits(projected, 16u16, 16u16))
+            ph24(self.raw, 0u32).and_then(|projected| field_bits(projected, 16u16, 16u16))
         }
     
         #[doc = "Range Contour Stop"]
@@ -7908,7 +7909,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `rgconstop`."]
         pub fn rgconstop_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph24(self.raw).and_then(|projected| field_bits(projected, 32u16, 16u16))
+            ph24(self.raw, 0u32).and_then(|projected| field_bits(projected, 32u16, 16u16))
         }
     
         #[doc = "Range Contour Start"]
@@ -7921,7 +7922,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `rgconstart`."]
         pub fn rgconstart_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph24(self.raw).and_then(|projected| field_bits(projected, 48u16, 16u16))
+            ph24(self.raw, 0u32).and_then(|projected| field_bits(projected, 48u16, 16u16))
         }
     
     }

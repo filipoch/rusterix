@@ -569,6 +569,240 @@ fn bds_text_expansion_avoids_summary_duplication_when_explicit_fields_exist() {
     assert!(rendered.contains("HDG_STATUS (Heading Status): 1 Valid"));
 }
 
+/// A repetitive item must surface every element, not just the first.
+///
+/// The block is the CAT008 datagram from a real capture whose I036 carries 30
+/// cartesian vectors; before repetitions were projected, only element 0 reached
+/// the output and nothing said the other 29 existed.
+#[test]
+fn semantic_record_printer_projects_every_element_of_a_repetitive_item() {
+    let meta = MetaRegistry::from_generated(&REGISTRY).expect("meta registry should build");
+    let binding = meta
+        .resolve_binding_token("CAT008@1.3")
+        .expect("CAT008@1.3 binding should exist");
+    let printer = SemanticRecordPrinter::for_binding(&meta, binding).expect("printer should build");
+
+    let runtime = RuntimeRegistry::new(&REGISTRY);
+    let decoder = runtime
+        .decoder(Binding::new(8, Edition::new(1, 3)))
+        .expect("runtime decoder should bind");
+
+    // FSPEC f0 -> FRN 1,2,3,4. I036 is `1e` (30) repetitions of X/Y/LENGTH.
+    let mut block = vec![0x08, 0x00, 0x00, 0xF0, 0x30, 0x83, 0x02, 0x18, 30];
+    for element in 0..30u8 {
+        block.extend_from_slice(&[element, 100 + element, 1 + element]);
+    }
+    let len = u16::try_from(block.len()).expect("test block fits u16");
+    block[1..3].copy_from_slice(&len.to_be_bytes());
+
+    let rendered = printer
+        .decode_block(&decoder, &block, None)
+        .expect("decode_block should succeed");
+    let record = &rendered.records()[0];
+    let fields = record.items.get("I036").expect("I036 should be projected");
+
+    let elements: std::collections::BTreeSet<u32> =
+        fields.iter().filter_map(|field| field.element).collect();
+    assert_eq!(elements.len(), 30, "every repetition should be projected");
+    assert_eq!(elements.iter().copied().min(), Some(0));
+    assert_eq!(elements.iter().copied().max(), Some(29));
+
+    // Values must track the element, not repeat element 0's.
+    for element in 0..30u32 {
+        let x = fields
+            .iter()
+            .find(|field| field.element == Some(element) && field.field == "X")
+            .unwrap_or_else(|| panic!("element {element} should carry X"));
+        assert_eq!(
+            format!("{:?}", x.value),
+            format!("Int({element})"),
+            "X of element {element}"
+        );
+    }
+
+    // Fields of one element stay together rather than being grouped by field.
+    let order: Vec<Option<u32>> = fields.iter().map(|field| field.element).collect();
+    let mut sorted = order.clone();
+    sorted.sort();
+    assert_eq!(order, sorted, "fields should be grouped by element");
+
+    let text = rendered
+        .render_text()
+        .expect("text rendering should succeed");
+    assert!(text.contains("I036  (30 elements)"), "text:\n{text}");
+    assert!(text.contains("    [29]"), "text:\n{text}");
+
+    // Non-repetitive items keep carrying no element index at all.
+    let sac = record.items.get("I010").expect("I010 should be projected");
+    assert!(sac.iter().all(|field| field.element.is_none()));
+}
+
+/// An FX-chained repetitive item must yield every chunk, not just the first.
+///
+/// Unlike a REP-counted item, the count is implicit in the FX bits, and the
+/// repetitive step lives in the projection plan rather than in the selector's
+/// bit source — a shape the first repetition fix collapsed to element 0.
+#[test]
+fn semantic_record_printer_projects_every_chunk_of_an_fx_repetitive_item() {
+    let meta = MetaRegistry::from_generated(&REGISTRY).expect("meta registry should build");
+    let binding = meta
+        .resolve_binding_token("CAT048@1.32")
+        .expect("CAT048@1.32 binding should exist");
+    let printer = SemanticRecordPrinter::for_binding(&meta, binding).expect("printer should build");
+
+    let runtime = RuntimeRegistry::new(&REGISTRY);
+    let decoder = runtime
+        .decoder(Binding::new(48, Edition::new(1, 32)))
+        .expect("runtime decoder should bind");
+
+    // FSPEC 01 01 40 -> FRN 16 = I048/030, an FX chain of one-octet chunks.
+    // Values 1, 2, 3, 2 with FX set on all but the last.
+    let mut block = vec![0x30, 0x00, 0x00, 0x01, 0x01, 0x40, 0x03, 0x05, 0x07, 0x04];
+    let len = u16::try_from(block.len()).expect("test block fits u16");
+    block[1..3].copy_from_slice(&len.to_be_bytes());
+
+    let rendered = printer
+        .decode_block(&decoder, &block, None)
+        .expect("decode_block should succeed");
+    let fields = rendered.records()[0]
+        .items
+        .get("I030")
+        .expect("I030 should be projected");
+
+    let values: Vec<(Option<u32>, String)> = fields
+        .iter()
+        .map(|field| (field.element, format!("{:?}", field.value)))
+        .collect();
+    assert_eq!(
+        values,
+        vec![
+            (Some(0), "Int(1)".to_string()),
+            (Some(1), "Int(2)".to_string()),
+            (Some(2), "Int(3)".to_string()),
+            (Some(3), "Int(2)".to_string()),
+        ],
+        "every FX chunk should surface with its own value"
+    );
+}
+
+/// A repetitive item nested inside a compound must yield every element too.
+///
+/// Its projection plan is `compound subitem -> repetition`, so the element index
+/// has to reach past the compound step rather than stopping at the item.
+#[test]
+fn semantic_record_printer_projects_every_element_of_a_compound_nested_repetition() {
+    let meta = MetaRegistry::from_generated(&REGISTRY).expect("meta registry should build");
+    let binding = meta
+        .resolve_binding_token("CAT011@1.3")
+        .expect("CAT011@1.3 binding should exist");
+    let printer = SemanticRecordPrinter::for_binding(&meta, binding).expect("printer should build");
+
+    let runtime = RuntimeRegistry::new(&REGISTRY);
+    let decoder = runtime
+        .decoder(Binding::new(11, Edition::new(1, 3)))
+        .expect("runtime decoder should bind");
+
+    // FSPEC 01 01 02 -> FRN 21 = I011/390, a compound. Its presence map `01 08`
+    // selects subitem 11 (TOD), itself REP-counted with four-octet elements.
+    // TYP occupies the top five bits of each element: 3, 5, then 1.
+    let mut block = vec![
+        0x0B, 0x00, 0x00, 0x01, 0x01, 0x02, 0x01, 0x08, 0x03, 0x18, 0x00, 0x00, 0x00, 0x28, 0x00,
+        0x00, 0x00, 0x08, 0x00, 0x00, 0x00,
+    ];
+    let len = u16::try_from(block.len()).expect("test block fits u16");
+    block[1..3].copy_from_slice(&len.to_be_bytes());
+
+    let rendered = printer
+        .decode_block(&decoder, &block, None)
+        .expect("decode_block should succeed");
+    let fields = rendered.records()[0]
+        .items
+        .get("I390")
+        .expect("I390 should be projected");
+
+    let types: Vec<(Option<u32>, String)> = fields
+        .iter()
+        .filter(|field| field.field == "TOD/TYP")
+        .map(|field| (field.element, format!("{:?}", field.value)))
+        .collect();
+    assert_eq!(
+        types,
+        vec![
+            (Some(0), "Int(3)".to_string()),
+            (Some(1), "Int(5)".to_string()),
+            (Some(2), "Int(1)".to_string()),
+        ],
+        "every element of the nested repetition should surface"
+    );
+}
+
+/// A compound that merely *contains* a repetition does not itself repeat, so it
+/// must not be headed as an N-element list.
+///
+/// Its own fields carry no element and belong to the item, not to any element;
+/// counting `max(element)+1` across all of them would describe the whole
+/// compound as repeating.
+#[test]
+fn semantic_record_printer_does_not_call_a_compound_a_repetition() {
+    let meta = MetaRegistry::from_generated(&REGISTRY).expect("meta registry should build");
+    let binding = meta
+        .resolve_binding_token("CAT011@1.3")
+        .expect("CAT011@1.3 binding should exist");
+    let printer = SemanticRecordPrinter::for_binding(&meta, binding).expect("printer should build");
+
+    let runtime = RuntimeRegistry::new(&REGISTRY);
+    let decoder = runtime
+        .decoder(Binding::new(11, Edition::new(1, 3)))
+        .expect("runtime decoder should bind");
+
+    // I011/390's presence map `05 08` selects subitem 5 (WTC, one octet, does
+    // not repeat) and subitem 11 (TOD, REP-counted with three elements).
+    let mut block = vec![
+        0x0B, 0x00, 0x00, 0x01, 0x01, 0x02, 0x05, 0x08, 0x4C, 0x03, 0x18, 0x00, 0x00, 0x00, 0x28,
+        0x00, 0x00, 0x00, 0x08, 0x00, 0x00, 0x00,
+    ];
+    let len = u16::try_from(block.len()).expect("test block fits u16");
+    block[1..3].copy_from_slice(&len.to_be_bytes());
+
+    let rendered = printer
+        .decode_block(&decoder, &block, None)
+        .expect("decode_block should succeed");
+    let fields = rendered.records()[0]
+        .items
+        .get("I390")
+        .expect("I390 should be projected");
+
+    // Both parts are present: the compound's own field and all three elements.
+    assert!(
+        fields
+            .iter()
+            .any(|field| field.field == "WTC" && field.element.is_none()),
+        "the compound's own field should carry no element"
+    );
+    assert_eq!(
+        fields
+            .iter()
+            .filter(|field| field.field == "TOD/TYP")
+            .count(),
+        3,
+        "the nested repetition should still yield every element"
+    );
+
+    let text = rendered
+        .render_text()
+        .expect("text rendering should succeed");
+    assert!(
+        text.contains("  I390\n"),
+        "the compound should head plainly, got:\n{text}"
+    );
+    assert!(
+        !text.contains("I390  (3 element"),
+        "the compound must not be headed as a 3-element list, got:\n{text}"
+    );
+    // The repeating part is still grouped element by element.
+    assert!(text.contains("    [2]"), "text:\n{text}");
+}
+
 /// Two's complement fields must decode negative, not as large positives.
 ///
 /// I008/036's X and Y are `ContentInteger` with `Signed` signedness. Codegen
@@ -625,4 +859,68 @@ fn semantic_record_printer_decodes_signed_integer_fields_as_two_complement() {
             "LENGTH of {bytes:02X?}"
         );
     }
+}
+
+/// A sink that only implements `on_typed_value` predates element indexing and
+/// cannot tell one element's call from another's — every argument but `element`
+/// is identical. Handing it all of them would leave it silently keeping whichever
+/// arrived last, so the default delivers only the first.
+#[test]
+fn an_element_unaware_sink_receives_one_value_per_rule() {
+    use crate::{ApplyError, FieldValue};
+
+    #[derive(Default)]
+    struct LegacySink {
+        seen: Vec<(String, String)>,
+    }
+
+    impl TypedOutputSink for LegacySink {
+        fn on_typed_value(
+            &mut self,
+            _record_idx: usize,
+            _rule_idx: usize,
+            _selector: &str,
+            target: &str,
+            value: &FieldValue,
+        ) -> Result<(), ApplyError> {
+            self.seen.push((target.to_string(), format!("{value:?}")));
+            Ok(())
+        }
+    }
+
+    let meta = MetaRegistry::from_generated(&REGISTRY).expect("meta registry should build");
+    let binding = meta
+        .resolve_binding_token("CAT048@1.32")
+        .expect("CAT048@1.32 binding should exist");
+    let compiler = crate::SelectorCompiler::new(&meta);
+    let rules = [crate::RuleSpec {
+        selector: "I030/I030".to_owned(),
+        target: "we".to_owned(),
+    }];
+    let plan = crate::CompiledTypedExtractionPlan::compile(&compiler, binding, &rules)
+        .expect("plan should compile");
+
+    let runtime = RuntimeRegistry::new(&REGISTRY);
+    let decoder = runtime
+        .decoder(Binding::new(48, Edition::new(1, 32)))
+        .expect("runtime decoder should bind");
+
+    // I048/030 as a four-chunk FX chain carrying 1, 2, 3, 2.
+    let mut block = vec![0x30, 0x00, 0x00, 0x01, 0x01, 0x40, 0x03, 0x05, 0x07, 0x04];
+    let len = u16::try_from(block.len()).expect("test block fits u16");
+    block[1..3].copy_from_slice(&len.to_be_bytes());
+
+    let mut sink = LegacySink::default();
+    let (_, report) = plan
+        .apply_typed_to_events(&decoder, &block, crate::ApplyOptions::default(), &mut sink)
+        .expect("apply should succeed");
+
+    assert_eq!(
+        sink.seen,
+        vec![("WE".to_string(), "Int(1)".to_string())],
+        "an element-unaware sink sees the first element only"
+    );
+    // One rule filled four elements, and that is still one applied rule.
+    assert_eq!(report.applied_rules, 1, "counted per rule, not per element");
+    assert_eq!(report.skipped_rules, 0);
 }

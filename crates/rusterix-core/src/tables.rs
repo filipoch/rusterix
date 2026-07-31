@@ -227,9 +227,15 @@ impl<'a> SelectorBitSlice<'a> {
     }
 }
 
-pub type SelectorProjectBitsFn = for<'a> fn(
+/// Projects one selector's bits out of a record's raw items.
+///
+/// `element_idx` selects which element of a repetitive item to read. Items that
+/// do not repeat yield their bits at index 0 and `None` beyond it, so a caller
+/// can walk indices until exhaustion without knowing whether the item repeats.
+pub type SelectorProjectElementBitsFn = for<'a> fn(
     selector_idx: u16,
     frn_to_raw_item: &'a [Option<&'a [u8]>],
+    element_idx: u32,
 ) -> Option<SelectorBitSlice<'a>>;
 
 /// Full generated descriptor consumed by the runtime and meta layers.
@@ -266,9 +272,23 @@ pub struct RuntimeSpecDescriptor {
     pub selector_entry_scales: &'static [f64],
     pub selector_entry_constraints: &'static [u16],
     pub selector_entry_bit_len_hint: &'static [u16],
-    pub selector_project_bits: SelectorProjectBitsFn,
+    /// Whether each selector's item repeats, i.e. whether an element index is
+    /// meaningful for it.
+    pub selector_entry_repetitive: &'static [bool],
+    pub selector_project_element_bits: SelectorProjectElementBitsFn,
     pub decode_variable_item_boundary: DecodeVariableItemBoundaryFn,
     pub nested_couplings: &'static [NestedDecodeCoupling],
+}
+
+impl RuntimeSpecDescriptor {
+    /// Projects the first (or only) element of a selector.
+    pub fn project_selector_bits<'a>(
+        &self,
+        selector_idx: u16,
+        frn_to_raw_item: &'a [Option<&'a [u8]>],
+    ) -> Option<SelectorBitSlice<'a>> {
+        (self.selector_project_element_bits)(selector_idx, frn_to_raw_item, 0)
+    }
 }
 
 #[cfg(test)]

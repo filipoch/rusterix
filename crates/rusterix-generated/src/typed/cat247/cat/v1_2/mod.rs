@@ -1468,7 +1468,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `cat`."]
         pub fn cat_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph0(self.raw).and_then(|projected| field_bits(projected, 0u16, 8u16))
+            ph0(self.raw, 0u32).and_then(|projected| field_bits(projected, 0u16, 8u16))
         }
     
         #[doc = "Main Version Number"]
@@ -1484,7 +1484,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `main`."]
         pub fn main_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph0(self.raw).and_then(|projected| field_bits(projected, 8u16, 8u16))
+            ph0(self.raw, 0u32).and_then(|projected| field_bits(projected, 8u16, 8u16))
         }
     
         #[doc = "Sub Version Number"]
@@ -1500,7 +1500,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `sub`."]
         pub fn sub_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph0(self.raw).and_then(|projected| field_bits(projected, 16u16, 8u16))
+            ph0(self.raw, 0u32).and_then(|projected| field_bits(projected, 16u16, 8u16))
         }
     
     }

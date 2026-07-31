@@ -386,27 +386,44 @@ pub const SELECTOR_ENTRY_BIT_LEN_HINT: &[u16] = &[
     24, 32, 512, 2048, 24, 
 ];
 
-pub fn selector_project_bits<'a>(selector_idx: u16, frn_to_raw_item: &'a [Option<&'a [u8]>]) -> Option<SelectorBitSlice<'a>> {
+pub const SELECTOR_ENTRY_REPETITIVE: &[bool] = &[
+    false, false, false, false, true, false, false, false, false, false, false, false, false, false, false, false, 
+    false, true, true, true, false, 
+];
+
+pub fn selector_project_element_bits<'a>(selector_idx: u16, frn_to_raw_item: &'a [Option<&'a [u8]>], element_idx: u32) -> Option<SelectorBitSlice<'a>> {
     match selector_idx {
         0 => {
+            if element_idx > 0 {
+                return None;
+            }
             let raw = (*frn_to_raw_item.get(usize::from(1u16))?)?;
             let projected = raw;
             let bits = crate::shared::typed::field_bits(projected, 0u16, 8u16)?;
             Some(SelectorBitSlice::new(bits.bytes(), bits.bit_offset(), bits.bit_len()))
         },
         1 => {
+            if element_idx > 0 {
+                return None;
+            }
             let raw = (*frn_to_raw_item.get(usize::from(1u16))?)?;
             let projected = raw;
             let bits = crate::shared::typed::field_bits(projected, 8u16, 8u16)?;
             Some(SelectorBitSlice::new(bits.bytes(), bits.bit_offset(), bits.bit_len()))
         },
         2 => {
+            if element_idx > 0 {
+                return None;
+            }
             let raw = (*frn_to_raw_item.get(usize::from(2u16))?)?;
             let projected = raw;
             let bits = crate::shared::typed::field_bits(projected, 0u16, 8u16)?;
             Some(SelectorBitSlice::new(bits.bytes(), bits.bit_offset(), bits.bit_len()))
         },
         3 => {
+            if element_idx > 0 {
+                return None;
+            }
             let raw = (*frn_to_raw_item.get(usize::from(3u16))?)?;
             let projected = raw;
             let bits = crate::shared::typed::field_bits(projected, 0u16, 32u16)?;
@@ -414,78 +431,114 @@ pub fn selector_project_bits<'a>(selector_idx: u16, frn_to_raw_item: &'a [Option
         },
         4 => {
             let raw = (*frn_to_raw_item.get(usize::from(4u16))?)?;
-            let raw = crate::shared::typed::projection_repetitive_regular_first(raw, usize::try_from(1u32).ok()?)?;
-            let projected = crate::shared_typed_projection_helpers::projection_helper_8855508aade16ec573d21e6a485dfd0a7624085c1a14b5ecdd6485de0c6839a4(raw)?;
+            let raw = crate::shared::typed::projection_repetitive_regular_nth(raw, usize::try_from(1u32).ok()?, element_idx)?;
+            let projected = crate::shared_typed_projection_helpers::projection_helper_8855508aade16ec573d21e6a485dfd0a7624085c1a14b5ecdd6485de0c6839a4(raw, element_idx)?;
             let bits = crate::shared::typed::field_bits(projected, 0u16, 8u16)?;
             Some(SelectorBitSlice::new(bits.bytes(), bits.bit_offset(), bits.bit_len()))
         },
         5 => {
+            if element_idx > 0 {
+                return None;
+            }
             let raw = (*frn_to_raw_item.get(usize::from(5u16))?)?;
             let projected = raw;
             let bits = crate::shared::typed::field_bits(projected, 0u16, 16u16)?;
             Some(SelectorBitSlice::new(bits.bytes(), bits.bit_offset(), bits.bit_len()))
         },
         6 => {
+            if element_idx > 0 {
+                return None;
+            }
             let raw = (*frn_to_raw_item.get(usize::from(5u16))?)?;
             let projected = raw;
             let bits = crate::shared::typed::field_bits(projected, 16u16, 16u16)?;
             Some(SelectorBitSlice::new(bits.bytes(), bits.bit_offset(), bits.bit_len()))
         },
         7 => {
+            if element_idx > 0 {
+                return None;
+            }
             let raw = (*frn_to_raw_item.get(usize::from(5u16))?)?;
             let projected = raw;
             let bits = crate::shared::typed::field_bits(projected, 32u16, 32u16)?;
             Some(SelectorBitSlice::new(bits.bytes(), bits.bit_offset(), bits.bit_len()))
         },
         8 => {
+            if element_idx > 0 {
+                return None;
+            }
             let raw = (*frn_to_raw_item.get(usize::from(5u16))?)?;
             let projected = raw;
             let bits = crate::shared::typed::field_bits(projected, 64u16, 32u16)?;
             Some(SelectorBitSlice::new(bits.bytes(), bits.bit_offset(), bits.bit_len()))
         },
         9 => {
+            if element_idx > 0 {
+                return None;
+            }
             let raw = (*frn_to_raw_item.get(usize::from(6u16))?)?;
             let projected = raw;
             let bits = crate::shared::typed::field_bits(projected, 0u16, 16u16)?;
             Some(SelectorBitSlice::new(bits.bytes(), bits.bit_offset(), bits.bit_len()))
         },
         10 => {
+            if element_idx > 0 {
+                return None;
+            }
             let raw = (*frn_to_raw_item.get(usize::from(6u16))?)?;
             let projected = raw;
             let bits = crate::shared::typed::field_bits(projected, 16u16, 16u16)?;
             Some(SelectorBitSlice::new(bits.bytes(), bits.bit_offset(), bits.bit_len()))
         },
         11 => {
+            if element_idx > 0 {
+                return None;
+            }
             let raw = (*frn_to_raw_item.get(usize::from(6u16))?)?;
             let projected = raw;
             let bits = crate::shared::typed::field_bits(projected, 32u16, 32u16)?;
             Some(SelectorBitSlice::new(bits.bytes(), bits.bit_offset(), bits.bit_len()))
         },
         12 => {
+            if element_idx > 0 {
+                return None;
+            }
             let raw = (*frn_to_raw_item.get(usize::from(6u16))?)?;
             let projected = raw;
             let bits = crate::shared::typed::field_bits(projected, 64u16, 32u16)?;
             Some(SelectorBitSlice::new(bits.bytes(), bits.bit_offset(), bits.bit_len()))
         },
         13 => {
+            if element_idx > 0 {
+                return None;
+            }
             let raw = (*frn_to_raw_item.get(usize::from(7u16))?)?;
             let projected = raw;
             let bits = crate::shared::typed::field_bits(projected, 0u16, 1u16)?;
             Some(SelectorBitSlice::new(bits.bytes(), bits.bit_offset(), bits.bit_len()))
         },
         14 => {
+            if element_idx > 0 {
+                return None;
+            }
             let raw = (*frn_to_raw_item.get(usize::from(7u16))?)?;
             let projected = raw;
             let bits = crate::shared::typed::field_bits(projected, 8u16, 8u16)?;
             Some(SelectorBitSlice::new(bits.bytes(), bits.bit_offset(), bits.bit_len()))
         },
         15 => {
+            if element_idx > 0 {
+                return None;
+            }
             let raw = (*frn_to_raw_item.get(usize::from(8u16))?)?;
             let projected = raw;
             let bits = crate::shared::typed::field_bits(projected, 0u16, 16u16)?;
             Some(SelectorBitSlice::new(bits.bytes(), bits.bit_offset(), bits.bit_len()))
         },
         16 => {
+            if element_idx > 0 {
+                return None;
+            }
             let raw = (*frn_to_raw_item.get(usize::from(8u16))?)?;
             let projected = raw;
             let bits = crate::shared::typed::field_bits(projected, 16u16, 24u16)?;
@@ -493,26 +546,29 @@ pub fn selector_project_bits<'a>(selector_idx: u16, frn_to_raw_item: &'a [Option
         },
         17 => {
             let raw = (*frn_to_raw_item.get(usize::from(9u16))?)?;
-            let raw = crate::shared::typed::projection_repetitive_regular_first(raw, usize::try_from(4u32).ok()?)?;
-            let projected = crate::shared_typed_projection_helpers::projection_helper_8855508aade16ec573d21e6a485dfd0a7624085c1a14b5ecdd6485de0c6839a4(raw)?;
+            let raw = crate::shared::typed::projection_repetitive_regular_nth(raw, usize::try_from(4u32).ok()?, element_idx)?;
+            let projected = crate::shared_typed_projection_helpers::projection_helper_8855508aade16ec573d21e6a485dfd0a7624085c1a14b5ecdd6485de0c6839a4(raw, element_idx)?;
             let bits = crate::shared::typed::field_bits(projected, 0u16, 32u16)?;
             Some(SelectorBitSlice::new(bits.bytes(), bits.bit_offset(), bits.bit_len()))
         },
         18 => {
             let raw = (*frn_to_raw_item.get(usize::from(10u16))?)?;
-            let raw = crate::shared::typed::projection_repetitive_regular_first(raw, usize::try_from(64u32).ok()?)?;
-            let projected = crate::shared_typed_projection_helpers::projection_helper_8855508aade16ec573d21e6a485dfd0a7624085c1a14b5ecdd6485de0c6839a4(raw)?;
+            let raw = crate::shared::typed::projection_repetitive_regular_nth(raw, usize::try_from(64u32).ok()?, element_idx)?;
+            let projected = crate::shared_typed_projection_helpers::projection_helper_8855508aade16ec573d21e6a485dfd0a7624085c1a14b5ecdd6485de0c6839a4(raw, element_idx)?;
             let bits = crate::shared::typed::field_bits(projected, 0u16, 512u16)?;
             Some(SelectorBitSlice::new(bits.bytes(), bits.bit_offset(), bits.bit_len()))
         },
         19 => {
             let raw = (*frn_to_raw_item.get(usize::from(11u16))?)?;
-            let raw = crate::shared::typed::projection_repetitive_regular_first(raw, usize::try_from(256u32).ok()?)?;
-            let projected = crate::shared_typed_projection_helpers::projection_helper_8855508aade16ec573d21e6a485dfd0a7624085c1a14b5ecdd6485de0c6839a4(raw)?;
+            let raw = crate::shared::typed::projection_repetitive_regular_nth(raw, usize::try_from(256u32).ok()?, element_idx)?;
+            let projected = crate::shared_typed_projection_helpers::projection_helper_8855508aade16ec573d21e6a485dfd0a7624085c1a14b5ecdd6485de0c6839a4(raw, element_idx)?;
             let bits = crate::shared::typed::field_bits(projected, 0u16, 2048u16)?;
             Some(SelectorBitSlice::new(bits.bytes(), bits.bit_offset(), bits.bit_len()))
         },
         20 => {
+            if element_idx > 0 {
+                return None;
+            }
             let raw = (*frn_to_raw_item.get(usize::from(12u16))?)?;
             let projected = raw;
             let bits = crate::shared::typed::field_bits(projected, 0u16, 24u16)?;

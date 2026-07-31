@@ -3324,7 +3324,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `sac`."]
         pub fn sac_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph0(self.raw).and_then(|projected| field_bits(projected, 0u16, 8u16))
+            ph0(self.raw, 0u32).and_then(|projected| field_bits(projected, 0u16, 8u16))
         }
     
         #[doc = "System Identification Code"]
@@ -3339,7 +3339,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `sic`."]
         pub fn sic_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph0(self.raw).and_then(|projected| field_bits(projected, 8u16, 8u16))
+            ph0(self.raw, 0u32).and_then(|projected| field_bits(projected, 8u16, 8u16))
         }
     
     }
@@ -3904,7 +3904,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `i210`."]
         pub fn i210_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph0(self.raw).and_then(|projected| field_bits(projected, 0u16, 24u16))
+            ph0(self.raw, 0u32).and_then(|projected| field_bits(projected, 0u16, 24u16))
         }
     
     }

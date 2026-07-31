@@ -4693,7 +4693,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `i120`."]
         pub fn i120_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph0(self.raw).and_then(|projected| field_bits(projected, 0u16, 8u16))
+            ph0(self.raw, 0u32).and_then(|projected| field_bits(projected, 0u16, 8u16))
         }
     
     }

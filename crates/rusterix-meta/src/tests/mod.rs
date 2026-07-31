@@ -47,6 +47,7 @@ static TEST_SELECTOR_ENTRY_UNITS: &[&str] = &[""];
 static TEST_SELECTOR_ENTRY_SCALES: &[f64] = &[f64::NAN];
 static TEST_SELECTOR_ENTRY_CONSTRAINTS: &[u16] = &[0];
 static TEST_SELECTOR_ENTRY_BIT_LEN_HINT: &[u16] = &[8];
+static TEST_SELECTOR_ENTRY_REPETITIVE: &[bool] = &[false];
 static TEST_SELECTOR_BINDING_ALIASES_VALID: &[&str] = &["CAT250", "CAT250@1.0"];
 static TEST_SELECTOR_BINDING_ALIASES_WITH_CUSTOM_ALIAS: &[&str] =
     &["CAT250", "CAT250@1.0", "ALIAS"];
@@ -97,7 +98,8 @@ const fn malformed_test_descriptor(
         selector_entry_scales: TEST_SELECTOR_ENTRY_SCALES,
         selector_entry_constraints: TEST_SELECTOR_ENTRY_CONSTRAINTS,
         selector_entry_bit_len_hint: TEST_SELECTOR_ENTRY_BIT_LEN_HINT,
-        selector_project_bits: noop_selector_project_bits,
+        selector_project_element_bits: noop_selector_project_element_bits,
+        selector_entry_repetitive: TEST_SELECTOR_ENTRY_REPETITIVE,
         decode_variable_item_boundary: noop_variable_item_boundary,
         nested_couplings: TEST_EMPTY_COUPLINGS,
         uap_cases: TEST_EMPTY_UAP_CASES,
@@ -201,9 +203,10 @@ fn noop_variable_item_boundary(
     Ok(())
 }
 
-fn noop_selector_project_bits<'a>(
+fn noop_selector_project_element_bits<'a>(
     _selector_idx: u16,
     _frn_to_raw_item: &'a [Option<&'a [u8]>],
+    _element_idx: u32,
 ) -> Option<SelectorBitSlice<'a>> {
     None
 }
@@ -2339,7 +2342,7 @@ fn typed_event_apply_sink_disables_field_callbacks_when_plan_has_no_rules() {
     let binding = binding_for_key(&registry, key);
     let plan = CompiledTypedExtractionPlan::compile(&compiler, binding, &[]).expect("compile");
     assert!(plan.rules.is_empty());
-    assert!(!plan.has_non_runtime_rules);
+    assert!(!plan.requires_view_apply);
 
     let decode_binding = Binding::new(48, Edition::new(1, 32));
     let mut out = CollectingTypedSink::default();
@@ -2477,7 +2480,7 @@ fn apply_typed_to_events_matches_view_based_typed_projection_for_runtime_rules()
     ];
     let plan = CompiledTypedExtractionPlan::compile(&compiler, binding, &rules)
         .expect("typed plan compile");
-    assert!(!plan.has_non_runtime_rules);
+    assert!(!plan.requires_view_apply);
 
     let runtime = runtime_registry();
     let decode_binding = Binding::new(48, Edition::new(1, 32));
@@ -2528,7 +2531,7 @@ fn apply_typed_to_events_reports_nested_invalid_fspec_suppression_from_runtime()
     }];
     let plan = CompiledTypedExtractionPlan::compile(&compiler, binding, &rules)
         .expect("typed plan compile");
-    assert!(!plan.has_non_runtime_rules);
+    assert!(!plan.requires_view_apply);
 
     let runtime = runtime_registry();
     let decode_binding = Binding::new(48, Edition::new(1, 32));
@@ -3360,7 +3363,8 @@ fn selector_project_bits_preserves_fixed_slice_contract_and_none_behavior() {
         .expect("raw I010 item should be present");
     let mut slots = vec![None; descriptor.frn_to_item.len()];
     slots[usize::from(sac_frn)] = Some(sac_raw);
-    let projected = (descriptor.selector_project_bits)(sac_handle.selector_idx, &slots)
+    let projected = descriptor
+        .project_selector_bits(sac_handle.selector_idx, &slots)
         .expect("fixed selector projection should succeed");
     let expected = selector_bits_from_runtime_bits(
         view.field_raw(0, sac_handle.runtime_field_id)
@@ -3373,7 +3377,9 @@ fn selector_project_bits_preserves_fixed_slice_contract_and_none_behavior() {
 
     let missing_slots = vec![None; descriptor.frn_to_item.len()];
     assert!(
-        (descriptor.selector_project_bits)(sac_handle.selector_idx, &missing_slots).is_none(),
+        descriptor
+            .project_selector_bits(sac_handle.selector_idx, &missing_slots)
+            .is_none(),
         "missing selector input must return None"
     );
 
@@ -3383,7 +3389,9 @@ fn selector_project_bits_preserves_fixed_slice_contract_and_none_behavior() {
     let mut truncated_slots = vec![None; descriptor.frn_to_item.len()];
     truncated_slots[usize::from(sac_frn)] = Some(&[0xAA][..]);
     assert!(
-        (descriptor.selector_project_bits)(sic_handle.selector_idx, &truncated_slots).is_none(),
+        descriptor
+            .project_selector_bits(sic_handle.selector_idx, &truncated_slots)
+            .is_none(),
         "truncated selector input must return None"
     );
 }
@@ -3416,7 +3424,8 @@ fn selector_project_bits_projects_compound_whole_item_selector_bits() {
 
     let mut slots = vec![None; descriptor.frn_to_item.len()];
     slots[usize::from(adr_frn)] = Some(adr_raw.as_slice());
-    let projected = (descriptor.selector_project_bits)(adr_handle.selector_idx, &slots)
+    let projected = descriptor
+        .project_selector_bits(adr_handle.selector_idx, &slots)
         .expect("compound selector projection should succeed");
     assert_eq!(
         field_value_from_bits(projected, &adr_handle),
@@ -3426,7 +3435,9 @@ fn selector_project_bits_projects_compound_whole_item_selector_bits() {
     let mut truncated_slots = vec![None; descriptor.frn_to_item.len()];
     truncated_slots[usize::from(adr_frn)] = Some(&adr_raw[..3]);
     assert!(
-        (descriptor.selector_project_bits)(adr_handle.selector_idx, &truncated_slots).is_none(),
+        descriptor
+            .project_selector_bits(adr_handle.selector_idx, &truncated_slots)
+            .is_none(),
         "truncated compound selector input must return None"
     );
 }
@@ -3469,7 +3480,8 @@ fn selector_project_bits_projects_repetitive_first_element_selector_bits() {
 
     let mut slots = vec![None; descriptor.frn_to_item.len()];
     slots[usize::from(bds1_frn)] = Some(bds1_raw);
-    let projected = (descriptor.selector_project_bits)(bds1_handle.selector_idx, &slots)
+    let projected = descriptor
+        .project_selector_bits(bds1_handle.selector_idx, &slots)
         .expect("repetitive first-element selector projection should succeed");
     assert_eq!(
         field_value_from_bits(projected, &bds1_handle),
@@ -3479,7 +3491,9 @@ fn selector_project_bits_projects_repetitive_first_element_selector_bits() {
     let mut truncated_slots = vec![None; descriptor.frn_to_item.len()];
     truncated_slots[usize::from(bds1_frn)] = Some(&bds1_raw[..8]);
     assert!(
-        (descriptor.selector_project_bits)(bds1_handle.selector_idx, &truncated_slots).is_none(),
+        descriptor
+            .project_selector_bits(bds1_handle.selector_idx, &truncated_slots)
+            .is_none(),
         "truncated repetitive selector input must return None"
     );
 }
@@ -3509,7 +3523,7 @@ fn typed_projection_disambiguates_cat_ref_frn_collision_for_view_and_fallback_ap
         }],
     )
     .expect("typed plan compile");
-    assert!(!plan.has_non_runtime_rules);
+    assert!(!plan.requires_view_apply);
 
     let runtime = runtime_registry();
     let decode_binding = cat048_decode_binding_with_ref();
@@ -3562,8 +3576,9 @@ fn typed_projection_disambiguates_cat_ref_frn_collision_for_view_and_fallback_ap
         &mode3a_handle,
     );
 
-    let legacy_bits = (plan.selector_project_bits)(mode3a_handle.selector_idx, &legacy_slots)
-        .expect("legacy FRN-only slots should still project bits");
+    let legacy_bits =
+        (plan.selector_project_element_bits)(mode3a_handle.selector_idx, &legacy_slots, 0)
+            .expect("legacy FRN-only slots should still project bits");
     let legacy_value = field_value_from_bits(legacy_bits, &mode3a_handle);
     assert_ne!(
         legacy_value, expected_value,
@@ -3583,7 +3598,7 @@ fn typed_projection_disambiguates_cat_ref_frn_collision_for_view_and_fallback_ap
         .expect("view apply should emit MODE3A");
     assert_eq!(view_mode3a.value, expected_value);
 
-    plan.has_non_runtime_rules = true;
+    plan.requires_view_apply = true;
     let mut event_sink = CollectingTypedSink::default();
     let (consumed, event_report) = plan
         .apply_typed_to_events(&bound, &block, ApplyOptions::default(), &mut event_sink)
@@ -3998,7 +4013,8 @@ fn typed_projection_projects_extended_report_flag_selectors_for_known_bindings()
         });
         let mut slots = vec![None; descriptor.frn_to_item.len()];
         slots[usize::from(frn)] = Some(raw_item.as_slice());
-        let bits = (descriptor.selector_project_bits)(handle.selector_idx, &slots)
+        let bits = descriptor
+            .project_selector_bits(handle.selector_idx, &slots)
             .unwrap_or_else(|| panic!("selector_project_bits returned None for {}", case.selector));
         assert!(
             bits.bit_len() > 0,

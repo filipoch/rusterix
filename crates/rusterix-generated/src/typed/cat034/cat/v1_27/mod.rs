@@ -3121,7 +3121,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `nogo`."]
         pub fn nogo_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph2(self.raw).and_then(|projected| field_bits(projected, 0u16, 1u16))
+            ph2(self.raw, 0u32).and_then(|projected| field_bits(projected, 0u16, 1u16))
         }
     
         #[doc = "Radar Data Processor Chain Selection Status"]
@@ -3131,7 +3131,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `rdpc`."]
         pub fn rdpc_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph2(self.raw).and_then(|projected| field_bits(projected, 1u16, 1u16))
+            ph2(self.raw, 0u32).and_then(|projected| field_bits(projected, 1u16, 1u16))
         }
     
         #[doc = "Event to Signal a Reset/restart of the Selected Radar Data Processor Chain, I.e. Expect a New Assignment of Track Numbers"]
@@ -3141,7 +3141,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `rdpr`."]
         pub fn rdpr_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph2(self.raw).and_then(|projected| field_bits(projected, 2u16, 1u16))
+            ph2(self.raw, 0u32).and_then(|projected| field_bits(projected, 2u16, 1u16))
         }
     
         #[doc = "Radar Data Processor Overload Indicator"]
@@ -3156,7 +3156,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `ovlrdp`."]
         pub fn ovlrdp_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph2(self.raw).and_then(|projected| field_bits(projected, 3u16, 1u16))
+            ph2(self.raw, 0u32).and_then(|projected| field_bits(projected, 3u16, 1u16))
         }
     
         #[doc = "Transmission Subsystem Overload Status"]
@@ -3171,7 +3171,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `ovlxmt`."]
         pub fn ovlxmt_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph2(self.raw).and_then(|projected| field_bits(projected, 4u16, 1u16))
+            ph2(self.raw, 0u32).and_then(|projected| field_bits(projected, 4u16, 1u16))
         }
     
         #[doc = "Monitoring System Connected Status"]
@@ -3186,7 +3186,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `msc`."]
         pub fn msc_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph2(self.raw).and_then(|projected| field_bits(projected, 5u16, 1u16))
+            ph2(self.raw, 0u32).and_then(|projected| field_bits(projected, 5u16, 1u16))
         }
     
         #[doc = "Time Source Validity"]
@@ -3201,7 +3201,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `tsv`."]
         pub fn tsv_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph2(self.raw).and_then(|projected| field_bits(projected, 6u16, 1u16))
+            ph2(self.raw, 0u32).and_then(|projected| field_bits(projected, 6u16, 1u16))
         }
     
         #[doc = "Selected Antenna"]
@@ -3216,7 +3216,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `ant`."]
         pub fn ant_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph0(self.raw).and_then(|projected| field_bits(projected, 0u16, 1u16))
+            ph0(self.raw, 0u32).and_then(|projected| field_bits(projected, 0u16, 1u16))
         }
     
         #[doc = "Channel A/B Selection Status"]
@@ -3231,7 +3231,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `chab`."]
         pub fn chab_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph0(self.raw).and_then(|projected| field_bits(projected, 1u16, 2u16))
+            ph0(self.raw, 0u32).and_then(|projected| field_bits(projected, 1u16, 2u16))
         }
     
         #[doc = "Overload Condition"]
@@ -3246,7 +3246,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `ovl`."]
         pub fn ovl_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph0(self.raw).and_then(|projected| field_bits(projected, 3u16, 1u16))
+            ph0(self.raw, 0u32).and_then(|projected| field_bits(projected, 3u16, 1u16))
         }
     
         #[doc = "Monitoring System Connected Status"]
@@ -3256,7 +3256,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `msc_2`."]
         pub fn msc_2_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph0(self.raw).and_then(|projected| field_bits(projected, 4u16, 1u16))
+            ph0(self.raw, 0u32).and_then(|projected| field_bits(projected, 4u16, 1u16))
         }
     
         #[doc = "Selected Antenna"]
@@ -3266,7 +3266,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `ant_2`."]
         pub fn ant_2_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph5(self.raw).and_then(|projected| field_bits(projected, 0u16, 1u16))
+            ph5(self.raw, 0u32).and_then(|projected| field_bits(projected, 0u16, 1u16))
         }
     
         #[doc = "Channel A/B Selection Status"]
@@ -3276,7 +3276,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `chab_2`."]
         pub fn chab_2_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph5(self.raw).and_then(|projected| field_bits(projected, 1u16, 2u16))
+            ph5(self.raw, 0u32).and_then(|projected| field_bits(projected, 1u16, 2u16))
         }
     
         #[doc = "Overload Condition"]
@@ -3286,7 +3286,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `ovl_2`."]
         pub fn ovl_2_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph5(self.raw).and_then(|projected| field_bits(projected, 3u16, 1u16))
+            ph5(self.raw, 0u32).and_then(|projected| field_bits(projected, 3u16, 1u16))
         }
     
         #[doc = "Monitoring System Connected Status:"]
@@ -3296,7 +3296,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `msc_3`."]
         pub fn msc_3_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph5(self.raw).and_then(|projected| field_bits(projected, 4u16, 1u16))
+            ph5(self.raw, 0u32).and_then(|projected| field_bits(projected, 4u16, 1u16))
         }
     
         #[doc = "Selected Antenna"]
@@ -3306,7 +3306,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `ant_3`."]
         pub fn ant_3_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph1(self.raw).and_then(|projected| field_bits(projected, 0u16, 1u16))
+            ph1(self.raw, 0u32).and_then(|projected| field_bits(projected, 0u16, 1u16))
         }
     
         #[doc = "Channel A/B Selection Status"]
@@ -3316,7 +3316,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `chab_3`."]
         pub fn chab_3_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph1(self.raw).and_then(|projected| field_bits(projected, 1u16, 2u16))
+            ph1(self.raw, 0u32).and_then(|projected| field_bits(projected, 1u16, 2u16))
         }
     
         #[doc = "Overload Condition"]
@@ -3326,7 +3326,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `ovlsur`."]
         pub fn ovlsur_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph1(self.raw).and_then(|projected| field_bits(projected, 3u16, 1u16))
+            ph1(self.raw, 0u32).and_then(|projected| field_bits(projected, 3u16, 1u16))
         }
     
         #[doc = "Monitoring System Connected Status:"]
@@ -3336,7 +3336,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `msc_4`."]
         pub fn msc_4_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph1(self.raw).and_then(|projected| field_bits(projected, 4u16, 1u16))
+            ph1(self.raw, 0u32).and_then(|projected| field_bits(projected, 4u16, 1u16))
         }
     
         #[doc = "Channel A/B Selection Status for Surveillance Co-ordination Function"]
@@ -3346,7 +3346,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `scf`."]
         pub fn scf_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph1(self.raw).and_then(|projected| field_bits(projected, 5u16, 1u16))
+            ph1(self.raw, 0u32).and_then(|projected| field_bits(projected, 5u16, 1u16))
         }
     
         #[doc = "Channel A/B Selection Status for Data Link Function"]
@@ -3356,7 +3356,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `dlf`."]
         pub fn dlf_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph1(self.raw).and_then(|projected| field_bits(projected, 6u16, 1u16))
+            ph1(self.raw, 0u32).and_then(|projected| field_bits(projected, 6u16, 1u16))
         }
     
         #[doc = "Overload in Surveillance Co-ordination Function"]
@@ -3366,7 +3366,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `ovlscf`."]
         pub fn ovlscf_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph1(self.raw).and_then(|projected| field_bits(projected, 7u16, 1u16))
+            ph1(self.raw, 0u32).and_then(|projected| field_bits(projected, 7u16, 1u16))
         }
     
         #[doc = "Overload in Data Link Function"]
@@ -3381,7 +3381,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `ovldlf`."]
         pub fn ovldlf_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph1(self.raw).and_then(|projected| field_bits(projected, 8u16, 1u16))
+            ph1(self.raw, 0u32).and_then(|projected| field_bits(projected, 8u16, 1u16))
         }
     
     }
@@ -3416,7 +3416,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `redrdp`."]
         pub fn redrdp_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph2(self.raw).and_then(|projected| field_bits(projected, 1u16, 3u16))
+            ph2(self.raw, 0u32).and_then(|projected| field_bits(projected, 1u16, 3u16))
         }
     
         #[doc = "Reduction Steps in Use for An Overload of the Transmission Subsystem"]
@@ -3426,7 +3426,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `redxmt`."]
         pub fn redxmt_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph2(self.raw).and_then(|projected| field_bits(projected, 4u16, 3u16))
+            ph2(self.raw, 0u32).and_then(|projected| field_bits(projected, 4u16, 3u16))
         }
     
         #[doc = "Polarization in Use by PSR"]
@@ -3441,7 +3441,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `pol`."]
         pub fn pol_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph0(self.raw).and_then(|projected| field_bits(projected, 0u16, 1u16))
+            ph0(self.raw, 0u32).and_then(|projected| field_bits(projected, 0u16, 1u16))
         }
     
         #[doc = "Reduction Steps in Use as Result of An Overload Within the PSR Subsystem"]
@@ -3451,7 +3451,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `redrad`."]
         pub fn redrad_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph0(self.raw).and_then(|projected| field_bits(projected, 1u16, 3u16))
+            ph0(self.raw, 0u32).and_then(|projected| field_bits(projected, 1u16, 3u16))
         }
     
         #[doc = "Sensitivity Time Control Map in Use"]
@@ -3461,7 +3461,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `stc`."]
         pub fn stc_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph0(self.raw).and_then(|projected| field_bits(projected, 4u16, 2u16))
+            ph0(self.raw, 0u32).and_then(|projected| field_bits(projected, 4u16, 2u16))
         }
     
         #[doc = "Reduction Steps in Use as Result of An Overload Within the SSR Subsystem"]
@@ -3471,7 +3471,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `redrad_2`."]
         pub fn redrad_2_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph5(self.raw).and_then(|projected| field_bits(projected, 0u16, 3u16))
+            ph5(self.raw, 0u32).and_then(|projected| field_bits(projected, 0u16, 3u16))
         }
     
         #[doc = "Reduction Steps in Use as Result of An Overload Within the Mode S Subsystem"]
@@ -3481,7 +3481,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `redrad_3`."]
         pub fn redrad_3_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph4(self.raw).and_then(|projected| field_bits(projected, 0u16, 3u16))
+            ph4(self.raw, 0u32).and_then(|projected| field_bits(projected, 0u16, 3u16))
         }
     
         #[doc = "Cluster State"]
@@ -3496,7 +3496,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `clu`."]
         pub fn clu_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph4(self.raw).and_then(|projected| field_bits(projected, 3u16, 1u16))
+            ph4(self.raw, 0u32).and_then(|projected| field_bits(projected, 3u16, 1u16))
         }
     
     }
@@ -3568,7 +3568,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `typ`."]
         pub fn typ_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph3(self.raw).and_then(|projected| field_bits(projected, 0u16, 5u16))
+            ph3(self.raw, 0u32).and_then(|projected| field_bits(projected, 0u16, 5u16))
         }
     
         #[doc = "COUNTER"]
@@ -3584,7 +3584,7 @@ pub mod spec {
     
         #[doc = "Raw bit-slice accessor for `count`."]
         pub fn count_bits(&self) -> Option<FieldBitsRef<'a>> {
-            ph3(self.raw).and_then(|projected| field_bits(projected, 5u16, 11u16))
+            ph3(self.raw, 0u32).and_then(|projected| field_bits(projected, 5u16, 11u16))
         }
     
     }

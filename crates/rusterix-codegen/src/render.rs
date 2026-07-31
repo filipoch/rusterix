@@ -929,9 +929,9 @@ mod tests {
         );
 
         let rendered = render_module(&lowered).expect("raw module render should succeed");
-        assert!(
-            rendered.contains("projection_repetitive_fx_first(raw, usize::try_from(1u32).ok()?)?;")
-        );
+        assert!(rendered.contains(
+            "projection_repetitive_fx_nth(raw, usize::try_from(1u32).ok()?, element_idx)?;"
+        ));
         assert!(!rendered.contains("crate::typed::"));
     }
 

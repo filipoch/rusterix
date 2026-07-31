@@ -17,7 +17,7 @@ pub use tables::{
     BoundaryError, DecodeVariableItemBoundaryFn, FspecDispatchInvalid, FspecDispatchRun, FspecRun,
     HotCategorySpec, HotFieldSpec, HotItemSpec, HotRecordSpec, ItemKind, NestedDecodeCoupling,
     NestedPayloadFraming, REF_RUNTIME_FIELD_ID_NAMESPACE_BIT, RuntimeSpecDescriptor,
-    SelectorBitSlice, SelectorProjectBitsFn, SpecKey, UapCaseDescriptor, UapSelectorCaseValue,
-    UapSelectorDescriptor, is_ref_runtime_field_id, profile_runtime_field_id,
+    SelectorBitSlice, SelectorProjectElementBitsFn, SpecKey, UapCaseDescriptor,
+    UapSelectorCaseValue, UapSelectorDescriptor, is_ref_runtime_field_id, profile_runtime_field_id,
     ref_runtime_field_id_to_generated,
 };

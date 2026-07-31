@@ -179,11 +179,41 @@ fn selector_source_for_fixed(
 
 fn selector_source_for_projection(lowered: &LoweredSpec, item: &TypedIrItem) -> SelectorBitSource {
     match item.variation {
+        // The REP8 count octet is stripped before typed fields are collected, so no
+        // projection step covers it and the selector has to index elements itself.
         TypedVariationFamily::RepetitiveRegular => {
             selector_item_source(lowered, item).unwrap_or(SelectorBitSource::Unavailable)
         }
+        // Every other repetition — a top-level FX chain, or one nested inside a
+        // compound — keeps its repetitive step in the projection plan, and the
+        // element index is applied there instead.
         _ => SelectorBitSource::WholeItem,
     }
+}
+
+pub(super) fn is_repetitive_projection_step(step: &TypedProjectionStep) -> bool {
+    matches!(
+        step,
+        TypedProjectionStep::RepetitiveRegularFirst { .. }
+            | TypedProjectionStep::RepetitiveFxFirst { .. }
+    )
+}
+
+/// Whether an element index means anything for this selector, from either side:
+/// the item itself repeats, or the field sits inside a repetition reached through
+/// the projection plan.
+pub(super) fn selector_entry_is_repetitive(entry: &SelectorEntrySpec) -> bool {
+    if matches!(
+        entry.source,
+        SelectorBitSource::RepetitiveRegularFirst { .. }
+            | SelectorBitSource::RepetitiveFxFirst { .. }
+    ) {
+        return true;
+    }
+    entry
+        .projection
+        .as_ref()
+        .is_some_and(|projection| projection.steps.iter().any(is_repetitive_projection_step))
 }
 
 fn selector_item_source(lowered: &LoweredSpec, item: &TypedIrItem) -> Option<SelectorBitSource> {

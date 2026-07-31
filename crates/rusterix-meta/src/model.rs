@@ -290,6 +290,31 @@ pub trait TypedOutputSink {
         value: &FieldValue,
     ) -> Result<(), ApplyError>;
 
+    /// Same as [`Self::on_typed_value`], plus which element of a repetitive
+    /// item the value came from. `element` is `None` for items that do not
+    /// repeat, and counts from zero otherwise.
+    ///
+    /// Override this to see every element. The default forwards only element
+    /// zero to [`Self::on_typed_value`], because the calls a repetitive item
+    /// makes are identical in every other argument: a sink keyed on `target`
+    /// cannot tell them apart and would silently keep whichever arrived last.
+    /// Delivering just the first preserves what such a sink saw before element
+    /// indexing existed, and makes opting in explicit.
+    fn on_typed_element_value(
+        &mut self,
+        record_idx: usize,
+        rule_idx: usize,
+        selector: &str,
+        target: &str,
+        element: Option<u32>,
+        value: &FieldValue,
+    ) -> Result<(), ApplyError> {
+        if element.unwrap_or(0) != 0 {
+            return Ok(());
+        }
+        self.on_typed_value(record_idx, rule_idx, selector, target, value)
+    }
+
     fn on_record_end(&mut self, _record_idx: usize) -> Result<(), ApplyError> {
         Ok(())
     }
