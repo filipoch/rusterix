@@ -355,12 +355,14 @@ fn draw_detail(
         DetailTab::Errors => {
             // Clear stale inspect geometry so clicks don't mis-resolve.
             state.semantic_area.set(Rect::default());
+            state.semantic_total_lines.set(0);
             state.hex_area.set(Rect::default());
             let focused = state.focus == Focus::Detail;
             draw_pane(frame, content, "Errors", focused, error_lines(state));
         }
         DetailTab::Stats => {
             state.semantic_area.set(Rect::default());
+            state.semantic_total_lines.set(0);
             state.hex_area.set(Rect::default());
             draw_stats(frame, content, state);
         }
@@ -397,9 +399,19 @@ fn draw_inspect(
         return;
     };
 
+    // A pane that is not drawn this frame must not keep last frame's rectangle:
+    // mouse hit-testing and the page keys both ask whether the pointer is over a
+    // pane, and a stale rect answers yes for a pane that is no longer there.
     match state.detail {
-        DetailView::Hex => draw_hex(frame, area, handle, state, focused),
-        DetailView::Semantic => draw_semantic(frame, area, handle, state, engine, focused),
+        DetailView::Hex => {
+            state.semantic_area.set(Rect::default());
+            state.semantic_total_lines.set(0);
+            draw_hex(frame, area, handle, state, focused);
+        }
+        DetailView::Semantic => {
+            state.hex_area.set(Rect::default());
+            draw_semantic(frame, area, handle, state, engine, focused);
+        }
         DetailView::Split => {
             let dir = if horizontal {
                 Direction::Horizontal
@@ -491,7 +503,8 @@ fn draw_hex(frame: &mut Frame, area: Rect, handle: &RecordHandle, state: &AppSta
     draw_pane(frame, area, "Hex", focused, hex_view(handle, state));
 }
 
-/// Draws the semantic tree, auto-scrolling so the inspected item stays visible.
+/// Draws the semantic tree, auto-scrolling so the inspected item stays visible
+/// and applying whatever the user has scrolled past that.
 fn draw_semantic(
     frame: &mut Frame,
     area: Rect,
@@ -502,13 +515,22 @@ fn draw_semantic(
 ) {
     let (lines, selected_line, line_items) = semantic_tree(handle, state, engine);
     let inner = area.height.saturating_sub(2) as usize;
-    let scroll = match selected_line {
+    let auto_scroll = match selected_line {
         Some(line) if inner > 0 && line >= inner => line - inner + 1,
         _ => 0,
     };
+    // The auto-scroll only guarantees the item's header is on screen. A
+    // repetitive item can be far taller than the pane, so once the user scrolls
+    // the pane themselves their position takes over until the selection moves.
+    let max_scroll = lines.len().saturating_sub(inner);
+    let scroll = state
+        .semantic_user_scroll()
+        .unwrap_or(auto_scroll)
+        .min(max_scroll);
     // Record geometry + line→item map so a click can select the item under it.
     state.semantic_area.set(area);
     state.semantic_scroll.set(scroll);
+    state.semantic_total_lines.set(lines.len());
     *state.semantic_line_items.borrow_mut() = line_items;
     draw_scrolled(frame, area, "Semantic", focused, lines, scroll);
 }
@@ -529,7 +551,18 @@ fn draw_scrolled(
     scroll: usize,
 ) {
     let total = lines.len();
-    let para = Paragraph::new(lines).scroll((scroll as u16, 0)).block(
+    let inner = area.height.saturating_sub(2) as usize;
+    // Drop the scrolled-past lines rather than handing the offset to
+    // `Paragraph::scroll`, whose offset is a `u16`: a repetitive item can render
+    // well past 65535 lines, where that offset wraps and the pane shows an
+    // unrelated part of the tree while click hit-testing still uses the true
+    // scroll. Slicing also keeps rendering proportional to the viewport.
+    let visible = lines
+        .into_iter()
+        .skip(scroll)
+        .take(inner)
+        .collect::<Vec<_>>();
+    let para = Paragraph::new(visible).block(
         Block::default()
             .borders(Borders::ALL)
             .border_style(theme::pane_border(focused))
@@ -537,18 +570,26 @@ fn draw_scrolled(
     );
     frame.render_widget(para, area);
 
-    let inner = area.height.saturating_sub(2) as usize;
     if total > inner {
-        render_scrollbar(frame, area, scroll, total);
+        // The scrollbar reports a scroll position, so it is told how many
+        // distinct positions there are, not how many lines exist.
+        render_scrollbar(frame, area, scroll, total - inner + 1);
     }
 }
 
 /// Renders a vertical scrollbar inside `area`'s right border.
-fn render_scrollbar(frame: &mut Frame, area: Rect, position: usize, content_len: usize) {
-    let mut sb_state = ScrollbarState::new(content_len).position(position);
-    let scrollbar = Scrollbar::new(ScrollbarOrientation::VerticalRight)
-        .begin_symbol(Some("↑"))
-        .end_symbol(Some("↓"));
+///
+/// `positions` is the number of distinct places the pane can sit at, and
+/// `position` is the current one. Arrow heads are deliberately omitted: they
+/// would eat two track rows, and the click/drag hit-tests in `event.rs` map the
+/// full track linearly onto the position range, so the drawn thumb would sit
+/// two rows away from the pointer and could never reach the end.
+fn render_scrollbar(frame: &mut Frame, area: Rect, position: usize, positions: usize) {
+    let mut sb_state = ScrollbarState::new(positions)
+        .position(position)
+        // One row per position, so the thumb tracks the pointer linearly.
+        .viewport_content_length(1);
+    let scrollbar = Scrollbar::new(ScrollbarOrientation::VerticalRight);
     frame.render_stateful_widget(
         scrollbar,
         area.inner(Margin {
@@ -749,7 +790,10 @@ fn help_lines() -> Vec<Line<'static>> {
         ("q", "quit"),
         ("p", "pause/resume (ingest continues)"),
         ("j / k, ↑ / ↓", "move in the focused pane"),
-        ("PgUp/PgDn, ^u/^d", "page / half-page jump"),
+        (
+            "PgUp/PgDn, ^u/^d",
+            "page records / scroll Semantic by lines",
+        ),
         ("mouse wheel", "scroll the pane under the cursor"),
         ("click", "select row / item; click selected row to dive"),
         ("tab / enter", "dive Records → Detail"),

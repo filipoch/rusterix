@@ -280,14 +280,32 @@ fn records_move(state: &mut AppState, down: bool) {
 }
 
 /// Jumps a (half-)page in the focused pane.
+///
+/// In the records pane that steps the row cursor. In the detail pane it scrolls
+/// the Semantic view by lines rather than stepping the item cursor: an item can
+/// render taller than the pane, so paging by items would skip straight past the
+/// content the user is trying to read. Where that pane is not on screen — the
+/// Hex-only view, the Errors and Stats tabs — there is nothing to scroll, so
+/// paging keeps stepping the item cursor as it always did.
 fn page(state: &mut AppState, down: bool, half: bool) {
+    let scrolls_semantic = state.focus == Focus::Detail && state.semantic_pane_visible();
     let pane_h = match state.focus {
         Focus::Records => state.records_area.get().height.saturating_sub(3) as usize,
-        Focus::Detail => state.semantic_area.get().height.saturating_sub(2) as usize,
+        // A page is however much the pane being moved can show at once: the
+        // Semantic pane's own inner height when scrolling it, and the detail
+        // area otherwise, since that is where the items are listed.
+        Focus::Detail if scrolls_semantic => {
+            state.semantic_area.get().height.saturating_sub(2) as usize
+        }
+        Focus::Detail => state.detail_area.get().height.saturating_sub(2) as usize,
     };
     let mut steps = pane_h.max(1);
     if half {
         steps = (steps / 2).max(1);
+    }
+    if scrolls_semantic {
+        semantic_scroll(state, down, steps);
+        return;
     }
     for _ in 0..steps {
         match state.focus {
@@ -297,7 +315,9 @@ fn page(state: &mut AppState, down: bool, half: bool) {
     }
 }
 
-/// Moves the item cursor within the selected record.
+/// Moves the item cursor within the selected record. The semantic pane's scroll
+/// is anchored to the selection, so moving the cursor drops it and the new item
+/// is read from its top.
 fn detail_move(state: &mut AppState, down: bool) {
     if down {
         let item_count = state.selected_handle().map_or(0, |h| h.meta().items.len());
@@ -309,6 +329,26 @@ fn detail_move(state: &mut AppState, down: bool) {
     }
 }
 
+/// Scrolls the semantic pane by `lines`, clamped to the content drawn last
+/// frame so it cannot run past the end.
+fn semantic_scroll(state: &mut AppState, down: bool, lines: usize) {
+    // Start from where the pane actually sits, which is the auto-scroll until
+    // the user has taken it over — so the first notch continues the view rather
+    // than jumping back to the top.
+    let current = state.semantic_scroll.get();
+    let inner = state.semantic_area.get().height.saturating_sub(2) as usize;
+    let max_scroll = state.semantic_total_lines.get().saturating_sub(inner);
+    state.semantic_scroll_anchor = Some((state.selected_global, state.selected_item));
+    state.semantic_scroll_override = if down {
+        current.saturating_add(lines).min(max_scroll)
+    } else {
+        current.saturating_sub(lines)
+    };
+}
+
+/// Lines moved per wheel notch in the semantic pane.
+const WHEEL_LINES: usize = 3;
+
 /// Applies one mouse event: wheel scrolls the pane under the cursor; left-click
 /// focuses a pane and selects the clicked record row.
 pub fn handle_mouse(state: &mut AppState, mouse: MouseEvent) {
@@ -319,16 +359,25 @@ pub fn handle_mouse(state: &mut AppState, mouse: MouseEvent) {
     let in_records = contains(state.records_area.get(), col, row);
     let in_detail = contains(state.detail_area.get(), col, row);
 
+    // The semantic view is the one pane whose content routinely overflows, so
+    // pointing at it scrolls its lines; elsewhere in the detail area the wheel
+    // keeps stepping the item cursor.
+    let in_semantic = contains(state.semantic_area.get(), col, row);
+
     match mouse.kind {
         MouseEventKind::ScrollDown => {
-            if in_detail {
+            if in_semantic {
+                semantic_scroll(state, true, WHEEL_LINES);
+            } else if in_detail {
                 detail_move(state, true);
             } else if in_records {
                 records_move(state, true);
             }
         }
         MouseEventKind::ScrollUp => {
-            if in_detail {
+            if in_semantic {
+                semantic_scroll(state, false, WHEEL_LINES);
+            } else if in_detail {
                 detail_move(state, false);
             } else if in_records {
                 records_move(state, false);
@@ -339,7 +388,9 @@ pub fn handle_mouse(state: &mut AppState, mouse: MouseEvent) {
                 scrollbar_jump(state, row);
             } else if in_records {
                 click_record(state, row);
-            } else if contains(state.semantic_area.get(), col, row) {
+            } else if on_semantic_scrollbar(state, col, row) {
+                semantic_scrollbar_jump(state, row);
+            } else if in_semantic {
                 click_semantic(state, row);
             } else if contains(state.hex_area.get(), col, row) {
                 click_hex(state, col, row);
@@ -347,12 +398,45 @@ pub fn handle_mouse(state: &mut AppState, mouse: MouseEvent) {
                 state.focus = Focus::Detail;
             }
         }
-        // Dragging on the records scrollbar scrubs the selection.
+        // Dragging on either scrollbar scrubs it.
         MouseEventKind::Drag(MouseButton::Left) if on_records_scrollbar(state, col, row) => {
             scrollbar_jump(state, row);
         }
+        MouseEventKind::Drag(MouseButton::Left) if on_semantic_scrollbar(state, col, row) => {
+            semantic_scrollbar_jump(state, row);
+        }
         _ => {}
     }
+}
+
+/// Whether (col,row) is on the semantic pane's scrollbar (drawn only when the
+/// tree overflows the pane).
+fn on_semantic_scrollbar(state: &AppState, col: u16, row: u16) -> bool {
+    let area = state.semantic_area.get();
+    let view_h = area.height.saturating_sub(2) as usize;
+    if state.semantic_total_lines.get() <= view_h || area.width == 0 {
+        return false;
+    }
+    let track_top = area.y + 1;
+    let track_bottom = area.y + area.height.saturating_sub(1);
+    col == area.x + area.width - 1 && row >= track_top && row < track_bottom
+}
+
+/// Scrolls the semantic pane proportionally to a scrollbar position.
+fn semantic_scrollbar_jump(state: &mut AppState, row: u16) {
+    let area = state.semantic_area.get();
+    let view_h = area.height.saturating_sub(2) as usize;
+    let max_offset = state.semantic_total_lines.get().saturating_sub(view_h);
+    if max_offset == 0 {
+        return;
+    }
+    let track_top = area.y + 1;
+    let track_h = area.height.saturating_sub(2).max(1);
+    let rel = row.saturating_sub(track_top).min(track_h - 1) as f64;
+    let frac = rel / (track_h - 1).max(1) as f64;
+    state.focus = Focus::Detail;
+    state.semantic_scroll_anchor = Some((state.selected_global, state.selected_item));
+    state.semantic_scroll_override = (max_offset as f64 * frac).round() as usize;
 }
 
 /// Whether (col,row) is on the records scrollbar (rightmost column, when shown).
@@ -453,4 +537,130 @@ fn click_record(state: &mut AppState, row: u16) {
 
 fn contains(rect: Rect, col: u16, row: u16) -> bool {
     col >= rect.x && col < rect.x + rect.width && row >= rect.y && row < rect.y + rect.height
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A pane 10 rows tall (8 usable) showing 40 lines of content.
+    fn state_with_semantic_pane() -> AppState {
+        let mut state = AppState::new("test".to_string(), 100, None);
+        state.focus = Focus::Detail;
+        state.semantic_area.set(Rect {
+            x: 0,
+            y: 0,
+            width: 40,
+            height: 10,
+        });
+        state.semantic_total_lines.set(40);
+        state
+    }
+
+    /// A repetitive item can render far taller than the pane, so its trailing
+    /// elements are only reachable if the pane scrolls by lines.
+    #[test]
+    fn semantic_pane_scrolls_by_lines_and_stops_at_the_content_end() {
+        let mut state = state_with_semantic_pane();
+        assert_eq!(
+            state.semantic_user_scroll(),
+            None,
+            "auto-scroll is in charge"
+        );
+
+        semantic_scroll(&mut state, true, 5);
+        assert_eq!(state.semantic_user_scroll(), Some(5));
+
+        // 40 lines in an 8-row viewport bottoms out at line 32.
+        semantic_scroll(&mut state, true, 1000);
+        assert_eq!(state.semantic_user_scroll(), Some(32));
+
+        // Scrolling continues from where the pane sits, which the draw records.
+        state.semantic_scroll.set(32);
+        semantic_scroll(&mut state, false, 10);
+        assert_eq!(state.semantic_user_scroll(), Some(22));
+
+        state.semantic_scroll.set(22);
+        semantic_scroll(&mut state, false, 1000);
+        assert_eq!(state.semantic_user_scroll(), Some(0));
+    }
+
+    /// The scroll belongs to one selection. Moving the item cursor or the record
+    /// changes what the pane shows, so carrying it over would land the view at an
+    /// arbitrary point in unrelated content.
+    #[test]
+    fn semantic_scroll_is_dropped_when_the_selection_moves() {
+        let mut state = state_with_semantic_pane();
+        semantic_scroll(&mut state, true, 12);
+        assert_eq!(state.semantic_user_scroll(), Some(12));
+
+        state.selected_item += 1;
+        assert_eq!(
+            state.semantic_user_scroll(),
+            None,
+            "the new item is read from its top"
+        );
+
+        // Nor does it come back when a later scroll is followed by a record move.
+        semantic_scroll(&mut state, true, 4);
+        assert!(state.semantic_user_scroll().is_some());
+        state.selected_global += 1;
+        assert_eq!(state.semantic_user_scroll(), None);
+    }
+
+    /// Paging in the detail pane scrolls the view; an item taller than the pane
+    /// would otherwise be paged straight past.
+    #[test]
+    fn paging_the_detail_pane_scrolls_lines_rather_than_items() {
+        let mut state = state_with_semantic_pane();
+        let before = state.selected_item;
+
+        page(&mut state, true, false);
+        assert_eq!(
+            state.selected_item, before,
+            "paging must not move the cursor"
+        );
+        assert_eq!(
+            state.semantic_user_scroll(),
+            Some(8),
+            "one full pane of lines"
+        );
+
+        state.semantic_scroll.set(8);
+        page(&mut state, true, true);
+        assert_eq!(
+            state.semantic_user_scroll(),
+            Some(12),
+            "half a pane further"
+        );
+    }
+
+    /// The scrollbar is an absolute control: dragging it to the top must show
+    /// line zero and to the bottom the last screenful, whatever the auto-scroll
+    /// would have picked.
+    #[test]
+    fn dragging_the_semantic_scrollbar_positions_the_view_absolutely() {
+        let mut state = state_with_semantic_pane();
+        // Rightmost column of a 40-wide pane, rows 1..9 are the track.
+        assert!(on_semantic_scrollbar(&state, 39, 1));
+        assert!(!on_semantic_scrollbar(&state, 38, 1));
+
+        semantic_scrollbar_jump(&mut state, 1);
+        assert_eq!(state.semantic_user_scroll(), Some(0), "top of the track");
+
+        semantic_scrollbar_jump(&mut state, 9);
+        assert_eq!(
+            state.semantic_user_scroll(),
+            Some(32),
+            "bottom of the track"
+        );
+    }
+
+    /// No scrollbar is drawn when everything fits, so nothing there is clickable.
+    #[test]
+    fn semantic_scrollbar_is_absent_when_the_content_fits() {
+        let state = state_with_semantic_pane();
+        state.semantic_total_lines.set(4);
+        assert!(!on_semantic_scrollbar(&state, 39, 1));
+    }
 }

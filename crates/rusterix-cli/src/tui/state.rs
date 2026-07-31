@@ -433,7 +433,24 @@ pub struct AppState {
     /// Semantic pane geometry and per-line→item map, for click→item.
     pub semantic_area: Cell<Rect>,
     pub semantic_scroll: Cell<usize>,
+    /// Absolute first visible line once the user has scrolled the pane, taking
+    /// over from the auto-scroll that keeps the inspected item's header visible.
+    /// A repetitive item can render taller than the pane, so its body is only
+    /// reachable this way.
+    pub semantic_scroll_override: usize,
+    /// The selection `semantic_scroll_override` was taken against, or `None`
+    /// while the user has not scrolled. Any change to the record or item means
+    /// the pane now shows different content, so the override is dropped rather
+    /// than carried into it — checked where the override is read, so no
+    /// navigation path has to remember to clear it.
+    pub semantic_scroll_anchor: Option<(u64, usize)>,
+    /// Rendered line count of the semantic pane, recorded each frame so scroll
+    /// input can be clamped without re-rendering.
+    pub semantic_total_lines: Cell<usize>,
     /// For each rendered semantic line, the item index it belongs to (if any).
+    ///
+    /// Indexed by absolute line, so a click maps through
+    /// [`AppState::semantic_scroll`] rather than through the offset.
     pub semantic_line_items: RefCell<Vec<Option<usize>>>,
     /// Hex pane geometry and the block offset of its first byte, for click→item.
     pub hex_area: Cell<Rect>,
@@ -441,6 +458,23 @@ pub struct AppState {
 }
 
 impl AppState {
+    /// Whether the Semantic pane was drawn last frame. Every draw path that does
+    /// not render it zeroes its rectangle, so an empty rect means the pane is
+    /// not on screen and input must not be routed to it — the Hex-only view and
+    /// the Errors/Stats tabs still navigate items.
+    pub fn semantic_pane_visible(&self) -> bool {
+        let area = self.semantic_area.get();
+        area.width > 0 && area.height > 0
+    }
+
+    /// The user's own scroll position for the semantic pane, or `None` once the
+    /// selection has moved on from what it was taken against — in which case the
+    /// auto-scroll is back in charge.
+    pub fn semantic_user_scroll(&self) -> Option<usize> {
+        (self.semantic_scroll_anchor == Some((self.selected_global, self.selected_item)))
+            .then_some(self.semantic_scroll_override)
+    }
+
     pub fn new(source_label: String, max_records: usize, max_bytes: Option<usize>) -> Self {
         Self {
             source_label,
@@ -486,6 +520,9 @@ impl AppState {
             records_offset: Cell::new(0),
             semantic_area: Cell::new(Rect::default()),
             semantic_scroll: Cell::new(0),
+            semantic_scroll_override: 0,
+            semantic_scroll_anchor: None,
+            semantic_total_lines: Cell::new(0),
             semantic_line_items: RefCell::new(Vec::new()),
             hex_area: Cell::new(Rect::default()),
             hex_start: Cell::new(0),
