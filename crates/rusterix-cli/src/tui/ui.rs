@@ -16,6 +16,7 @@ use crate::tui::state::{
     SourceKind,
 };
 use crate::tui::theme;
+use rusterix::meta::SemanticField;
 
 /// Draws the whole UI, arranging panes per the active layout.
 pub fn draw(frame: &mut Frame, state: &AppState, engine: Option<&SemanticEngine>) {
@@ -607,14 +608,7 @@ fn semantic_tree(
             && let Some(fields) = record.items.get(token)
         {
             shown_tokens.push(token.clone());
-            for field in fields {
-                lines.push(field_line(
-                    &field.field,
-                    &semantic::format_field_value(&field.value),
-                    selected,
-                ));
-                line_items.push(Some(idx));
-            }
+            push_field_lines(&mut lines, &mut line_items, fields, Some(idx), selected);
         }
     }
 
@@ -628,14 +622,7 @@ fn semantic_tree(
             }
             lines.push(Line::from(token.clone().fg(theme::ACCENT).bold()));
             line_items.push(None);
-            for field in fields {
-                lines.push(field_line(
-                    &field.field,
-                    &semantic::format_field_value(&field.value),
-                    false,
-                ));
-                line_items.push(None);
-            }
+            push_field_lines(&mut lines, &mut line_items, fields, None, false);
         }
     }
 
@@ -661,6 +648,39 @@ fn item_header(
 
     let line = Line::from(spans);
     if selected { line.reversed() } else { line }
+}
+
+/// An `[n]` marker introducing one element of a repetitive item.
+fn element_header(element: u32, highlight: bool) -> Line<'static> {
+    let line = Line::from(vec![
+        "    ".into(),
+        format!("[{element}]").fg(theme::ACCENT),
+    ]);
+    if highlight { line.reversed() } else { line }
+}
+
+/// Appends an item's fields, grouping repetitive items element by element.
+fn push_field_lines(
+    lines: &mut Vec<Line<'static>>,
+    line_items: &mut Vec<Option<usize>>,
+    fields: &[SemanticField],
+    owner: Option<usize>,
+    highlight: bool,
+) {
+    let mut current_element = None;
+    for field in fields {
+        if field.element.is_some() && field.element != current_element {
+            current_element = field.element;
+            lines.push(element_header(field.element.unwrap_or(0), highlight));
+            line_items.push(owner);
+        }
+        lines.push(field_line(
+            &field.field,
+            &semantic::format_field_value(&field.value),
+            highlight,
+        ));
+        line_items.push(owner);
+    }
 }
 
 /// A `field: value` line nested under an item.

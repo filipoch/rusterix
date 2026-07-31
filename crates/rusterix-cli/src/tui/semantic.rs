@@ -10,7 +10,7 @@ use std::rc::Rc;
 
 use rusterix::binding::Binding;
 use rusterix::meta::{
-    FieldValue, MetaRegistry, SemanticBlock, SemanticRecord, SemanticRecordPrinter,
+    FieldValue, MetaRegistry, SemanticBlock, SemanticField, SemanticRecord, SemanticRecordPrinter,
 };
 use rusterix::untyped::{self, Codec};
 
@@ -122,8 +122,16 @@ pub fn record_plaintext(record: &SemanticRecord) -> String {
     for (item, fields) in &record.items {
         out.push_str("  ");
         out.push_str(item);
+        if let Some(count) = element_count(fields) {
+            out.push_str(&format!("  ({count} {})", element_noun(count)));
+        }
         out.push('\n');
+        let mut current_element = None;
         for field in fields {
+            if field.element.is_some() && field.element != current_element {
+                current_element = field.element;
+                out.push_str(&format!("    [{}]\n", field.element.unwrap_or(0)));
+            }
             out.push_str(&format!(
                 "    {}: {}\n",
                 field.field,
@@ -132,6 +140,27 @@ pub fn record_plaintext(record: &SemanticRecord) -> String {
         }
     }
     out
+}
+
+/// Keeps `(1 element)` from reading as `(1 elements)`; mirrors the same rule in
+/// `rusterix-meta`'s text renderer so exports and `decode --format text` agree.
+pub fn element_noun(count: u32) -> &'static str {
+    if count == 1 { "element" } else { "elements" }
+}
+
+/// Number of elements an item's fields span, or `None` when the item is not
+/// itself a repetition; mirrors the same rule in `rusterix-meta`'s text
+/// renderer. A compound that only *contains* a repetitive subitem keeps its
+/// per-element markers but gets no count, since the compound does not repeat.
+pub fn element_count(fields: &[SemanticField]) -> Option<u32> {
+    if fields.is_empty() || fields.iter().any(|field| field.element.is_none()) {
+        return None;
+    }
+    fields
+        .iter()
+        .filter_map(|field| field.element)
+        .max()
+        .map(|highest| highest.saturating_add(1))
 }
 
 /// Flattens a record's items and fields into one searchable string (used by the

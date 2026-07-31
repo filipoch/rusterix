@@ -150,8 +150,20 @@ pub trait FilterCtx {
     fn hex(&self) -> String;
     /// Lowercase flattened semantic render, or `None` if unavailable.
     fn render_text(&self) -> Option<String>;
-    /// A decoded field value, scoped to `item` if given.
-    fn field(&self, item: Option<&str>, name: &str) -> Option<FieldValue>;
+    /// Whether any decoded value of this field, scoped to `item` if given,
+    /// satisfies `test`.
+    ///
+    /// A repetitive item contributes one value per element, so this is an
+    /// any-element test: `I036.X=29` finds the record holding that element
+    /// rather than only inspecting element 0. Write `not (I036.X!=29)` for the
+    /// every-element reading. Called with a `test` that always returns true to
+    /// ask for mere presence.
+    fn any_field(
+        &self,
+        item: Option<&str>,
+        name: &str,
+        test: &mut dyn FnMut(&FieldValue) -> bool,
+    ) -> bool;
     /// Whether the record contains an item with this token (e.g. `I040`).
     /// Lets a bare unscoped token act as an item-presence test.
     fn has_item(&self, name: &str) -> bool;
@@ -228,14 +240,15 @@ fn eval_pred(pred: &Pred, ctx: &dyn FilterCtx) -> bool {
             }
         }
         Selector::Field { item, name } => {
-            let value = ctx.field(item.as_deref(), name);
-            match (&pred.test, value) {
-                (Some((op, v)), Some(fv)) => field_compare(&fv, *op, v),
-                (Some(_), None) => false,
-                (None, Some(_)) => true, // field presence
-                // An unscoped bare token may name an item rather than a field
-                // (e.g. `I040`); treat it as an item-presence test.
-                (None, None) => item.is_none() && ctx.has_item(name),
+            let item = item.as_deref();
+            match &pred.test {
+                Some((op, v)) => ctx.any_field(item, name, &mut |fv| field_compare(fv, *op, v)),
+                None => {
+                    ctx.any_field(item, name, &mut |_| true)
+                        // An unscoped bare token may name an item rather than a
+                        // field (e.g. `I040`); treat it as an item-presence test.
+                        || (item.is_none() && ctx.has_item(name))
+                }
             }
         }
     }
@@ -628,11 +641,18 @@ mod tests {
         fn render_text(&self) -> Option<String> {
             None
         }
-        fn field(&self, _item: Option<&str>, name: &str) -> Option<FieldValue> {
+        fn any_field(
+            &self,
+            _item: Option<&str>,
+            name: &str,
+            test: &mut dyn FnMut(&FieldValue) -> bool,
+        ) -> bool {
+            // A name may appear more than once, standing in for the elements of
+            // a repetitive item.
             self.fields
                 .iter()
-                .find(|(f, _)| f.eq_ignore_ascii_case(name))
-                .map(|(_, v)| FieldValue::Int(v.parse().unwrap_or(0)))
+                .filter(|(f, _)| f.eq_ignore_ascii_case(name))
+                .any(|(_, v)| test(&FieldValue::Int(v.parse().unwrap_or(0))))
         }
         fn has_item(&self, name: &str) -> bool {
             self.items.iter().any(|i| i.eq_ignore_ascii_case(name))
@@ -664,5 +684,27 @@ mod tests {
         // Bare field name still works as a field-presence test.
         assert!(ok("RHO").matches(&ctx));
         assert!(!ok("NOPE").matches(&ctx));
+    }
+
+    /// A repetitive item repeats a field name once per element, so a predicate
+    /// has to consider all of them — testing only the first would hide every
+    /// record whose match sits in a later element.
+    #[test]
+    fn a_repeated_field_matches_on_any_element() {
+        let ctx = TestCtx {
+            items: &["I036"],
+            fields: &[("X", "0"), ("X", "29"), ("X", "7")],
+        };
+        assert!(ok("X=29").matches(&ctx)); // a middle element
+        assert!(ok("X=7").matches(&ctx)); // the last element
+        assert!(ok("X=0").matches(&ctx)); // the first element
+        assert!(!ok("X=13").matches(&ctx)); // no element
+        assert!(ok("X>10").matches(&ctx)); // ordering, satisfied by one element
+
+        // Any-element is the rule, so `!=` is satisfied by one differing
+        // element; `not (...)` is how you ask about every element.
+        assert!(ok("X!=0").matches(&ctx));
+        assert!(!ok("not (X=29)").matches(&ctx));
+        assert!(ok("not (X=13)").matches(&ctx));
     }
 }

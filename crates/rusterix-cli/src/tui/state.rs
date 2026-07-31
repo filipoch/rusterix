@@ -871,6 +871,35 @@ struct RecordCtx<'a> {
     engine: Option<&'a SemanticEngine>,
 }
 
+/// Whether any value of `name` in `record` satisfies `test`, optionally scoped
+/// to one item.
+///
+/// Both the item token and the field name match case-insensitively, because they
+/// come from the user's filter text verbatim while the record is keyed by the
+/// uppercase token — `i390.wtc=76` has to find what `I390.WTC=76` finds. Every
+/// element of a repetitive item is a candidate, so a predicate matches on any of
+/// them rather than on element 0 alone.
+fn record_any_field(
+    record: &rusterix::meta::SemanticRecord,
+    item: Option<&str>,
+    name: &str,
+    test: &mut dyn FnMut(&FieldValue) -> bool,
+) -> bool {
+    let mut any_match = |fields: &[rusterix::meta::SemanticField]| {
+        fields
+            .iter()
+            .any(|f| f.field.eq_ignore_ascii_case(name) && test(&f.value))
+    };
+    match item {
+        Some(item) => record
+            .items
+            .iter()
+            .filter(|(key, _)| key.eq_ignore_ascii_case(item))
+            .any(|(_, fields)| any_match(fields)),
+        None => record.items.values().any(|f| any_match(f)),
+    }
+}
+
 impl RecordCtx<'_> {
     fn record(&self) -> Option<&rusterix::meta::SemanticRecord> {
         self.engine
@@ -923,18 +952,16 @@ impl FilterCtx for RecordCtx<'_> {
             .map(|r| semantic::record_text(r).to_lowercase())
     }
 
-    fn field(&self, item: Option<&str>, name: &str) -> Option<FieldValue> {
-        let record = self.record()?;
-        let lookup = |fields: &[rusterix::meta::SemanticField]| {
-            fields
-                .iter()
-                .find(|f| f.field.eq_ignore_ascii_case(name))
-                .map(|f| f.value.clone())
+    fn any_field(
+        &self,
+        item: Option<&str>,
+        name: &str,
+        test: &mut dyn FnMut(&FieldValue) -> bool,
+    ) -> bool {
+        let Some(record) = self.record() else {
+            return false;
         };
-        match item {
-            Some(item) => record.items.get(item).and_then(|f| lookup(f)),
-            None => record.items.values().find_map(|f| lookup(f)),
-        }
+        record_any_field(record, item, name, test)
     }
 
     fn has_item(&self, name: &str) -> bool {
@@ -1054,5 +1081,66 @@ mod tests {
         assert_eq!(state.retained_bytes, 100);
         // The retained record is the most recent one.
         assert_eq!(state.records.front().unwrap().block.global_block_idx, 1);
+    }
+}
+
+#[cfg(test)]
+mod filter_scope_tests {
+    use super::*;
+    use rusterix::meta::{SemanticField, SemanticRecord};
+    use std::collections::BTreeMap;
+
+    /// One compound item holding a plain field and three elements of a
+    /// repetitive subitem.
+    fn record() -> SemanticRecord {
+        let mut items = BTreeMap::new();
+        let mut fields = vec![SemanticField {
+            field: "WTC".to_string(),
+            value: FieldValue::Int(76),
+            element: None,
+        }];
+        for (element, typ) in [(0u32, 3i64), (1, 5), (2, 1)] {
+            fields.push(SemanticField {
+                field: "TOD/TYP".to_string(),
+                value: FieldValue::Int(typ),
+                element: Some(element),
+            });
+        }
+        items.insert("I390".to_string(), fields);
+        SemanticRecord {
+            record_idx: 0,
+            items,
+        }
+    }
+
+    fn matches(item: Option<&str>, name: &str, want: i64) -> bool {
+        record_any_field(
+            &record(),
+            item,
+            name,
+            &mut |value| matches!(value, FieldValue::Int(found) if *found == want),
+        )
+    }
+
+    /// The item token comes from the user's filter text, so its case cannot
+    /// decide whether a scoped predicate matches anything at all.
+    #[test]
+    fn an_item_scope_matches_regardless_of_case() {
+        for token in ["I390", "i390", "I390", "i390"] {
+            assert!(matches(Some(token), "WTC", 76), "scoped by `{token}`");
+        }
+        assert!(!matches(Some("I391"), "WTC", 76), "a different item");
+    }
+
+    /// A scoped predicate still sees every element of a repetition inside that
+    /// item, not just the first.
+    #[test]
+    fn an_item_scope_still_matches_on_any_element() {
+        assert!(matches(Some("i390"), "tod/typ", 3), "first element");
+        assert!(matches(Some("i390"), "tod/typ", 5), "middle element");
+        assert!(matches(Some("i390"), "tod/typ", 1), "last element");
+        assert!(!matches(Some("i390"), "tod/typ", 9), "no element");
+        // Unscoped behaves the same.
+        assert!(matches(None, "tod/typ", 5));
     }
 }
