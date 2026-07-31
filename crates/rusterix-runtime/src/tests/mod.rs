@@ -3822,3 +3822,254 @@ fn owned_slots_equality_ignores_tombstoned_storage() {
 
     assert_eq!(reused, fresh);
 }
+
+/// Items whose FX group spans more than one octet must consume the whole group.
+///
+/// Reading only the first octet leaves the rest of the item in the block, and
+/// because records repeat until the block length is consumed, those leftover
+/// bytes get reinterpreted as further records. Each vector below therefore
+/// checks two things at once: that the item is the size the standard gives it,
+/// and that the block still holds exactly one record.
+///
+/// The extension sizes for I008/100, I009/080 and I032/050 are not derivable
+/// from the spec files and come from `specs/decode_overrides.toml`.
+#[test]
+fn multi_octet_fx_groups_consume_their_whole_item() {
+    /// label, binding, block, expected (frn, item length) pairs
+    type FxCase = (
+        &'static str,
+        Binding,
+        &'static [u8],
+        &'static [(u16, usize)],
+    );
+
+    let cases: &[FxCase] = &[
+        // Frame 21953 of a real capture: CAT008 SOP message. I008/100 is
+        // f(5) R(3) Q(15) FX(1), so three octets, not one.
+        (
+            "CAT008 I100",
+            Binding::new(8, Edition::new(1, 3)),
+            &[
+                0x08, 0x00, 0x0E, 0xC1, 0xC0, 0x30, 0x83, 0xFE, 0x62, 0x78, 0x94, 0x30, 0x00, 0x00,
+            ],
+            &[(1, 2), (2, 1), (8, 3), (9, 3)],
+        ),
+        // I009/080 carries the same f/R/Q first part as I008/100.
+        (
+            "CAT009 I080",
+            Binding::new(9, Edition::new(2, 1)),
+            &[0x09, 0x00, 0x09, 0x82, 0x30, 0x83, 0x30, 0x00, 0x00],
+            &[(1, 2), (7, 3)],
+        ),
+        // I023/101 is the one item that describes its extension: a two-octet
+        // primary part followed by one-octet extents. FX is set on octet 2 here,
+        // so the item runs to three octets.
+        (
+            "CAT023 I101",
+            Binding::new(23, Edition::new(1, 3)),
+            &[0x17, 0x00, 0x09, 0x84, 0x30, 0x83, 0x10, 0x01, 0x00],
+            &[(1, 2), (6, 3)],
+        ),
+        // I032/050 extends by three octets where I008/100 extends by one,
+        // despite an identical shape in the spec files.
+        (
+            "CAT032 I050",
+            Binding::new(32, Edition::new(1, 2)),
+            &[0x20, 0x00, 0x09, 0x82, 0x30, 0x83, 0x00, 0x10, 0x00],
+            &[(1, 2), (7, 3)],
+        ),
+        // The cases above all clear FX in the first part, so they only pin the
+        // first group's width. These set it, which is what actually exercises
+        // the extension size each override configures. Wireshark is no help
+        // here: it reports "Extended end error" on all four, because its own
+        // spec files stop at the first group too. The widths come from the
+        // EUROCONTROL documents cited in `specs/decode_overrides.toml`.
+        (
+            "CAT008 I100, FX set: one-octet extension",
+            Binding::new(8, Edition::new(1, 3)),
+            &[
+                0x08, 0x00, 0x0B, 0x81, 0x40, 0x30, 0x83, 0x30, 0x00, 0x01, 0x00,
+            ],
+            &[(1, 2), (9, 4)],
+        ),
+        (
+            "CAT009 I080, FX set: one-octet extension",
+            Binding::new(9, Edition::new(2, 1)),
+            &[0x09, 0x00, 0x0A, 0x82, 0x30, 0x83, 0x30, 0x00, 0x01, 0x00],
+            &[(1, 2), (7, 4)],
+        ),
+        // Two chained extensions, the only item whose spec describes its own
+        // extension width.
+        (
+            "CAT023 I101, two one-octet extensions",
+            Binding::new(23, Edition::new(1, 3)),
+            &[0x17, 0x00, 0x0A, 0x84, 0x30, 0x83, 0x10, 0x01, 0x01, 0x00],
+            &[(1, 2), (6, 4)],
+        ),
+        (
+            "CAT032 I050, FX set: three-octet extension",
+            Binding::new(32, Edition::new(1, 2)),
+            &[
+                0x20, 0x00, 0x0C, 0x82, 0x30, 0x83, 0x00, 0x10, 0x01, 0x00, 0x00, 0x00,
+            ],
+            &[(1, 2), (7, 6)],
+        ),
+        // One extension only proves the first hop. These chain several, so a
+        // width applied to the first extension but not the rest would show up.
+        (
+            "CAT008 I100, three one-octet extensions",
+            Binding::new(8, Edition::new(1, 3)),
+            &[
+                0x08, 0x00, 0x0D, 0x81, 0x40, 0x30, 0x83, 0x30, 0x00, 0x01, 0x01, 0x01, 0x00,
+            ],
+            &[(1, 2), (9, 6)],
+        ),
+        (
+            "CAT009 I080, two one-octet extensions",
+            Binding::new(9, Edition::new(2, 1)),
+            &[
+                0x09, 0x00, 0x0B, 0x82, 0x30, 0x83, 0x30, 0x00, 0x01, 0x01, 0x00,
+            ],
+            &[(1, 2), (7, 5)],
+        ),
+        // The only three-octet extent in the file, repeated: 3 + 3 + 3 octets.
+        (
+            "CAT032 I050, two three-octet extensions",
+            Binding::new(32, Edition::new(1, 2)),
+            &[
+                0x20, 0x00, 0x0F, 0x82, 0x30, 0x83, 0x00, 0x10, 0x01, 0x00, 0x00, 0x01, 0x00, 0x00,
+                0x00,
+            ],
+            &[(1, 2), (7, 9)],
+        ),
+        (
+            "CAT023 I101, three one-octet extensions",
+            Binding::new(23, Edition::new(1, 3)),
+            &[
+                0x17, 0x00, 0x0B, 0x84, 0x30, 0x83, 0x10, 0x01, 0x01, 0x01, 0x00,
+            ],
+            &[(1, 2), (6, 5)],
+        ),
+    ];
+
+    let runtime = RuntimeRegistry {
+        generated: &REGISTRY,
+    };
+
+    for (label, binding, block, expected) in cases {
+        let bound = runtime
+            .decoder(*binding)
+            .unwrap_or_else(|err| panic!("{label}: binding should resolve: {err:?}"));
+        let view = bound
+            .decode_view_block(block)
+            .unwrap_or_else(|err| panic!("{label}: block should decode: {err:?}"));
+
+        assert_eq!(
+            view.record_count(),
+            1,
+            "{label}: leftover bytes were decoded as extra records"
+        );
+
+        let actual: Vec<(u16, usize)> = cat_items_from_view_record(&view, 0)
+            .into_iter()
+            .map(|(frn, raw)| (frn, raw.len()))
+            .collect();
+        assert_eq!(actual, expected.to_vec(), "{label}: item sizes");
+    }
+}
+
+/// CAT021 I271 ed. 2.1 ends in a group that carries no FX bit of its own, so
+/// the low bit of `LW` must not be read as one. Reading it as FX made decoding
+/// depend on the payload: an odd `LW` ran the cursor off the end of the block.
+#[test]
+fn fx_group_without_terminator_does_not_consume_data_bits_as_fx() {
+    let runtime = RuntimeRegistry {
+        generated: &REGISTRY,
+    };
+    let bound = runtime
+        .decoder(Binding::new(21, Edition::new(2, 1)))
+        .expect("CAT021 v2.1 binding should resolve");
+
+    // FRN 1 (I021/010) and FRN 37 (I021/271); I271 octet 1 sets FX, so the
+    // spare(4)+LW(4) extension octet follows and ends the item.
+    for lw in [0x02_u8, 0x03] {
+        let block = [
+            0x15, 0x00, 0x0D, 0x81, 0x01, 0x01, 0x01, 0x01, 0x40, 0x30, 0x83, 0x01, lw,
+        ];
+        let view = bound
+            .decode_view_block(&block)
+            .unwrap_or_else(|err| panic!("LW={lw:#04x}: block should decode: {err:?}"));
+        assert_eq!(view.record_count(), 1, "LW={lw:#04x}: record count");
+
+        let actual: Vec<(u16, usize)> = cat_items_from_view_record(&view, 0)
+            .into_iter()
+            .map(|(frn, raw)| (frn, raw.len()))
+            .collect();
+        assert_eq!(actual, vec![(1, 2), (37, 2)], "LW={lw:#04x}: item sizes");
+    }
+}
+
+/// An FX chain that asks for an extension the block cannot supply must be a
+/// decode error, not a truncated item or a read past the end.
+///
+/// The well-formed cases above never exercise `take_fx_chain`'s bounds check for
+/// a multi-octet extent, which is the width most likely to overrun: CAT032
+/// I050's extension is three octets, so a block one or two octets short is the
+/// interesting case, not one octet short.
+#[test]
+fn an_fx_chain_asking_past_the_block_is_a_decode_error() {
+    /// label, binding, block
+    type TruncatedFxCase = (&'static str, Binding, &'static [u8]);
+
+    let cases: &[TruncatedFxCase] = &[
+        // I032/050: first part sets FX but no extension octet follows at all.
+        (
+            "CAT032 I050, extension entirely absent",
+            Binding::new(32, Edition::new(1, 2)),
+            &[0x20, 0x00, 0x09, 0x82, 0x30, 0x83, 0x00, 0x10, 0x01],
+        ),
+        // Two of the three extension octets present: the boundary check has to
+        // reject a partial extent rather than accept a short one.
+        (
+            "CAT032 I050, extension two octets short",
+            Binding::new(32, Edition::new(1, 2)),
+            &[0x20, 0x00, 0x0A, 0x82, 0x30, 0x83, 0x00, 0x10, 0x01, 0x00],
+        ),
+        (
+            "CAT032 I050, extension one octet short",
+            Binding::new(32, Edition::new(1, 2)),
+            &[
+                0x20, 0x00, 0x0B, 0x82, 0x30, 0x83, 0x00, 0x10, 0x01, 0x00, 0x00,
+            ],
+        ),
+        // The second extension is the one that runs off the end here, so the
+        // check has to hold on later hops too, not just the first.
+        (
+            "CAT032 I050, second extension truncated",
+            Binding::new(32, Edition::new(1, 2)),
+            &[
+                0x20, 0x00, 0x0E, 0x82, 0x30, 0x83, 0x00, 0x10, 0x01, 0x00, 0x00, 0x01, 0x00, 0x00,
+            ],
+        ),
+        (
+            "CAT008 I100, one-octet extension absent",
+            Binding::new(8, Edition::new(1, 3)),
+            &[0x08, 0x00, 0x0A, 0x81, 0x40, 0x30, 0x83, 0x30, 0x00, 0x01],
+        ),
+    ];
+
+    let runtime = RuntimeRegistry {
+        generated: &REGISTRY,
+    };
+
+    for (label, binding, block) in cases {
+        let bound = runtime
+            .decoder(*binding)
+            .unwrap_or_else(|err| panic!("{label}: binding should resolve: {err:?}"));
+        let result = bound.decode_view_block(block);
+        assert!(
+            result.is_err(),
+            "{label}: a chain reaching past the block should not decode, got {result:?}"
+        );
+    }
+}

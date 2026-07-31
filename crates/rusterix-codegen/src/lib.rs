@@ -2,11 +2,13 @@
 
 use serde_json::Value;
 use sha2::{Digest, Sha256};
+use std::collections::BTreeSet;
 use std::fmt;
 use std::fs;
 use std::path::{Path, PathBuf};
 
 mod cli;
+mod decode_overrides;
 mod dedupe;
 mod discovery;
 mod edition;
@@ -22,6 +24,7 @@ mod typed_safe_surface;
 use crate::model::*;
 
 use crate::cli::{Command, Invocation, parse_args, parse_args_in_dir};
+use crate::decode_overrides::{DecodeOverridePolicyScope, DecodeOverrides};
 use crate::discovery::{
     GenerationTarget, discover_generation_targets, discover_generation_targets_for_targeted_run,
     discover_generation_targets_in_dir, resolve_workspace_root_path_from_dir,
@@ -45,6 +48,7 @@ const OUTPUT_SHARED_TYPED_PROJECTION_HELPERS_PATH: &str =
 const OUTPUT_REGISTRY_PATH: &str = "crates/rusterix-generated/src/registry.rs";
 const OUTPUT_TYPED_ROOT_PATH: &str = "crates/rusterix-generated/src/typed";
 const TYPED_ALIAS_OVERRIDES_PATH: &str = "specs/typed_alias_overrides.toml";
+const DECODE_OVERRIDES_PATH: &str = "specs/decode_overrides.toml";
 const SPECS_DIR: &str = "specs";
 const TABLE_FORMAT_VERSION: u16 = 1;
 const FINGERPRINT_PREFIX: &[u8] = b"rusterix-codegen-format-v1\n";
@@ -179,6 +183,7 @@ fn run_codegen_targeted(invocation: &Invocation, target: GenerationTarget) -> Re
         generation_targets,
         invocation.upstream_rev.clone(),
         TypedAliasPolicyScope::RelevantOnly,
+        DecodeOverridePolicyScope::RelevantOnly,
     )
 }
 
@@ -209,6 +214,7 @@ fn run_codegen_all(cwd: &Path, upstream_rev: Option<String>) -> Result<(), Strin
         generation_targets,
         upstream_rev,
         TypedAliasPolicyScope::RequireFullCoverage,
+        DecodeOverridePolicyScope::RequireFullCoverage,
     )
 }
 
@@ -217,12 +223,14 @@ fn run_codegen_for_targets(
     generation_targets: Vec<GenerationTarget>,
     upstream_rev: Option<String>,
     typed_alias_policy_scope: TypedAliasPolicyScope,
+    decode_override_policy_scope: DecodeOverridePolicyScope,
 ) -> Result<(), String> {
     let prepared = prepare_codegen(
         workspace_root,
         generation_targets,
         upstream_rev,
         typed_alias_policy_scope,
+        decode_override_policy_scope,
     )?;
     let artifacts = render_artifacts(&prepared)?;
     write_codegen_artifacts(workspace_root, artifacts)
@@ -233,23 +241,38 @@ fn prepare_codegen(
     generation_targets: Vec<GenerationTarget>,
     upstream_rev: Option<String>,
     typed_alias_policy_scope: TypedAliasPolicyScope,
+    decode_override_policy_scope: DecodeOverridePolicyScope,
 ) -> Result<PreparedCodegen, String> {
     let upstream_rev = resolve_upstream_rev(upstream_rev);
     let mut lowered_targets = Vec::<PreparedTarget>::with_capacity(generation_targets.len());
     let mut lowered_specs = Vec::<LoweredSpec>::with_capacity(generation_targets.len());
-    let mut source_refs = Vec::<String>::with_capacity(generation_targets.len() + 1);
+    let mut source_refs = Vec::<String>::with_capacity(generation_targets.len() + 2);
     let mut fingerprint_builder = FingerprintBuilder::new();
 
+    let decode_overrides = DecodeOverrides::load(
+        workspace_relative_path(workspace_root, DECODE_OVERRIDES_PATH).as_path(),
+    )?;
+    let mut applied_decode_overrides = BTreeSet::<usize>::new();
+
     for target in generation_targets {
-        let prepared_target = load_and_lower_target(
+        let mut prepared_target = load_and_lower_target(
             target,
             upstream_rev.as_str(),
             &mut fingerprint_builder,
             &mut source_refs,
         )?;
+        decode_overrides.apply(&mut prepared_target.lowered, &mut applied_decode_overrides)?;
         lowered_specs.push(prepared_target.lowered.clone());
         lowered_targets.push(prepared_target);
     }
+
+    let decode_override_policy = decode_overrides
+        .canonical_fingerprint_bytes(&applied_decode_overrides, decode_override_policy_scope)?;
+    fingerprint_builder.update_decode_override_policy(&decode_override_policy);
+    source_refs.push(decode_override_policy_source_ref(
+        DECODE_OVERRIDES_PATH,
+        &decode_override_policy,
+    ));
 
     let nested_coupling_contract = build_nested_coupling_contract(&lowered_specs);
     let typed_alias_overrides = TypedAliasOverrides::load(
@@ -385,6 +408,10 @@ impl FingerprintBuilder {
         self.update_chunk("typed_alias_overrides", policy_bytes);
     }
 
+    fn update_decode_override_policy(&mut self, policy_bytes: &[u8]) {
+        self.update_chunk("decode_overrides", policy_bytes);
+    }
+
     fn update_chunk(&mut self, kind: &str, bytes: &[u8]) {
         self.hasher.update(
             u64::try_from(kind.len())
@@ -433,6 +460,10 @@ fn sha256_hex(bytes: &[u8]) -> String {
 }
 
 fn typed_alias_policy_source_ref(path: &str, policy_bytes: &[u8]) -> String {
+    format!("{path};sha256={}", sha256_hex(policy_bytes))
+}
+
+fn decode_override_policy_source_ref(path: &str, policy_bytes: &[u8]) -> String {
     format!("{path};sha256={}", sha256_hex(policy_bytes))
 }
 

@@ -953,6 +953,7 @@ fn prepared_codegen_renders_expected_artifacts_without_writing_files() {
         "specs/cat048-1.32.definition.json",
         "specs/cat048-ref-1.13.definition.json",
         "specs/typed_alias_overrides.toml",
+        "specs/decode_overrides.toml",
     ] {
         copy_workspace_file(&workspace_root, relative_path);
     }
@@ -964,6 +965,7 @@ fn prepared_codegen_renders_expected_artifacts_without_writing_files() {
         generation_targets,
         None,
         TypedAliasPolicyScope::RelevantOnly,
+        DecodeOverridePolicyScope::RelevantOnly,
     )
     .expect("prepared codegen should succeed");
     let artifacts = crate::render::render_artifacts(&prepared)

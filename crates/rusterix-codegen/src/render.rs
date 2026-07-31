@@ -15,8 +15,8 @@ use crate::typed_safe_surface::{
     TypedBuilderHelperMethodSpec, TypedBuilderHelperSpec, TypedSafeModuleSpec,
 };
 use crate::{
-    GeneratedArtifact, InternalProfile, IrFspecDispatchInvalid, IrFspecDispatchRun, LoweredSpec,
-    OUTPUT_GENERATED_LIB_PATH, OUTPUT_REGISTRY_PATH, OUTPUT_SHARED_DECODE_PLANS_PATH,
+    FxExtent, GeneratedArtifact, InternalProfile, IrFspecDispatchInvalid, IrFspecDispatchRun,
+    LoweredSpec, OUTPUT_GENERATED_LIB_PATH, OUTPUT_REGISTRY_PATH, OUTPUT_SHARED_DECODE_PLANS_PATH,
     OUTPUT_SHARED_HELPERS_PATH, OUTPUT_SHARED_TYPED_PLANS_PATH,
     OUTPUT_SHARED_TYPED_PROJECTION_HELPERS_PATH, OUTPUT_TYPED_ROOT_PATH, PlanAstCompoundSubitem,
     PlanAstOp, PlanAstProgram, PreparedCodegen, TABLE_FORMAT_VERSION, TypedDocSource, TypedDocText,
@@ -139,9 +139,28 @@ fn update_plan_hash(program: &PlanAstProgram, hasher: &mut Sha256) {
                 hasher.update([0x03]);
                 hasher.update(elem_bytes.to_le_bytes());
             }
-            PlanAstOp::TakeFxChain { chunk_bytes } => {
+            PlanAstOp::TakeFxChain {
+                first_bytes,
+                extent,
+            } => {
                 hasher.update([0x04]);
-                hasher.update(chunk_bytes.to_le_bytes());
+                hasher.update(first_bytes.to_le_bytes());
+                match extent {
+                    // An inferred width hashes as the width it resolves to, so
+                    // provenance alone cannot split one shared plan into two.
+                    FxExtent::Repeat { extent_bytes }
+                    | FxExtent::InferredRepeat { extent_bytes } => {
+                        hasher.update([0x01]);
+                        hasher.update(extent_bytes.to_le_bytes());
+                    }
+                    FxExtent::Tail { tail_bytes } => {
+                        hasher.update([0x02]);
+                        hasher.update(tail_bytes.to_le_bytes());
+                    }
+                    FxExtent::Undescribed => {
+                        hasher.update([0x03]);
+                    }
+                }
             }
             PlanAstOp::TakeCompound {
                 max_map_bytes,
@@ -396,9 +415,10 @@ mod tests {
             TypedVariationFamily::RepetitiveRegular => {
                 Some(vec![PlanAstOp::TakeRep8 { elem_bytes: 8 }])
             }
-            TypedVariationFamily::RepetitiveFx => {
-                Some(vec![PlanAstOp::TakeFxChain { chunk_bytes: 1 }])
-            }
+            TypedVariationFamily::RepetitiveFx => Some(vec![PlanAstOp::TakeFxChain {
+                first_bytes: 1,
+                extent: FxExtent::Repeat { extent_bytes: 1 },
+            }]),
             _ => None,
         };
         LoweredSpec {
@@ -526,7 +546,10 @@ mod tests {
     fn shared_projection_helper_compound_step_renders_balanced_dispatch_loop() {
         let preceding_first = vec![PlanAstOp::TakeN { n_bytes: 1 }];
         let preceding_third = vec![PlanAstOp::TakeLen8];
-        let target = vec![PlanAstOp::TakeFxChain { chunk_bytes: 1 }];
+        let target = vec![PlanAstOp::TakeFxChain {
+            first_bytes: 1,
+            extent: FxExtent::Repeat { extent_bytes: 1 },
+        }];
         let compound_step = CompoundProjectionStep {
             step_idx: 0,
             max_map_bytes: 1,

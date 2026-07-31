@@ -78,42 +78,60 @@ mod shared {
             Ok(())
         }
 
+        /// Consume an FX-terminated item.
+        ///
+        /// `first_bytes` is the size of the first part. When its FX bit is set,
+        /// what follows depends on which continuation the spec describes:
+        /// `extent_bytes > 0` repeats a group of that size for as long as FX
+        /// stays set, while `tail_bytes > 0` consumes one final group that
+        /// carries no FX bit. Both zero means the standard describes no
+        /// continuation for this item, so a set FX bit is a decode error rather
+        /// than a guess.
         #[inline(always)]
         pub fn take_fx_chain(
             payload: &[u8],
             cursor: &mut usize,
-            chunk_bytes: usize,
+            first_bytes: usize,
+            extent_bytes: usize,
+            tail_bytes: usize,
         ) -> Result<(), BoundaryError> {
             let payload_len = payload.len();
-            if chunk_bytes == 1 {
-                loop {
-                    let start = *cursor;
-                    if start >= payload_len {
-                        return Err(boundary_error("TAKE_FX_CHAIN exceeds payload bounds", start));
-                    }
-                    let octet = payload[start];
-                    *cursor = start + 1;
-                    if (octet & 0x01) == 0 {
-                        break;
-                    }
-                }
-                return Ok(());
-            }
-            loop {
+
+            let mut take = |group_bytes: usize| -> Result<bool, BoundaryError> {
                 let start = *cursor;
                 let end = start
-                    .checked_add(chunk_bytes)
+                    .checked_add(group_bytes)
                     .ok_or_else(|| boundary_error("item boundary overflow", start))?;
                 if end > payload_len {
                     return Err(boundary_error("TAKE_FX_CHAIN exceeds payload bounds", start));
                 }
                 let fx = payload[end - 1] & 0x01;
                 *cursor = end;
-                if fx == 0 {
-                    break;
-                }
+                Ok(fx != 0)
+            };
+
+            if !take(first_bytes)? {
+                return Ok(());
             }
-            Ok(())
+            if extent_bytes > 0 {
+                while take(extent_bytes)? {}
+                return Ok(());
+            }
+            if tail_bytes > 0 {
+                let start = *cursor;
+                let end = start
+                    .checked_add(tail_bytes)
+                    .ok_or_else(|| boundary_error("item boundary overflow", start))?;
+                if end > payload_len {
+                    return Err(boundary_error("TAKE_FX_CHAIN exceeds payload bounds", start));
+                }
+                *cursor = end;
+                return Ok(());
+            }
+            Err(boundary_error(
+                "TAKE_FX_CHAIN extension is not described by the spec",
+                *cursor,
+            ))
         }
     }
 
@@ -684,25 +702,44 @@ mod shared {
             Some(())
         }
 
+        /// Projection-side counterpart of `take_fx_chain`; see its documentation
+        /// for how `extent_bytes` and `tail_bytes` describe the continuation.
         #[inline(always)]
         pub fn projection_take_fx_chain(
             payload: &[u8],
             cursor: &mut usize,
-            chunk_bytes: usize,
+            first_bytes: usize,
+            extent_bytes: usize,
+            tail_bytes: usize,
         ) -> Option<()> {
-            loop {
+            let mut take = |group_bytes: usize| -> Option<bool> {
                 let start = *cursor;
-                let end = start.checked_add(chunk_bytes)?;
+                let end = start.checked_add(group_bytes)?;
                 if end > payload.len() {
                     return None;
                 }
                 let fx = payload[end - 1] & 0x01;
                 *cursor = end;
-                if fx == 0 {
-                    break;
-                }
+                Some(fx != 0)
+            };
+
+            if !take(first_bytes)? {
+                return Some(());
             }
-            Some(())
+            if extent_bytes > 0 {
+                while take(extent_bytes)? {}
+                return Some(());
+            }
+            if tail_bytes > 0 {
+                let start = *cursor;
+                let end = start.checked_add(tail_bytes)?;
+                if end > payload.len() {
+                    return None;
+                }
+                *cursor = end;
+                return Some(());
+            }
+            None
         }
 
         #[inline(always)]

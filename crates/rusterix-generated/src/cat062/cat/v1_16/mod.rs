@@ -2389,313 +2389,313 @@ pub fn selector_project_bits<'a>(selector_idx: u16, frn_to_raw_item: &'a [Option
         },
         29 => {
             let raw = (*frn_to_raw_item.get(usize::from(11u16))?)?;
-            let projected = crate::shared_typed_projection_helpers::projection_helper_f28445cf8062adb99c7b9f98237d9e0208bdb6ea2fafad29dafd9d76cb34b7a4(raw)?;
+            let projected = crate::shared_typed_projection_helpers::projection_helper_2454b85e3f698174549378ff351a95202b824f1cbc956f404f6a44356f7bd0e0(raw)?;
             let bits = crate::shared::typed::field_bits(projected, 0u16, 1u16)?;
             Some(SelectorBitSlice::new(bits.bytes(), bits.bit_offset(), bits.bit_len()))
         },
         30 => {
             let raw = (*frn_to_raw_item.get(usize::from(11u16))?)?;
-            let projected = crate::shared_typed_projection_helpers::projection_helper_f28445cf8062adb99c7b9f98237d9e0208bdb6ea2fafad29dafd9d76cb34b7a4(raw)?;
+            let projected = crate::shared_typed_projection_helpers::projection_helper_2454b85e3f698174549378ff351a95202b824f1cbc956f404f6a44356f7bd0e0(raw)?;
             let bits = crate::shared::typed::field_bits(projected, 1u16, 1u16)?;
             Some(SelectorBitSlice::new(bits.bytes(), bits.bit_offset(), bits.bit_len()))
         },
         31 => {
             let raw = (*frn_to_raw_item.get(usize::from(11u16))?)?;
-            let projected = crate::shared_typed_projection_helpers::projection_helper_c540cbc468a3fdd16e73c71f7cd5234b66804b56a8b30eacd08c2ff6263e8b0a(raw)?;
+            let projected = crate::shared_typed_projection_helpers::projection_helper_f044adfc579f75cc3ff4a40552eb2d5ca4afa879a4436ad93300c34b59000742(raw)?;
             let bits = crate::shared::typed::field_bits(projected, 0u16, 1u16)?;
             Some(SelectorBitSlice::new(bits.bytes(), bits.bit_offset(), bits.bit_len()))
         },
         32 => {
             let raw = (*frn_to_raw_item.get(usize::from(11u16))?)?;
-            let projected = crate::shared_typed_projection_helpers::projection_helper_c540cbc468a3fdd16e73c71f7cd5234b66804b56a8b30eacd08c2ff6263e8b0a(raw)?;
+            let projected = crate::shared_typed_projection_helpers::projection_helper_f044adfc579f75cc3ff4a40552eb2d5ca4afa879a4436ad93300c34b59000742(raw)?;
             let bits = crate::shared::typed::field_bits(projected, 1u16, 1u16)?;
             Some(SelectorBitSlice::new(bits.bytes(), bits.bit_offset(), bits.bit_len()))
         },
         33 => {
             let raw = (*frn_to_raw_item.get(usize::from(11u16))?)?;
-            let projected = crate::shared_typed_projection_helpers::projection_helper_c540cbc468a3fdd16e73c71f7cd5234b66804b56a8b30eacd08c2ff6263e8b0a(raw)?;
+            let projected = crate::shared_typed_projection_helpers::projection_helper_f044adfc579f75cc3ff4a40552eb2d5ca4afa879a4436ad93300c34b59000742(raw)?;
             let bits = crate::shared::typed::field_bits(projected, 2u16, 6u16)?;
             Some(SelectorBitSlice::new(bits.bytes(), bits.bit_offset(), bits.bit_len()))
         },
         34 => {
             let raw = (*frn_to_raw_item.get(usize::from(11u16))?)?;
-            let projected = crate::shared_typed_projection_helpers::projection_helper_c540cbc468a3fdd16e73c71f7cd5234b66804b56a8b30eacd08c2ff6263e8b0a(raw)?;
+            let projected = crate::shared_typed_projection_helpers::projection_helper_f044adfc579f75cc3ff4a40552eb2d5ca4afa879a4436ad93300c34b59000742(raw)?;
             let bits = crate::shared::typed::field_bits(projected, 8u16, 16u16)?;
             Some(SelectorBitSlice::new(bits.bytes(), bits.bit_offset(), bits.bit_len()))
         },
         35 => {
             let raw = (*frn_to_raw_item.get(usize::from(11u16))?)?;
-            let projected = crate::shared_typed_projection_helpers::projection_helper_c540cbc468a3fdd16e73c71f7cd5234b66804b56a8b30eacd08c2ff6263e8b0a(raw)?;
+            let projected = crate::shared_typed_projection_helpers::projection_helper_f044adfc579f75cc3ff4a40552eb2d5ca4afa879a4436ad93300c34b59000742(raw)?;
             let bits = crate::shared::typed::field_bits(projected, 24u16, 24u16)?;
             Some(SelectorBitSlice::new(bits.bytes(), bits.bit_offset(), bits.bit_len()))
         },
         36 => {
             let raw = (*frn_to_raw_item.get(usize::from(11u16))?)?;
-            let projected = crate::shared_typed_projection_helpers::projection_helper_c540cbc468a3fdd16e73c71f7cd5234b66804b56a8b30eacd08c2ff6263e8b0a(raw)?;
+            let projected = crate::shared_typed_projection_helpers::projection_helper_f044adfc579f75cc3ff4a40552eb2d5ca4afa879a4436ad93300c34b59000742(raw)?;
             let bits = crate::shared::typed::field_bits(projected, 48u16, 24u16)?;
             Some(SelectorBitSlice::new(bits.bytes(), bits.bit_offset(), bits.bit_len()))
         },
         37 => {
             let raw = (*frn_to_raw_item.get(usize::from(11u16))?)?;
-            let projected = crate::shared_typed_projection_helpers::projection_helper_c540cbc468a3fdd16e73c71f7cd5234b66804b56a8b30eacd08c2ff6263e8b0a(raw)?;
+            let projected = crate::shared_typed_projection_helpers::projection_helper_f044adfc579f75cc3ff4a40552eb2d5ca4afa879a4436ad93300c34b59000742(raw)?;
             let bits = crate::shared::typed::field_bits(projected, 72u16, 4u16)?;
             Some(SelectorBitSlice::new(bits.bytes(), bits.bit_offset(), bits.bit_len()))
         },
         38 => {
             let raw = (*frn_to_raw_item.get(usize::from(11u16))?)?;
-            let projected = crate::shared_typed_projection_helpers::projection_helper_c540cbc468a3fdd16e73c71f7cd5234b66804b56a8b30eacd08c2ff6263e8b0a(raw)?;
+            let projected = crate::shared_typed_projection_helpers::projection_helper_f044adfc579f75cc3ff4a40552eb2d5ca4afa879a4436ad93300c34b59000742(raw)?;
             let bits = crate::shared::typed::field_bits(projected, 76u16, 2u16)?;
             Some(SelectorBitSlice::new(bits.bytes(), bits.bit_offset(), bits.bit_len()))
         },
         39 => {
             let raw = (*frn_to_raw_item.get(usize::from(11u16))?)?;
-            let projected = crate::shared_typed_projection_helpers::projection_helper_c540cbc468a3fdd16e73c71f7cd5234b66804b56a8b30eacd08c2ff6263e8b0a(raw)?;
+            let projected = crate::shared_typed_projection_helpers::projection_helper_f044adfc579f75cc3ff4a40552eb2d5ca4afa879a4436ad93300c34b59000742(raw)?;
             let bits = crate::shared::typed::field_bits(projected, 78u16, 1u16)?;
             Some(SelectorBitSlice::new(bits.bytes(), bits.bit_offset(), bits.bit_len()))
         },
         40 => {
             let raw = (*frn_to_raw_item.get(usize::from(11u16))?)?;
-            let projected = crate::shared_typed_projection_helpers::projection_helper_c540cbc468a3fdd16e73c71f7cd5234b66804b56a8b30eacd08c2ff6263e8b0a(raw)?;
+            let projected = crate::shared_typed_projection_helpers::projection_helper_f044adfc579f75cc3ff4a40552eb2d5ca4afa879a4436ad93300c34b59000742(raw)?;
             let bits = crate::shared::typed::field_bits(projected, 79u16, 1u16)?;
             Some(SelectorBitSlice::new(bits.bytes(), bits.bit_offset(), bits.bit_len()))
         },
         41 => {
             let raw = (*frn_to_raw_item.get(usize::from(11u16))?)?;
-            let projected = crate::shared_typed_projection_helpers::projection_helper_c540cbc468a3fdd16e73c71f7cd5234b66804b56a8b30eacd08c2ff6263e8b0a(raw)?;
+            let projected = crate::shared_typed_projection_helpers::projection_helper_f044adfc579f75cc3ff4a40552eb2d5ca4afa879a4436ad93300c34b59000742(raw)?;
             let bits = crate::shared::typed::field_bits(projected, 80u16, 24u16)?;
             Some(SelectorBitSlice::new(bits.bytes(), bits.bit_offset(), bits.bit_len()))
         },
         42 => {
             let raw = (*frn_to_raw_item.get(usize::from(11u16))?)?;
-            let projected = crate::shared_typed_projection_helpers::projection_helper_c540cbc468a3fdd16e73c71f7cd5234b66804b56a8b30eacd08c2ff6263e8b0a(raw)?;
+            let projected = crate::shared_typed_projection_helpers::projection_helper_f044adfc579f75cc3ff4a40552eb2d5ca4afa879a4436ad93300c34b59000742(raw)?;
             let bits = crate::shared::typed::field_bits(projected, 104u16, 16u16)?;
             Some(SelectorBitSlice::new(bits.bytes(), bits.bit_offset(), bits.bit_len()))
         },
         43 => {
             let raw = (*frn_to_raw_item.get(usize::from(11u16))?)?;
-            let projected = crate::shared_typed_projection_helpers::projection_helper_2b5b8cc06f1f46546ccb1e50bea8c8dcf9324db0da4d6671ca4f0b5ab49160cd(raw)?;
+            let projected = crate::shared_typed_projection_helpers::projection_helper_4e8a791d737d5860ab63f6fe524d64776d5a7689f9c89b83f883def714f3777c(raw)?;
             let bits = crate::shared::typed::field_bits(projected, 0u16, 3u16)?;
             Some(SelectorBitSlice::new(bits.bytes(), bits.bit_offset(), bits.bit_len()))
         },
         44 => {
             let raw = (*frn_to_raw_item.get(usize::from(11u16))?)?;
-            let projected = crate::shared_typed_projection_helpers::projection_helper_2b5b8cc06f1f46546ccb1e50bea8c8dcf9324db0da4d6671ca4f0b5ab49160cd(raw)?;
+            let projected = crate::shared_typed_projection_helpers::projection_helper_4e8a791d737d5860ab63f6fe524d64776d5a7689f9c89b83f883def714f3777c(raw)?;
             let bits = crate::shared::typed::field_bits(projected, 3u16, 3u16)?;
             Some(SelectorBitSlice::new(bits.bytes(), bits.bit_offset(), bits.bit_len()))
         },
         45 => {
             let raw = (*frn_to_raw_item.get(usize::from(11u16))?)?;
-            let projected = crate::shared_typed_projection_helpers::projection_helper_2b5b8cc06f1f46546ccb1e50bea8c8dcf9324db0da4d6671ca4f0b5ab49160cd(raw)?;
+            let projected = crate::shared_typed_projection_helpers::projection_helper_4e8a791d737d5860ab63f6fe524d64776d5a7689f9c89b83f883def714f3777c(raw)?;
             let bits = crate::shared::typed::field_bits(projected, 8u16, 1u16)?;
             Some(SelectorBitSlice::new(bits.bytes(), bits.bit_offset(), bits.bit_len()))
         },
         46 => {
             let raw = (*frn_to_raw_item.get(usize::from(11u16))?)?;
-            let projected = crate::shared_typed_projection_helpers::projection_helper_2b5b8cc06f1f46546ccb1e50bea8c8dcf9324db0da4d6671ca4f0b5ab49160cd(raw)?;
+            let projected = crate::shared_typed_projection_helpers::projection_helper_4e8a791d737d5860ab63f6fe524d64776d5a7689f9c89b83f883def714f3777c(raw)?;
             let bits = crate::shared::typed::field_bits(projected, 9u16, 1u16)?;
             Some(SelectorBitSlice::new(bits.bytes(), bits.bit_offset(), bits.bit_len()))
         },
         47 => {
             let raw = (*frn_to_raw_item.get(usize::from(11u16))?)?;
-            let projected = crate::shared_typed_projection_helpers::projection_helper_2b5b8cc06f1f46546ccb1e50bea8c8dcf9324db0da4d6671ca4f0b5ab49160cd(raw)?;
+            let projected = crate::shared_typed_projection_helpers::projection_helper_4e8a791d737d5860ab63f6fe524d64776d5a7689f9c89b83f883def714f3777c(raw)?;
             let bits = crate::shared::typed::field_bits(projected, 10u16, 1u16)?;
             Some(SelectorBitSlice::new(bits.bytes(), bits.bit_offset(), bits.bit_len()))
         },
         48 => {
             let raw = (*frn_to_raw_item.get(usize::from(11u16))?)?;
-            let projected = crate::shared_typed_projection_helpers::projection_helper_2b5b8cc06f1f46546ccb1e50bea8c8dcf9324db0da4d6671ca4f0b5ab49160cd(raw)?;
+            let projected = crate::shared_typed_projection_helpers::projection_helper_4e8a791d737d5860ab63f6fe524d64776d5a7689f9c89b83f883def714f3777c(raw)?;
             let bits = crate::shared::typed::field_bits(projected, 11u16, 1u16)?;
             Some(SelectorBitSlice::new(bits.bytes(), bits.bit_offset(), bits.bit_len()))
         },
         49 => {
             let raw = (*frn_to_raw_item.get(usize::from(11u16))?)?;
-            let projected = crate::shared_typed_projection_helpers::projection_helper_2b5b8cc06f1f46546ccb1e50bea8c8dcf9324db0da4d6671ca4f0b5ab49160cd(raw)?;
+            let projected = crate::shared_typed_projection_helpers::projection_helper_4e8a791d737d5860ab63f6fe524d64776d5a7689f9c89b83f883def714f3777c(raw)?;
             let bits = crate::shared::typed::field_bits(projected, 12u16, 4u16)?;
             Some(SelectorBitSlice::new(bits.bytes(), bits.bit_offset(), bits.bit_len()))
         },
         50 => {
             let raw = (*frn_to_raw_item.get(usize::from(11u16))?)?;
-            let projected = crate::shared_typed_projection_helpers::projection_helper_25fe722b544187e3f432580982be87ab9925470147db1603024f819c37d134ce(raw)?;
+            let projected = crate::shared_typed_projection_helpers::projection_helper_fe2120c6571a512c4e6d9f7392f9d5a6345a14e0b090f0da5d54cb114fd2ce03(raw)?;
             let bits = crate::shared::typed::field_bits(projected, 0u16, 2u16)?;
             Some(SelectorBitSlice::new(bits.bytes(), bits.bit_offset(), bits.bit_len()))
         },
         51 => {
             let raw = (*frn_to_raw_item.get(usize::from(11u16))?)?;
-            let projected = crate::shared_typed_projection_helpers::projection_helper_25fe722b544187e3f432580982be87ab9925470147db1603024f819c37d134ce(raw)?;
+            let projected = crate::shared_typed_projection_helpers::projection_helper_fe2120c6571a512c4e6d9f7392f9d5a6345a14e0b090f0da5d54cb114fd2ce03(raw)?;
             let bits = crate::shared::typed::field_bits(projected, 2u16, 2u16)?;
             Some(SelectorBitSlice::new(bits.bytes(), bits.bit_offset(), bits.bit_len()))
         },
         52 => {
             let raw = (*frn_to_raw_item.get(usize::from(11u16))?)?;
-            let projected = crate::shared_typed_projection_helpers::projection_helper_25fe722b544187e3f432580982be87ab9925470147db1603024f819c37d134ce(raw)?;
+            let projected = crate::shared_typed_projection_helpers::projection_helper_fe2120c6571a512c4e6d9f7392f9d5a6345a14e0b090f0da5d54cb114fd2ce03(raw)?;
             let bits = crate::shared::typed::field_bits(projected, 4u16, 2u16)?;
             Some(SelectorBitSlice::new(bits.bytes(), bits.bit_offset(), bits.bit_len()))
         },
         53 => {
             let raw = (*frn_to_raw_item.get(usize::from(11u16))?)?;
-            let projected = crate::shared_typed_projection_helpers::projection_helper_25fe722b544187e3f432580982be87ab9925470147db1603024f819c37d134ce(raw)?;
+            let projected = crate::shared_typed_projection_helpers::projection_helper_fe2120c6571a512c4e6d9f7392f9d5a6345a14e0b090f0da5d54cb114fd2ce03(raw)?;
             let bits = crate::shared::typed::field_bits(projected, 6u16, 1u16)?;
             Some(SelectorBitSlice::new(bits.bytes(), bits.bit_offset(), bits.bit_len()))
         },
         54 => {
             let raw = (*frn_to_raw_item.get(usize::from(11u16))?)?;
-            let projected = crate::shared_typed_projection_helpers::projection_helper_25fe722b544187e3f432580982be87ab9925470147db1603024f819c37d134ce(raw)?;
+            let projected = crate::shared_typed_projection_helpers::projection_helper_fe2120c6571a512c4e6d9f7392f9d5a6345a14e0b090f0da5d54cb114fd2ce03(raw)?;
             let bits = crate::shared::typed::field_bits(projected, 13u16, 3u16)?;
             Some(SelectorBitSlice::new(bits.bytes(), bits.bit_offset(), bits.bit_len()))
         },
         55 => {
             let raw = (*frn_to_raw_item.get(usize::from(11u16))?)?;
-            let projected = crate::shared_typed_projection_helpers::projection_helper_0a69dabe05d9e0e9f5400b37ec1ba75b04442df5a7f3c7cdb0b4eb90a1b3c045(raw)?;
+            let projected = crate::shared_typed_projection_helpers::projection_helper_dd6d254eda703b98585a2a89e123b741eaf71bf7835c053df17f54465a03333e(raw)?;
             let bits = crate::shared::typed::field_bits(projected, 0u16, 56u16)?;
             Some(SelectorBitSlice::new(bits.bytes(), bits.bit_offset(), bits.bit_len()))
         },
         56 => {
             let raw = (*frn_to_raw_item.get(usize::from(11u16))?)?;
-            let projected = crate::shared_typed_projection_helpers::projection_helper_17a2c863cd15dd4df5a673262637fa7c5f0c8910742392bd4ef3bdc9f7e1f066(raw)?;
+            let projected = crate::shared_typed_projection_helpers::projection_helper_b87f683f7ba4cec4b641720c7c10d47811f4d59475bd98bf81d906850fbb1836(raw)?;
             let bits = crate::shared::typed::field_bits(projected, 0u16, 16u16)?;
             Some(SelectorBitSlice::new(bits.bytes(), bits.bit_offset(), bits.bit_len()))
         },
         57 => {
             let raw = (*frn_to_raw_item.get(usize::from(11u16))?)?;
-            let projected = crate::shared_typed_projection_helpers::projection_helper_28eae78756b0f2d7544c56117bedda3e18b2b59536ad9b61eb0d88f305512bde(raw)?;
+            let projected = crate::shared_typed_projection_helpers::projection_helper_a7502de9e9cea9f08d38cf5657c7867aa76e69c977e2f7c8c990382a88cafe50(raw)?;
             let bits = crate::shared::typed::field_bits(projected, 0u16, 16u16)?;
             Some(SelectorBitSlice::new(bits.bytes(), bits.bit_offset(), bits.bit_len()))
         },
         58 => {
             let raw = (*frn_to_raw_item.get(usize::from(11u16))?)?;
-            let projected = crate::shared_typed_projection_helpers::projection_helper_002df2af02b4b6ad70c9d137fab4c47301480c3917852eaa5b6f5eaeaf3d728b(raw)?;
+            let projected = crate::shared_typed_projection_helpers::projection_helper_dd105005f258d3e66f923440ba9fe991695872d8a05ed2a06a2196bd78ef9fd0(raw)?;
             let bits = crate::shared::typed::field_bits(projected, 0u16, 16u16)?;
             Some(SelectorBitSlice::new(bits.bytes(), bits.bit_offset(), bits.bit_len()))
         },
         59 => {
             let raw = (*frn_to_raw_item.get(usize::from(11u16))?)?;
-            let projected = crate::shared_typed_projection_helpers::projection_helper_8136d8d954e920137c3ab56648882c3708c95b2b2f387fa4c9613c2c22c39bc4(raw)?;
+            let projected = crate::shared_typed_projection_helpers::projection_helper_c11256278b8ee9b02b793d34eb0714b281c4e1c0fd4ee8a2ae2e2ffcbb31a9a0(raw)?;
             let bits = crate::shared::typed::field_bits(projected, 0u16, 2u16)?;
             Some(SelectorBitSlice::new(bits.bytes(), bits.bit_offset(), bits.bit_len()))
         },
         60 => {
             let raw = (*frn_to_raw_item.get(usize::from(11u16))?)?;
-            let projected = crate::shared_typed_projection_helpers::projection_helper_8136d8d954e920137c3ab56648882c3708c95b2b2f387fa4c9613c2c22c39bc4(raw)?;
+            let projected = crate::shared_typed_projection_helpers::projection_helper_c11256278b8ee9b02b793d34eb0714b281c4e1c0fd4ee8a2ae2e2ffcbb31a9a0(raw)?;
             let bits = crate::shared::typed::field_bits(projected, 8u16, 7u16)?;
             Some(SelectorBitSlice::new(bits.bytes(), bits.bit_offset(), bits.bit_len()))
         },
         61 => {
             let raw = (*frn_to_raw_item.get(usize::from(11u16))?)?;
-            let projected = crate::shared_typed_projection_helpers::projection_helper_2dd3a67ef9c68949c601f4c5b53a9e9cb0a25d228bcf5a4c611decb293859fd3(raw)?;
+            let projected = crate::shared_typed_projection_helpers::projection_helper_93cba4fff874467e2366833e614f3afdc3eac6a833dd7cf8a53aee0bf7b4a65a(raw)?;
             let bits = crate::shared::typed::field_bits(projected, 0u16, 16u16)?;
             Some(SelectorBitSlice::new(bits.bytes(), bits.bit_offset(), bits.bit_len()))
         },
         62 => {
             let raw = (*frn_to_raw_item.get(usize::from(11u16))?)?;
-            let projected = crate::shared_typed_projection_helpers::projection_helper_2adf3beb79a46f18c099c6ad7d47c8350d30df831bd6a0921a5c338ef18a179a(raw)?;
+            let projected = crate::shared_typed_projection_helpers::projection_helper_4b6ed9d790f56c70f7705b5f5a1be7c02c3b4d4e402b7bfdf5355eec9e7c0558(raw)?;
             let bits = crate::shared::typed::field_bits(projected, 0u16, 16u16)?;
             Some(SelectorBitSlice::new(bits.bytes(), bits.bit_offset(), bits.bit_len()))
         },
         63 => {
             let raw = (*frn_to_raw_item.get(usize::from(11u16))?)?;
-            let projected = crate::shared_typed_projection_helpers::projection_helper_d981b7335372576c9bb7c8b077a1b338bb2b6d80083518abe7ed2fdc0f7ac690(raw)?;
+            let projected = crate::shared_typed_projection_helpers::projection_helper_49c0e4b96ad090c79fabb68cb04ee0b3666a6370c6b493ee17afc89348fb00dc(raw)?;
             let bits = crate::shared::typed::field_bits(projected, 0u16, 8u16)?;
             Some(SelectorBitSlice::new(bits.bytes(), bits.bit_offset(), bits.bit_len()))
         },
         64 => {
             let raw = (*frn_to_raw_item.get(usize::from(11u16))?)?;
-            let projected = crate::shared_typed_projection_helpers::projection_helper_c51bb9ca9c40d7df60349987a9d455444001d15adcc46c4d0122f6261f6e7e85(raw)?;
+            let projected = crate::shared_typed_projection_helpers::projection_helper_db0cb480e2a65da4817dfac8eb15d160533dc63427ce73294880d45100d3c363(raw)?;
             let bits = crate::shared::typed::field_bits(projected, 0u16, 1u16)?;
             Some(SelectorBitSlice::new(bits.bytes(), bits.bit_offset(), bits.bit_len()))
         },
         65 => {
             let raw = (*frn_to_raw_item.get(usize::from(11u16))?)?;
-            let projected = crate::shared_typed_projection_helpers::projection_helper_c51bb9ca9c40d7df60349987a9d455444001d15adcc46c4d0122f6261f6e7e85(raw)?;
+            let projected = crate::shared_typed_projection_helpers::projection_helper_db0cb480e2a65da4817dfac8eb15d160533dc63427ce73294880d45100d3c363(raw)?;
             let bits = crate::shared::typed::field_bits(projected, 1u16, 1u16)?;
             Some(SelectorBitSlice::new(bits.bytes(), bits.bit_offset(), bits.bit_len()))
         },
         66 => {
             let raw = (*frn_to_raw_item.get(usize::from(11u16))?)?;
-            let projected = crate::shared_typed_projection_helpers::projection_helper_c51bb9ca9c40d7df60349987a9d455444001d15adcc46c4d0122f6261f6e7e85(raw)?;
+            let projected = crate::shared_typed_projection_helpers::projection_helper_db0cb480e2a65da4817dfac8eb15d160533dc63427ce73294880d45100d3c363(raw)?;
             let bits = crate::shared::typed::field_bits(projected, 2u16, 1u16)?;
             Some(SelectorBitSlice::new(bits.bytes(), bits.bit_offset(), bits.bit_len()))
         },
         67 => {
             let raw = (*frn_to_raw_item.get(usize::from(11u16))?)?;
-            let projected = crate::shared_typed_projection_helpers::projection_helper_c51bb9ca9c40d7df60349987a9d455444001d15adcc46c4d0122f6261f6e7e85(raw)?;
+            let projected = crate::shared_typed_projection_helpers::projection_helper_db0cb480e2a65da4817dfac8eb15d160533dc63427ce73294880d45100d3c363(raw)?;
             let bits = crate::shared::typed::field_bits(projected, 3u16, 1u16)?;
             Some(SelectorBitSlice::new(bits.bytes(), bits.bit_offset(), bits.bit_len()))
         },
         68 => {
             let raw = (*frn_to_raw_item.get(usize::from(11u16))?)?;
-            let projected = crate::shared_typed_projection_helpers::projection_helper_c51bb9ca9c40d7df60349987a9d455444001d15adcc46c4d0122f6261f6e7e85(raw)?;
+            let projected = crate::shared_typed_projection_helpers::projection_helper_db0cb480e2a65da4817dfac8eb15d160533dc63427ce73294880d45100d3c363(raw)?;
             let bits = crate::shared::typed::field_bits(projected, 8u16, 16u16)?;
             Some(SelectorBitSlice::new(bits.bytes(), bits.bit_offset(), bits.bit_len()))
         },
         69 => {
             let raw = (*frn_to_raw_item.get(usize::from(11u16))?)?;
-            let projected = crate::shared_typed_projection_helpers::projection_helper_c51bb9ca9c40d7df60349987a9d455444001d15adcc46c4d0122f6261f6e7e85(raw)?;
+            let projected = crate::shared_typed_projection_helpers::projection_helper_db0cb480e2a65da4817dfac8eb15d160533dc63427ce73294880d45100d3c363(raw)?;
             let bits = crate::shared::typed::field_bits(projected, 24u16, 16u16)?;
             Some(SelectorBitSlice::new(bits.bytes(), bits.bit_offset(), bits.bit_len()))
         },
         70 => {
             let raw = (*frn_to_raw_item.get(usize::from(11u16))?)?;
-            let projected = crate::shared_typed_projection_helpers::projection_helper_c51bb9ca9c40d7df60349987a9d455444001d15adcc46c4d0122f6261f6e7e85(raw)?;
+            let projected = crate::shared_typed_projection_helpers::projection_helper_db0cb480e2a65da4817dfac8eb15d160533dc63427ce73294880d45100d3c363(raw)?;
             let bits = crate::shared::typed::field_bits(projected, 40u16, 16u16)?;
             Some(SelectorBitSlice::new(bits.bytes(), bits.bit_offset(), bits.bit_len()))
         },
         71 => {
             let raw = (*frn_to_raw_item.get(usize::from(11u16))?)?;
-            let projected = crate::shared_typed_projection_helpers::projection_helper_c51bb9ca9c40d7df60349987a9d455444001d15adcc46c4d0122f6261f6e7e85(raw)?;
+            let projected = crate::shared_typed_projection_helpers::projection_helper_db0cb480e2a65da4817dfac8eb15d160533dc63427ce73294880d45100d3c363(raw)?;
             let bits = crate::shared::typed::field_bits(projected, 56u16, 8u16)?;
             Some(SelectorBitSlice::new(bits.bytes(), bits.bit_offset(), bits.bit_len()))
         },
         72 => {
             let raw = (*frn_to_raw_item.get(usize::from(11u16))?)?;
-            let projected = crate::shared_typed_projection_helpers::projection_helper_889290a690afff070ac3eae17dc4bddd764ddbbad5507e40a0808f6e49f13e87(raw)?;
+            let projected = crate::shared_typed_projection_helpers::projection_helper_bffa1ac7fc9d63a70336f7844a33182650222ed1bf9629c1003175dbb997e51d(raw)?;
             let bits = crate::shared::typed::field_bits(projected, 0u16, 8u16)?;
             Some(SelectorBitSlice::new(bits.bytes(), bits.bit_offset(), bits.bit_len()))
         },
         73 => {
             let raw = (*frn_to_raw_item.get(usize::from(11u16))?)?;
-            let projected = crate::shared_typed_projection_helpers::projection_helper_47510028323934d1a78a34a0edf3bf1caeb2c4322312398f53d2e89b0c522164(raw)?;
+            let projected = crate::shared_typed_projection_helpers::projection_helper_38c7ba156e81e2c7757d39c07b727cf163a2f090b5881767e5ddddfb35ded9dd(raw)?;
             let bits = crate::shared::typed::field_bits(projected, 0u16, 24u16)?;
             Some(SelectorBitSlice::new(bits.bytes(), bits.bit_offset(), bits.bit_len()))
         },
         74 => {
             let raw = (*frn_to_raw_item.get(usize::from(11u16))?)?;
-            let projected = crate::shared_typed_projection_helpers::projection_helper_47510028323934d1a78a34a0edf3bf1caeb2c4322312398f53d2e89b0c522164(raw)?;
+            let projected = crate::shared_typed_projection_helpers::projection_helper_38c7ba156e81e2c7757d39c07b727cf163a2f090b5881767e5ddddfb35ded9dd(raw)?;
             let bits = crate::shared::typed::field_bits(projected, 24u16, 24u16)?;
             Some(SelectorBitSlice::new(bits.bytes(), bits.bit_offset(), bits.bit_len()))
         },
         75 => {
             let raw = (*frn_to_raw_item.get(usize::from(11u16))?)?;
-            let projected = crate::shared_typed_projection_helpers::projection_helper_f80302d28e52c3c9719e78bdb50567fd61d682d769f078e55079078f1336ee6c(raw)?;
+            let projected = crate::shared_typed_projection_helpers::projection_helper_1f34305b31bddbe79a4d78cc4fbde6156587e8a7e99c5745189ecf0e4771aedd(raw)?;
             let bits = crate::shared::typed::field_bits(projected, 0u16, 16u16)?;
             Some(SelectorBitSlice::new(bits.bytes(), bits.bit_offset(), bits.bit_len()))
         },
         76 => {
             let raw = (*frn_to_raw_item.get(usize::from(11u16))?)?;
-            let projected = crate::shared_typed_projection_helpers::projection_helper_925d29b395dc8efb0896fcf4ebd48c2381253eee83d4154b243fc4a2c696d546(raw)?;
+            let projected = crate::shared_typed_projection_helpers::projection_helper_35da7bb05c9d7f269a1be75d782a1467d989c6bd83f0a0ec11b3a2f8ef3bad2a(raw)?;
             let bits = crate::shared::typed::field_bits(projected, 4u16, 4u16)?;
             Some(SelectorBitSlice::new(bits.bytes(), bits.bit_offset(), bits.bit_len()))
         },
         77 => {
             let raw = (*frn_to_raw_item.get(usize::from(11u16))?)?;
-            let projected = crate::shared_typed_projection_helpers::projection_helper_1f762edfc18cacddd3e5c4d9814fd2a7c1236ad6d484e8b35022307c93f5e30b(raw)?;
+            let projected = crate::shared_typed_projection_helpers::projection_helper_df99ffb67d974c26b2e08f475452eebcdbce9d721e105059a00a3bdd44853483(raw)?;
             let bits = crate::shared::typed::field_bits(projected, 0u16, 64u16)?;
             Some(SelectorBitSlice::new(bits.bytes(), bits.bit_offset(), bits.bit_len()))
         },
         78 => {
             let raw = (*frn_to_raw_item.get(usize::from(11u16))?)?;
-            let projected = crate::shared_typed_projection_helpers::projection_helper_88aadd58a36927d019b88d457882ae2d8462d9533386c5821e905de150cdb573(raw)?;
+            let projected = crate::shared_typed_projection_helpers::projection_helper_8266a0455f049bf6f488d356db4821305935ae8c28de70c3c8becb7321daa64d(raw)?;
             let bits = crate::shared::typed::field_bits(projected, 0u16, 16u16)?;
             Some(SelectorBitSlice::new(bits.bytes(), bits.bit_offset(), bits.bit_len()))
         },
         79 => {
             let raw = (*frn_to_raw_item.get(usize::from(11u16))?)?;
-            let projected = crate::shared_typed_projection_helpers::projection_helper_044cc629dfc68d1d9f8025b5c99984094ba59df0608c0454189f98da454e1df1(raw)?;
+            let projected = crate::shared_typed_projection_helpers::projection_helper_c43016696b7dc9f965b42da973d2b4a12a803af6b9f893133b63aec2a3f09adc(raw)?;
             let bits = crate::shared::typed::field_bits(projected, 0u16, 16u16)?;
             Some(SelectorBitSlice::new(bits.bytes(), bits.bit_offset(), bits.bit_len()))
         },
         80 => {
             let raw = (*frn_to_raw_item.get(usize::from(11u16))?)?;
-            let projected = crate::shared_typed_projection_helpers::projection_helper_b4f01537a09622a42bd33aa4dcbdaee2e30ba60dfe614a5fb5be4f69e5b75f9a(raw)?;
+            let projected = crate::shared_typed_projection_helpers::projection_helper_5987f66735d62ab1d3e5b867168e8b24d46dd0328b1e9f719f36495e696fd6e3(raw)?;
             let bits = crate::shared::typed::field_bits(projected, 4u16, 12u16)?;
             Some(SelectorBitSlice::new(bits.bytes(), bits.bit_offset(), bits.bit_len()))
         },
@@ -6407,12 +6407,12 @@ pub const UAP_SELECTOR: Option<UapSelectorDescriptor> = None;
 #[allow(unused_imports)]
 use crate::shared_decode_plans::{
     decode_plan_06dabc1c16aa6baa394cd5d356b6eac101811b0bf78ce32a1ee893cad4b0a83f as dp0,
-    decode_plan_0f7425a8aa57405885d9531c85270dcc9682d76fd2ba210506ec094d263893c8 as dp1,
-    decode_plan_20ea1c0174c52e02b0d1fded78bba4548e9aac0fd8cd3b39eda090054a208e27 as dp2,
+    decode_plan_085436d469700601353d0df31c30c792ad9ea8eabb436a5cfa1b55a9e6f4e534 as dp1,
+    decode_plan_0f7425a8aa57405885d9531c85270dcc9682d76fd2ba210506ec094d263893c8 as dp2,
     decode_plan_2368b254db45002284e5a907193a157c6126362aad03b9ff0ae778b9b6f73b61 as dp3,
-    decode_plan_4cab0f606f558d8714623833f6f67796d53480ec454235539491d80e37a6779f as dp4,
-    decode_plan_57f33a3f5798e8dc616438d89b5571d7705a844c61e4836b4316df20fc96fd08 as dp5,
-    decode_plan_8980c765b41a98b995e5b2ea9568d211446d2095115efb0295671411275a3b04 as dp6,
+    decode_plan_6fec3d02d61cb6d51839bad24c9564a933b1020eff03e8f8f2a3a7d9c6a36970 as dp4,
+    decode_plan_8980c765b41a98b995e5b2ea9568d211446d2095115efb0295671411275a3b04 as dp5,
+    decode_plan_911ee5f6e83b88f1e152d99ac5d00bf07c046d5d2b646df27f7201a5dbaf532c as dp6,
     decode_plan_9cf3c209d15f9c9fbf5873f403f0e6947f869fecfe42e6b0726b82f32bee7522 as dp7,
     decode_plan_b20bee2fee3700a0c1b2c8bf0091d50b80df6784ffde05cc1a67b67bba856d0c as dp8,
     decode_plan_f41cf966a23980666f475dcf64b4c54bdac22e0f91379d57e9142d261fe32687 as dp9,
@@ -6421,16 +6421,16 @@ use crate::shared_decode_plans::{
 #[inline(always)]
 pub fn decode_variable_item_boundary(item_idx: u16, payload: &[u8], cursor: &mut usize) -> Result<(), BoundaryError> {
     match usize::from(item_idx) {
-        9 => dp4(payload, cursor),
-        11 => dp5(payload, cursor),
+        9 => dp1(payload, cursor),
+        11 => dp6(payload, cursor),
         12 => dp3(payload, cursor),
         14 => dp9(payload, cursor),
         19 => dp7(payload, cursor),
-        20 => dp5(payload, cursor),
+        20 => dp6(payload, cursor),
         22 => dp8(payload, cursor),
-        24 => dp2(payload, cursor),
-        25 => dp6(payload, cursor),
-        26 => dp1(payload, cursor),
+        24 => dp4(payload, cursor),
+        25 => dp5(payload, cursor),
+        26 => dp2(payload, cursor),
         27 => dp0(payload, cursor),
         28 => dp0(payload, cursor),
         _ => Err(boundary_error("unknown variable item index", *cursor)),

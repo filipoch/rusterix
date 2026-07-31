@@ -88,6 +88,126 @@ mod shared_decode_plans {
     }
 
     #[inline(always)]
+    pub(crate) fn decode_plan_085436d469700601353d0df31c30c792ad9ea8eabb436a5cfa1b55a9e6f4e534(payload: &[u8], cursor: &mut usize) -> Result<(), BoundaryError> {
+        let mut compound_presence_0 = [0_u8; 32];
+        let mut compound_len_0 = 0usize;
+        loop {
+            if compound_len_0 >= 4usize {
+                return Err(boundary_error("TAKE_COMPOUND presence map exceeds max_map_bytes", *cursor));
+            }
+            let octet = *payload.get(*cursor).ok_or_else(|| boundary_error("truncated TAKE_COMPOUND presence map", *cursor))?;
+            *cursor = cursor.checked_add(1).ok_or_else(|| boundary_error("item boundary overflow", *cursor))?;
+            let allowed_presence_bits = match compound_len_0 {
+                0 => 0xFEu8,
+                1 => 0xFEu8,
+                2 => 0xFEu8,
+                3 => 0xFEu8,
+                _ => 0x00u8,
+            };
+            let present_bits = octet & 0xFE;
+            if (present_bits & !allowed_presence_bits) != 0 {
+                return Err(boundary_error("compound presence bit set without subitem entry", *cursor));
+            }
+            compound_presence_0[compound_len_0] = octet;
+            compound_len_0 += 1;
+            if (octet & 0x01) == 0 {
+                break;
+            }
+        }
+        if compound_len_0 > 0usize && (compound_presence_0[0] & 0x80u8) != 0 {
+            take_n(payload, cursor, 3usize)?;
+        }
+        if compound_len_0 > 0usize && (compound_presence_0[0] & 0x40u8) != 0 {
+            take_n(payload, cursor, 6usize)?;
+        }
+        if compound_len_0 > 0usize && (compound_presence_0[0] & 0x20u8) != 0 {
+            take_n(payload, cursor, 2usize)?;
+        }
+        if compound_len_0 > 0usize && (compound_presence_0[0] & 0x10u8) != 0 {
+            take_n(payload, cursor, 2usize)?;
+        }
+        if compound_len_0 > 0usize && (compound_presence_0[0] & 0x08u8) != 0 {
+            take_n(payload, cursor, 2usize)?;
+        }
+        if compound_len_0 > 0usize && (compound_presence_0[0] & 0x04u8) != 0 {
+            take_n(payload, cursor, 2usize)?;
+        }
+        if compound_len_0 > 0usize && (compound_presence_0[0] & 0x02u8) != 0 {
+            take_n(payload, cursor, 2usize)?;
+        }
+        if compound_len_0 > 1usize && (compound_presence_0[1] & 0x80u8) != 0 {
+            take_fx_chain(payload, cursor, 1usize, 1usize, 0usize)?;
+        }
+        if compound_len_0 > 1usize && (compound_presence_0[1] & 0x40u8) != 0 {
+            take_rep8(payload, cursor, 15usize)?;
+        }
+        if compound_len_0 > 1usize && (compound_presence_0[1] & 0x20u8) != 0 {
+            take_n(payload, cursor, 2usize)?;
+        }
+        if compound_len_0 > 1usize && (compound_presence_0[1] & 0x10u8) != 0 {
+            take_n(payload, cursor, 2usize)?;
+        }
+        if compound_len_0 > 1usize && (compound_presence_0[1] & 0x08u8) != 0 {
+            take_n(payload, cursor, 7usize)?;
+        }
+        if compound_len_0 > 1usize && (compound_presence_0[1] & 0x04u8) != 0 {
+            take_n(payload, cursor, 2usize)?;
+        }
+        if compound_len_0 > 1usize && (compound_presence_0[1] & 0x02u8) != 0 {
+            take_n(payload, cursor, 2usize)?;
+        }
+        if compound_len_0 > 2usize && (compound_presence_0[2] & 0x80u8) != 0 {
+            take_n(payload, cursor, 2usize)?;
+        }
+        if compound_len_0 > 2usize && (compound_presence_0[2] & 0x40u8) != 0 {
+            take_n(payload, cursor, 2usize)?;
+        }
+        if compound_len_0 > 2usize && (compound_presence_0[2] & 0x20u8) != 0 {
+            take_n(payload, cursor, 2usize)?;
+        }
+        if compound_len_0 > 2usize && (compound_presence_0[2] & 0x10u8) != 0 {
+            take_n(payload, cursor, 2usize)?;
+        }
+        if compound_len_0 > 2usize && (compound_presence_0[2] & 0x08u8) != 0 {
+            take_n(payload, cursor, 1usize)?;
+        }
+        if compound_len_0 > 2usize && (compound_presence_0[2] & 0x04u8) != 0 {
+            take_n(payload, cursor, 8usize)?;
+        }
+        if compound_len_0 > 2usize && (compound_presence_0[2] & 0x02u8) != 0 {
+            take_n(payload, cursor, 1usize)?;
+        }
+        if compound_len_0 > 3usize && (compound_presence_0[3] & 0x80u8) != 0 {
+            take_n(payload, cursor, 6usize)?;
+        }
+        if compound_len_0 > 3usize && (compound_presence_0[3] & 0x40u8) != 0 {
+            take_n(payload, cursor, 2usize)?;
+        }
+        if compound_len_0 > 3usize && (compound_presence_0[3] & 0x20u8) != 0 {
+            take_n(payload, cursor, 1usize)?;
+        }
+        if compound_len_0 > 3usize && (compound_presence_0[3] & 0x10u8) != 0 {
+            take_rep8(payload, cursor, 8usize)?;
+        }
+        if compound_len_0 > 3usize && (compound_presence_0[3] & 0x08u8) != 0 {
+            take_n(payload, cursor, 2usize)?;
+        }
+        if compound_len_0 > 3usize && (compound_presence_0[3] & 0x04u8) != 0 {
+            take_n(payload, cursor, 2usize)?;
+        }
+        if compound_len_0 > 3usize && (compound_presence_0[3] & 0x02u8) != 0 {
+            take_n(payload, cursor, 2usize)?;
+        }
+        Ok(())
+    }
+
+    #[inline(always)]
+    pub(crate) fn decode_plan_09c378716708b4b9162c27f128b3102d386d671d4320823edb55123af7aaee2e(payload: &[u8], cursor: &mut usize) -> Result<(), BoundaryError> {
+        take_fx_chain(payload, cursor, 1usize, 0usize, 1usize)?;
+        Ok(())
+    }
+
+    #[inline(always)]
     pub(crate) fn decode_plan_0c116d758a7f7ba39945b489710a90c457fb4e86f9c92a1f76cd523ea2a3550b(payload: &[u8], cursor: &mut usize) -> Result<(), BoundaryError> {
         take_rep8(payload, cursor, 64usize)?;
         Ok(())
@@ -173,39 +293,6 @@ mod shared_decode_plans {
         }
         if compound_len_0 > 0usize && (compound_presence_0[0] & 0x04u8) != 0 {
             take_n(payload, cursor, 1usize)?;
-        }
-        Ok(())
-    }
-
-    #[inline(always)]
-    pub(crate) fn decode_plan_106375fa8fd84e45c66ab3d965b89825e4e8d50e2eca61fa7de8045304777977(payload: &[u8], cursor: &mut usize) -> Result<(), BoundaryError> {
-        let mut compound_presence_0 = [0_u8; 32];
-        let mut compound_len_0 = 0usize;
-        loop {
-            if compound_len_0 >= 1usize {
-                return Err(boundary_error("TAKE_COMPOUND presence map exceeds max_map_bytes", *cursor));
-            }
-            let octet = *payload.get(*cursor).ok_or_else(|| boundary_error("truncated TAKE_COMPOUND presence map", *cursor))?;
-            *cursor = cursor.checked_add(1).ok_or_else(|| boundary_error("item boundary overflow", *cursor))?;
-            let allowed_presence_bits = match compound_len_0 {
-                0 => 0xC0u8,
-                _ => 0x00u8,
-            };
-            let present_bits = octet & 0xFE;
-            if (present_bits & !allowed_presence_bits) != 0 {
-                return Err(boundary_error("compound presence bit set without subitem entry", *cursor));
-            }
-            compound_presence_0[compound_len_0] = octet;
-            compound_len_0 += 1;
-            if (octet & 0x01) == 0 {
-                break;
-            }
-        }
-        if compound_len_0 > 0usize && (compound_presence_0[0] & 0x80u8) != 0 {
-            take_fx_chain(payload, cursor, 1usize)?;
-        }
-        if compound_len_0 > 0usize && (compound_presence_0[0] & 0x40u8) != 0 {
-            take_rep8(payload, cursor, 15usize)?;
         }
         Ok(())
     }
@@ -385,8 +472,8 @@ mod shared_decode_plans {
     }
 
     #[inline(always)]
-    pub(crate) fn decode_plan_20ea1c0174c52e02b0d1fded78bba4548e9aac0fd8cd3b39eda090054a208e27(payload: &[u8], cursor: &mut usize) -> Result<(), BoundaryError> {
-        take_fx_chain(payload, cursor, 3usize)?;
+    pub(crate) fn decode_plan_2037bd3e2e7d2839c42888b96a0a75daadc850498eae8002aee4018cfb12dfb4(payload: &[u8], cursor: &mut usize) -> Result<(), BoundaryError> {
+        take_fx_chain(payload, cursor, 2usize, 1usize, 0usize)?;
         Ok(())
     }
 
@@ -419,45 +506,6 @@ mod shared_decode_plans {
         }
         if compound_len_0 > 0usize && (compound_presence_0[0] & 0x40u8) != 0 {
             take_rep8(payload, cursor, 6usize)?;
-        }
-        Ok(())
-    }
-
-    #[inline(always)]
-    pub(crate) fn decode_plan_229562ad89717c81e9d257aa37e096ca14f9fb49875ee857ef56698d32e70d41(payload: &[u8], cursor: &mut usize) -> Result<(), BoundaryError> {
-        let mut compound_presence_0 = [0_u8; 32];
-        let mut compound_len_0 = 0usize;
-        loop {
-            if compound_len_0 >= 1usize {
-                return Err(boundary_error("TAKE_COMPOUND presence map exceeds max_map_bytes", *cursor));
-            }
-            let octet = *payload.get(*cursor).ok_or_else(|| boundary_error("truncated TAKE_COMPOUND presence map", *cursor))?;
-            *cursor = cursor.checked_add(1).ok_or_else(|| boundary_error("item boundary overflow", *cursor))?;
-            let allowed_presence_bits = match compound_len_0 {
-                0 => 0xF0u8,
-                _ => 0x00u8,
-            };
-            let present_bits = octet & 0xFE;
-            if (present_bits & !allowed_presence_bits) != 0 {
-                return Err(boundary_error("compound presence bit set without subitem entry", *cursor));
-            }
-            compound_presence_0[compound_len_0] = octet;
-            compound_len_0 += 1;
-            if (octet & 0x01) == 0 {
-                break;
-            }
-        }
-        if compound_len_0 > 0usize && (compound_presence_0[0] & 0x80u8) != 0 {
-            take_fx_chain(payload, cursor, 1usize)?;
-        }
-        if compound_len_0 > 0usize && (compound_presence_0[0] & 0x40u8) != 0 {
-            take_n(payload, cursor, 1usize)?;
-        }
-        if compound_len_0 > 0usize && (compound_presence_0[0] & 0x20u8) != 0 {
-            take_n(payload, cursor, 1usize)?;
-        }
-        if compound_len_0 > 0usize && (compound_presence_0[0] & 0x10u8) != 0 {
-            take_n(payload, cursor, 3usize)?;
         }
         Ok(())
     }
@@ -910,20 +958,17 @@ mod shared_decode_plans {
     }
 
     #[inline(always)]
-    pub(crate) fn decode_plan_4cab0f606f558d8714623833f6f67796d53480ec454235539491d80e37a6779f(payload: &[u8], cursor: &mut usize) -> Result<(), BoundaryError> {
+    pub(crate) fn decode_plan_52272d53354abd987db1ec43809a32d75dfee6600818b2be1c7d6e0263cb91b0(payload: &[u8], cursor: &mut usize) -> Result<(), BoundaryError> {
         let mut compound_presence_0 = [0_u8; 32];
         let mut compound_len_0 = 0usize;
         loop {
-            if compound_len_0 >= 4usize {
+            if compound_len_0 >= 1usize {
                 return Err(boundary_error("TAKE_COMPOUND presence map exceeds max_map_bytes", *cursor));
             }
             let octet = *payload.get(*cursor).ok_or_else(|| boundary_error("truncated TAKE_COMPOUND presence map", *cursor))?;
             *cursor = cursor.checked_add(1).ok_or_else(|| boundary_error("item boundary overflow", *cursor))?;
             let allowed_presence_bits = match compound_len_0 {
-                0 => 0xFEu8,
-                1 => 0xFEu8,
-                2 => 0xFEu8,
-                3 => 0xFEu8,
+                0 => 0xF0u8,
                 _ => 0x00u8,
             };
             let present_bits = octet & 0xFE;
@@ -937,88 +982,16 @@ mod shared_decode_plans {
             }
         }
         if compound_len_0 > 0usize && (compound_presence_0[0] & 0x80u8) != 0 {
-            take_n(payload, cursor, 3usize)?;
+            take_fx_chain(payload, cursor, 1usize, 1usize, 0usize)?;
         }
         if compound_len_0 > 0usize && (compound_presence_0[0] & 0x40u8) != 0 {
-            take_n(payload, cursor, 6usize)?;
+            take_n(payload, cursor, 1usize)?;
         }
         if compound_len_0 > 0usize && (compound_presence_0[0] & 0x20u8) != 0 {
-            take_n(payload, cursor, 2usize)?;
+            take_n(payload, cursor, 1usize)?;
         }
         if compound_len_0 > 0usize && (compound_presence_0[0] & 0x10u8) != 0 {
-            take_n(payload, cursor, 2usize)?;
-        }
-        if compound_len_0 > 0usize && (compound_presence_0[0] & 0x08u8) != 0 {
-            take_n(payload, cursor, 2usize)?;
-        }
-        if compound_len_0 > 0usize && (compound_presence_0[0] & 0x04u8) != 0 {
-            take_n(payload, cursor, 2usize)?;
-        }
-        if compound_len_0 > 0usize && (compound_presence_0[0] & 0x02u8) != 0 {
-            take_n(payload, cursor, 2usize)?;
-        }
-        if compound_len_0 > 1usize && (compound_presence_0[1] & 0x80u8) != 0 {
-            take_fx_chain(payload, cursor, 1usize)?;
-        }
-        if compound_len_0 > 1usize && (compound_presence_0[1] & 0x40u8) != 0 {
-            take_rep8(payload, cursor, 15usize)?;
-        }
-        if compound_len_0 > 1usize && (compound_presence_0[1] & 0x20u8) != 0 {
-            take_n(payload, cursor, 2usize)?;
-        }
-        if compound_len_0 > 1usize && (compound_presence_0[1] & 0x10u8) != 0 {
-            take_n(payload, cursor, 2usize)?;
-        }
-        if compound_len_0 > 1usize && (compound_presence_0[1] & 0x08u8) != 0 {
-            take_n(payload, cursor, 7usize)?;
-        }
-        if compound_len_0 > 1usize && (compound_presence_0[1] & 0x04u8) != 0 {
-            take_n(payload, cursor, 2usize)?;
-        }
-        if compound_len_0 > 1usize && (compound_presence_0[1] & 0x02u8) != 0 {
-            take_n(payload, cursor, 2usize)?;
-        }
-        if compound_len_0 > 2usize && (compound_presence_0[2] & 0x80u8) != 0 {
-            take_n(payload, cursor, 2usize)?;
-        }
-        if compound_len_0 > 2usize && (compound_presence_0[2] & 0x40u8) != 0 {
-            take_n(payload, cursor, 2usize)?;
-        }
-        if compound_len_0 > 2usize && (compound_presence_0[2] & 0x20u8) != 0 {
-            take_n(payload, cursor, 2usize)?;
-        }
-        if compound_len_0 > 2usize && (compound_presence_0[2] & 0x10u8) != 0 {
-            take_n(payload, cursor, 2usize)?;
-        }
-        if compound_len_0 > 2usize && (compound_presence_0[2] & 0x08u8) != 0 {
-            take_n(payload, cursor, 1usize)?;
-        }
-        if compound_len_0 > 2usize && (compound_presence_0[2] & 0x04u8) != 0 {
-            take_n(payload, cursor, 8usize)?;
-        }
-        if compound_len_0 > 2usize && (compound_presence_0[2] & 0x02u8) != 0 {
-            take_n(payload, cursor, 1usize)?;
-        }
-        if compound_len_0 > 3usize && (compound_presence_0[3] & 0x80u8) != 0 {
-            take_n(payload, cursor, 6usize)?;
-        }
-        if compound_len_0 > 3usize && (compound_presence_0[3] & 0x40u8) != 0 {
-            take_n(payload, cursor, 2usize)?;
-        }
-        if compound_len_0 > 3usize && (compound_presence_0[3] & 0x20u8) != 0 {
-            take_n(payload, cursor, 1usize)?;
-        }
-        if compound_len_0 > 3usize && (compound_presence_0[3] & 0x10u8) != 0 {
-            take_rep8(payload, cursor, 8usize)?;
-        }
-        if compound_len_0 > 3usize && (compound_presence_0[3] & 0x08u8) != 0 {
-            take_n(payload, cursor, 2usize)?;
-        }
-        if compound_len_0 > 3usize && (compound_presence_0[3] & 0x04u8) != 0 {
-            take_n(payload, cursor, 2usize)?;
-        }
-        if compound_len_0 > 3usize && (compound_presence_0[3] & 0x02u8) != 0 {
-            take_n(payload, cursor, 2usize)?;
+            take_n(payload, cursor, 3usize)?;
         }
         Ok(())
     }
@@ -1036,14 +1009,66 @@ mod shared_decode_plans {
     }
 
     #[inline(always)]
-    pub(crate) fn decode_plan_57f33a3f5798e8dc616438d89b5571d7705a844c61e4836b4316df20fc96fd08(payload: &[u8], cursor: &mut usize) -> Result<(), BoundaryError> {
-        take_fx_chain(payload, cursor, 1usize)?;
+    pub(crate) fn decode_plan_5983417f85d8ec79fb98db25b86629416a73045c7adcb4300d687c6e9e78325f(payload: &[u8], cursor: &mut usize) -> Result<(), BoundaryError> {
+        take_rep8(payload, cursor, 6usize)?;
         Ok(())
     }
 
     #[inline(always)]
-    pub(crate) fn decode_plan_5983417f85d8ec79fb98db25b86629416a73045c7adcb4300d687c6e9e78325f(payload: &[u8], cursor: &mut usize) -> Result<(), BoundaryError> {
-        take_rep8(payload, cursor, 6usize)?;
+    pub(crate) fn decode_plan_64f2d5a9335931667868e4ee4326dfe4ea1ef976668708c3c4b1ef2032a66d5f(payload: &[u8], cursor: &mut usize) -> Result<(), BoundaryError> {
+        let mut compound_presence_0 = [0_u8; 32];
+        let mut compound_len_0 = 0usize;
+        loop {
+            if compound_len_0 >= 2usize {
+                return Err(boundary_error("TAKE_COMPOUND presence map exceeds max_map_bytes", *cursor));
+            }
+            let octet = *payload.get(*cursor).ok_or_else(|| boundary_error("truncated TAKE_COMPOUND presence map", *cursor))?;
+            *cursor = cursor.checked_add(1).ok_or_else(|| boundary_error("item boundary overflow", *cursor))?;
+            let allowed_presence_bits = match compound_len_0 {
+                0 => 0xFEu8,
+                1 => 0xE0u8,
+                _ => 0x00u8,
+            };
+            let present_bits = octet & 0xFE;
+            if (present_bits & !allowed_presence_bits) != 0 {
+                return Err(boundary_error("compound presence bit set without subitem entry", *cursor));
+            }
+            compound_presence_0[compound_len_0] = octet;
+            compound_len_0 += 1;
+            if (octet & 0x01) == 0 {
+                break;
+            }
+        }
+        if compound_len_0 > 0usize && (compound_presence_0[0] & 0x80u8) != 0 {
+            take_n(payload, cursor, 7usize)?;
+        }
+        if compound_len_0 > 0usize && (compound_presence_0[0] & 0x40u8) != 0 {
+            take_n(payload, cursor, 2usize)?;
+        }
+        if compound_len_0 > 0usize && (compound_presence_0[0] & 0x20u8) != 0 {
+            take_n(payload, cursor, 10usize)?;
+        }
+        if compound_len_0 > 0usize && (compound_presence_0[0] & 0x10u8) != 0 {
+            take_n(payload, cursor, 8usize)?;
+        }
+        if compound_len_0 > 0usize && (compound_presence_0[0] & 0x08u8) != 0 {
+            take_n(payload, cursor, 3usize)?;
+        }
+        if compound_len_0 > 0usize && (compound_presence_0[0] & 0x04u8) != 0 {
+            take_n(payload, cursor, 2usize)?;
+        }
+        if compound_len_0 > 0usize && (compound_presence_0[0] & 0x02u8) != 0 {
+            take_fx_chain(payload, cursor, 1usize, 1usize, 0usize)?;
+        }
+        if compound_len_0 > 1usize && (compound_presence_0[1] & 0x80u8) != 0 {
+            take_n(payload, cursor, 6usize)?;
+        }
+        if compound_len_0 > 1usize && (compound_presence_0[1] & 0x40u8) != 0 {
+            take_n(payload, cursor, 4usize)?;
+        }
+        if compound_len_0 > 1usize && (compound_presence_0[1] & 0x20u8) != 0 {
+            take_n(payload, cursor, 2usize)?;
+        }
         Ok(())
     }
 
@@ -1135,6 +1160,12 @@ mod shared_decode_plans {
         if compound_len_0 > 0usize && (compound_presence_0[0] & 0x10u8) != 0 {
             take_n(payload, cursor, 1usize)?;
         }
+        Ok(())
+    }
+
+    #[inline(always)]
+    pub(crate) fn decode_plan_6fec3d02d61cb6d51839bad24c9564a933b1020eff03e8f8f2a3a7d9c6a36970(payload: &[u8], cursor: &mut usize) -> Result<(), BoundaryError> {
+        take_fx_chain(payload, cursor, 3usize, 3usize, 0usize)?;
         Ok(())
     }
 
@@ -1400,6 +1431,12 @@ mod shared_decode_plans {
     #[inline(always)]
     pub(crate) fn decode_plan_89a2e5440bb445ff7218b598789dd6eb69af7ead9093311526bb2b1d8b2c28bc(payload: &[u8], cursor: &mut usize) -> Result<(), BoundaryError> {
         take_rep8(payload, cursor, 12usize)?;
+        Ok(())
+    }
+
+    #[inline(always)]
+    pub(crate) fn decode_plan_911ee5f6e83b88f1e152d99ac5d00bf07c046d5d2b646df27f7201a5dbaf532c(payload: &[u8], cursor: &mut usize) -> Result<(), BoundaryError> {
+        take_fx_chain(payload, cursor, 1usize, 1usize, 0usize)?;
         Ok(())
     }
 
@@ -1834,64 +1871,6 @@ mod shared_decode_plans {
     }
 
     #[inline(always)]
-    pub(crate) fn decode_plan_bd95330b65311a8168bff5481a182737ccfc6295987c62afb07ec64a2445d60d(payload: &[u8], cursor: &mut usize) -> Result<(), BoundaryError> {
-        let mut compound_presence_0 = [0_u8; 32];
-        let mut compound_len_0 = 0usize;
-        loop {
-            if compound_len_0 >= 2usize {
-                return Err(boundary_error("TAKE_COMPOUND presence map exceeds max_map_bytes", *cursor));
-            }
-            let octet = *payload.get(*cursor).ok_or_else(|| boundary_error("truncated TAKE_COMPOUND presence map", *cursor))?;
-            *cursor = cursor.checked_add(1).ok_or_else(|| boundary_error("item boundary overflow", *cursor))?;
-            let allowed_presence_bits = match compound_len_0 {
-                0 => 0xFEu8,
-                1 => 0xE0u8,
-                _ => 0x00u8,
-            };
-            let present_bits = octet & 0xFE;
-            if (present_bits & !allowed_presence_bits) != 0 {
-                return Err(boundary_error("compound presence bit set without subitem entry", *cursor));
-            }
-            compound_presence_0[compound_len_0] = octet;
-            compound_len_0 += 1;
-            if (octet & 0x01) == 0 {
-                break;
-            }
-        }
-        if compound_len_0 > 0usize && (compound_presence_0[0] & 0x80u8) != 0 {
-            take_n(payload, cursor, 7usize)?;
-        }
-        if compound_len_0 > 0usize && (compound_presence_0[0] & 0x40u8) != 0 {
-            take_n(payload, cursor, 2usize)?;
-        }
-        if compound_len_0 > 0usize && (compound_presence_0[0] & 0x20u8) != 0 {
-            take_n(payload, cursor, 10usize)?;
-        }
-        if compound_len_0 > 0usize && (compound_presence_0[0] & 0x10u8) != 0 {
-            take_n(payload, cursor, 8usize)?;
-        }
-        if compound_len_0 > 0usize && (compound_presence_0[0] & 0x08u8) != 0 {
-            take_n(payload, cursor, 3usize)?;
-        }
-        if compound_len_0 > 0usize && (compound_presence_0[0] & 0x04u8) != 0 {
-            take_n(payload, cursor, 2usize)?;
-        }
-        if compound_len_0 > 0usize && (compound_presence_0[0] & 0x02u8) != 0 {
-            take_fx_chain(payload, cursor, 1usize)?;
-        }
-        if compound_len_0 > 1usize && (compound_presence_0[1] & 0x80u8) != 0 {
-            take_n(payload, cursor, 6usize)?;
-        }
-        if compound_len_0 > 1usize && (compound_presence_0[1] & 0x40u8) != 0 {
-            take_n(payload, cursor, 4usize)?;
-        }
-        if compound_len_0 > 1usize && (compound_presence_0[1] & 0x20u8) != 0 {
-            take_n(payload, cursor, 2usize)?;
-        }
-        Ok(())
-    }
-
-    #[inline(always)]
     pub(crate) fn decode_plan_c3f9f9eb566170292097a4b08d504727e53b3e5e18d386c4414212e4a6e2e7ee(payload: &[u8], cursor: &mut usize) -> Result<(), BoundaryError> {
         let mut compound_presence_0 = [0_u8; 32];
         let mut compound_len_0 = 0usize;
@@ -2022,6 +2001,12 @@ mod shared_decode_plans {
     }
 
     #[inline(always)]
+    pub(crate) fn decode_plan_cc71881427f3443fd6b40b9e14a949c95734622275e5cf8c66a5f1313c89f59d(payload: &[u8], cursor: &mut usize) -> Result<(), BoundaryError> {
+        take_fx_chain(payload, cursor, 3usize, 1usize, 0usize)?;
+        Ok(())
+    }
+
+    #[inline(always)]
     pub(crate) fn decode_plan_d100aab2b7bd865e11a5e1840c09b1dfd72bfce7cd81cf29278d0ef54d010f17(payload: &[u8], cursor: &mut usize) -> Result<(), BoundaryError> {
         let mut compound_presence_0 = [0_u8; 32];
         let mut compound_len_0 = 0usize;
@@ -2060,6 +2045,39 @@ mod shared_decode_plans {
     #[inline(always)]
     pub(crate) fn decode_plan_d7f70d90043299b3e47bac6f90dd384a60dca27015bdf9fd47ca1cf94cf30b57(payload: &[u8], cursor: &mut usize) -> Result<(), BoundaryError> {
         take_rep8(payload, cursor, 21usize)?;
+        Ok(())
+    }
+
+    #[inline(always)]
+    pub(crate) fn decode_plan_dceccabc75e3da6508152fb8eaf2c987de46a09e550573ee1862ba6862e04e4b(payload: &[u8], cursor: &mut usize) -> Result<(), BoundaryError> {
+        let mut compound_presence_0 = [0_u8; 32];
+        let mut compound_len_0 = 0usize;
+        loop {
+            if compound_len_0 >= 1usize {
+                return Err(boundary_error("TAKE_COMPOUND presence map exceeds max_map_bytes", *cursor));
+            }
+            let octet = *payload.get(*cursor).ok_or_else(|| boundary_error("truncated TAKE_COMPOUND presence map", *cursor))?;
+            *cursor = cursor.checked_add(1).ok_or_else(|| boundary_error("item boundary overflow", *cursor))?;
+            let allowed_presence_bits = match compound_len_0 {
+                0 => 0xC0u8,
+                _ => 0x00u8,
+            };
+            let present_bits = octet & 0xFE;
+            if (present_bits & !allowed_presence_bits) != 0 {
+                return Err(boundary_error("compound presence bit set without subitem entry", *cursor));
+            }
+            compound_presence_0[compound_len_0] = octet;
+            compound_len_0 += 1;
+            if (octet & 0x01) == 0 {
+                break;
+            }
+        }
+        if compound_len_0 > 0usize && (compound_presence_0[0] & 0x80u8) != 0 {
+            take_fx_chain(payload, cursor, 1usize, 1usize, 0usize)?;
+        }
+        if compound_len_0 > 0usize && (compound_presence_0[0] & 0x40u8) != 0 {
+            take_rep8(payload, cursor, 15usize)?;
+        }
         Ok(())
     }
 

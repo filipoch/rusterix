@@ -133,7 +133,9 @@ pub fn typed_ir_variation_fixture_spec() -> Value {
                                         "rule": raw_element_rule(1)
                                     }
                                 },
-                                {"tag": "Spare", "contents": 6}
+                                {"tag": "Spare", "contents": 6},
+                                // `null` marks the FX bit, closing the group at one octet.
+                                null
                             ]
                         }
                     }

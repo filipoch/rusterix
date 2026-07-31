@@ -1,5 +1,22 @@
 use super::*;
 
+/// Render an [`FxExtent`] as the trailing `extent_bytes, tail_bytes` argument
+/// pair the generated `take_fx_chain` helpers expect, where a zero means "this
+/// kind of continuation does not apply".
+fn fx_extent_args(extent: FxExtent) -> String {
+    match extent {
+        // `DecodeOverrides::apply` normalises `InferredRepeat` into `Repeat`, so
+        // it should not reach here; render it the same way regardless, so a path
+        // that ever skipped that pass degrades to the documented default rather
+        // than to a zero-width chain that decodes nothing.
+        FxExtent::Repeat { extent_bytes } | FxExtent::InferredRepeat { extent_bytes } => {
+            format!("{extent_bytes}usize, 0usize")
+        }
+        FxExtent::Tail { tail_bytes } => format!("0usize, {tail_bytes}usize"),
+        FxExtent::Undescribed => "0usize, 0usize".to_string(),
+    }
+}
+
 #[derive(Debug, Clone)]
 pub(super) struct ProjectionPlanRegistryEntry {
     pub(super) name: String,
@@ -162,11 +179,17 @@ pub(super) fn render_plan_program(
                     &format!("take_rep8(payload, cursor, {elem_bytes}usize)?;"),
                 );
             }
-            PlanAstOp::TakeFxChain { chunk_bytes } => {
+            PlanAstOp::TakeFxChain {
+                first_bytes,
+                extent,
+            } => {
                 write_indented_line(
                     out,
                     indent,
-                    &format!("take_fx_chain(payload, cursor, {chunk_bytes}usize)?;"),
+                    &format!(
+                        "take_fx_chain(payload, cursor, {first_bytes}usize, {})?;",
+                        fx_extent_args(*extent)
+                    ),
                 );
             }
             PlanAstOp::TakeCompound {
@@ -310,11 +333,17 @@ pub(super) fn render_projection_plan_program(
                     &format!("projection_take_rep8(payload, cursor, {elem_bytes}usize)?;"),
                 );
             }
-            PlanAstOp::TakeFxChain { chunk_bytes } => {
+            PlanAstOp::TakeFxChain {
+                first_bytes,
+                extent,
+            } => {
                 write_indented_line(
                     out,
                     indent,
-                    &format!("projection_take_fx_chain(payload, cursor, {chunk_bytes}usize)?;"),
+                    &format!(
+                        "projection_take_fx_chain(payload, cursor, {first_bytes}usize, {})?;",
+                        fx_extent_args(*extent)
+                    ),
                 );
             }
             PlanAstOp::TakeCompound {

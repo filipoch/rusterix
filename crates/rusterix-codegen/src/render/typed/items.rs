@@ -806,7 +806,7 @@ fn render_typed_repetitive_fx_item(
     let item_iter_name = typed_item_iter_name(item);
     let item_elem_name = typed_item_element_ref_name(item);
     let chunk_bytes = variable_plan_op_value(ctx.lowered, item.item_idx, |op| match op {
-        PlanAstOp::TakeFxChain { chunk_bytes } => Some(*chunk_bytes),
+        PlanAstOp::TakeFxChain { first_bytes, .. } => Some(*first_bytes),
         _ => None,
     })
     .unwrap_or(1);

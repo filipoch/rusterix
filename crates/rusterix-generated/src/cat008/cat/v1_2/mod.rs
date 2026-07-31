@@ -1720,9 +1720,10 @@ pub const UAP_SELECTOR: Option<UapSelectorDescriptor> = None;
 use crate::shared_decode_plans::{
     decode_plan_06dabc1c16aa6baa394cd5d356b6eac101811b0bf78ce32a1ee893cad4b0a83f as dp0,
     decode_plan_5757f3fdf8c7c44709136dc27cbafcc20dcbaf30f0b85217cb76cd1d71a33365 as dp1,
-    decode_plan_57f33a3f5798e8dc616438d89b5571d7705a844c61e4836b4316df20fc96fd08 as dp2,
+    decode_plan_911ee5f6e83b88f1e152d99ac5d00bf07c046d5d2b646df27f7201a5dbaf532c as dp2,
     decode_plan_9474ae4af47da34260421d93580e6330073e71306f8e4bfc87dcec10f546c1c5 as dp3,
     decode_plan_9bdd14331f2177d6b5c752800ebf3dc1730bb2b968ef8543fa6146fc43ab9b0b as dp4,
+    decode_plan_cc71881427f3443fd6b40b9e14a949c95734622275e5cf8c66a5f1313c89f59d as dp5,
 };
 
 #[inline(always)]
@@ -1732,7 +1733,7 @@ pub fn decode_variable_item_boundary(item_idx: u16, payload: &[u8], cursor: &mut
         3 => dp1(payload, cursor),
         4 => dp3(payload, cursor),
         6 => dp4(payload, cursor),
-        8 => dp2(payload, cursor),
+        8 => dp5(payload, cursor),
         9 => dp2(payload, cursor),
         11 => dp3(payload, cursor),
         12 => dp0(payload, cursor),

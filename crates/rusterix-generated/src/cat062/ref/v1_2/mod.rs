@@ -867,7 +867,7 @@ pub const UAP_SELECTOR: Option<UapSelectorDescriptor> = None;
 use crate::shared_decode_plans::{
     decode_plan_464a70c8c4609f7ddf15fa207429012737b518b398c82a66be43f56c3a20e604 as dp0,
     decode_plan_5757f3fdf8c7c44709136dc27cbafcc20dcbaf30f0b85217cb76cd1d71a33365 as dp1,
-    decode_plan_57f33a3f5798e8dc616438d89b5571d7705a844c61e4836b4316df20fc96fd08 as dp2,
+    decode_plan_911ee5f6e83b88f1e152d99ac5d00bf07c046d5d2b646df27f7201a5dbaf532c as dp2,
 };
 
 #[inline(always)]

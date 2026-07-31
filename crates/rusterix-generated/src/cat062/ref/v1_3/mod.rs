@@ -1207,8 +1207,8 @@ pub const UAP_SELECTOR: Option<UapSelectorDescriptor> = None;
 use crate::shared_decode_plans::{
     decode_plan_464a70c8c4609f7ddf15fa207429012737b518b398c82a66be43f56c3a20e604 as dp0,
     decode_plan_5757f3fdf8c7c44709136dc27cbafcc20dcbaf30f0b85217cb76cd1d71a33365 as dp1,
-    decode_plan_57f33a3f5798e8dc616438d89b5571d7705a844c61e4836b4316df20fc96fd08 as dp2,
-    decode_plan_6e766aca74a89ce333b5fa40793910a558f79dfa60c769583a547f8cc6b8dfd7 as dp3,
+    decode_plan_6e766aca74a89ce333b5fa40793910a558f79dfa60c769583a547f8cc6b8dfd7 as dp2,
+    decode_plan_911ee5f6e83b88f1e152d99ac5d00bf07c046d5d2b646df27f7201a5dbaf532c as dp3,
 };
 
 #[inline(always)]
@@ -1216,8 +1216,8 @@ pub fn decode_variable_item_boundary(item_idx: u16, payload: &[u8], cursor: &mut
     match usize::from(item_idx) {
         0 => dp0(payload, cursor),
         1 => dp1(payload, cursor),
-        3 => dp2(payload, cursor),
-        4 => dp3(payload, cursor),
+        3 => dp3(payload, cursor),
+        4 => dp2(payload, cursor),
         _ => Err(boundary_error("unknown variable item index", *cursor)),
     }
 }

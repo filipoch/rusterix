@@ -350,7 +350,8 @@ pub(crate) enum PlanAstOp {
         elem_bytes: u32,
     },
     TakeFxChain {
-        chunk_bytes: u32,
+        first_bytes: u32,
+        extent: FxExtent,
     },
     TakeCompound {
         max_map_bytes: u32,
@@ -362,6 +363,32 @@ pub(crate) enum PlanAstOp {
 pub(crate) struct PlanAstCompoundSubitem {
     pub(crate) bit_index: u32,
     pub(crate) plan: PlanAstProgram,
+}
+
+/// What follows the first part of an FX-terminated item once its FX bit is set.
+///
+/// The `.ast.json` `Extended` variation describes the groups the standard spells
+/// out, which is not always enough to know how far a continuation reaches. See
+/// `specs/decode_overrides.toml`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum FxExtent {
+    /// Consume this many bytes per extension for as long as FX stays set.
+    Repeat { extent_bytes: u32 },
+    /// Consume this many bytes exactly once and stop; the group carries no FX
+    /// bit of its own. CAT021 I271 ed. 2.1 is the only such item in `specs/`.
+    Tail { tail_bytes: u32 },
+    /// The spec describes no extension and no override supplied one. Lowering
+    /// may produce this; codegen resolves or rejects it before rendering.
+    Undescribed,
+    /// A one-octet first part, whose extension the spec also leaves undescribed
+    /// but which every published document makes one octet.
+    ///
+    /// Distinct from `Repeat` only so an override rule can still correct it: a
+    /// width the spec genuinely describes must not be silently overridden, and a
+    /// width this default supplied must not be uncorrectable. `DecodeOverrides`
+    /// normalises it to `Repeat` before rendering, so it never reaches codegen
+    /// output or the shared-plan registry.
+    InferredRepeat { extent_bytes: u32 },
 }
 
 #[derive(Debug, Clone, Copy)]

@@ -1550,17 +1550,18 @@ pub const UAP_SELECTOR: Option<UapSelectorDescriptor> = None;
 #[allow(unused_imports)]
 use crate::shared_decode_plans::{
     decode_plan_5757f3fdf8c7c44709136dc27cbafcc20dcbaf30f0b85217cb76cd1d71a33365 as dp0,
-    decode_plan_57f33a3f5798e8dc616438d89b5571d7705a844c61e4836b4316df20fc96fd08 as dp1,
-    decode_plan_5983417f85d8ec79fb98db25b86629416a73045c7adcb4300d687c6e9e78325f as dp2,
+    decode_plan_5983417f85d8ec79fb98db25b86629416a73045c7adcb4300d687c6e9e78325f as dp1,
+    decode_plan_911ee5f6e83b88f1e152d99ac5d00bf07c046d5d2b646df27f7201a5dbaf532c as dp2,
+    decode_plan_cc71881427f3443fd6b40b9e14a949c95734622275e5cf8c66a5f1313c89f59d as dp3,
 };
 
 #[inline(always)]
 pub fn decode_variable_item_boundary(item_idx: u16, payload: &[u8], cursor: &mut usize) -> Result<(), BoundaryError> {
     match usize::from(item_idx) {
-        2 => dp1(payload, cursor),
-        3 => dp2(payload, cursor),
-        4 => dp1(payload, cursor),
-        6 => dp1(payload, cursor),
+        2 => dp2(payload, cursor),
+        3 => dp1(payload, cursor),
+        4 => dp2(payload, cursor),
+        6 => dp3(payload, cursor),
         7 => dp0(payload, cursor),
         _ => Err(boundary_error("unknown variable item index", *cursor)),
     }

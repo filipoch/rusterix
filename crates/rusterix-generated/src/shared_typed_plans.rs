@@ -45,12 +45,6 @@ mod shared_typed_plans {
     }
 
     #[inline(always)]
-    pub(crate) fn projection_plan_57f33a3f5798e8dc616438d89b5571d7705a844c61e4836b4316df20fc96fd08(payload: &[u8], cursor: &mut usize) -> Option<()> {
-        projection_take_fx_chain(payload, cursor, 1usize)?;
-        Some(())
-    }
-
-    #[inline(always)]
     pub(crate) fn projection_plan_5983417f85d8ec79fb98db25b86629416a73045c7adcb4300d687c6e9e78325f(payload: &[u8], cursor: &mut usize) -> Option<()> {
         projection_take_rep8(payload, cursor, 6usize)?;
         Some(())
@@ -71,6 +65,12 @@ mod shared_typed_plans {
     #[inline(always)]
     pub(crate) fn projection_plan_84589ebeb4f4fd2f3b84cb0047400ab0776ad0322141507085862d907245330f(payload: &[u8], cursor: &mut usize) -> Option<()> {
         projection_take_n(payload, cursor, 10usize)?;
+        Some(())
+    }
+
+    #[inline(always)]
+    pub(crate) fn projection_plan_911ee5f6e83b88f1e152d99ac5d00bf07c046d5d2b646df27f7201a5dbaf532c(payload: &[u8], cursor: &mut usize) -> Option<()> {
+        projection_take_fx_chain(payload, cursor, 1usize, 1usize, 0usize)?;
         Some(())
     }
 

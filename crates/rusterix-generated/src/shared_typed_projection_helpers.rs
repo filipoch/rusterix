@@ -3,42 +3,6 @@ mod shared_typed_projection_helpers {
     use crate::shared::typed::{projection_compound_bit_set, projection_repetitive_fx_first, projection_repetitive_regular_first, projection_take_compound_presence};
 
     #[inline(always)]
-    pub(crate) fn projection_helper_002df2af02b4b6ad70c9d137fab4c47301480c3917852eaa5b6f5eaeaf3d728b(raw: &[u8]) -> Option<&[u8]> {
-        let mut projected = raw;
-        let mut compound_presence_0 = [0_u8; 32];
-        let mut compound_cursor_0 = 0usize;
-        let compound_map_len_0 = projection_take_compound_presence(projected, &mut compound_cursor_0, usize::try_from(4u32).ok()?, &mut compound_presence_0)?;
-        if !projection_compound_bit_set(&compound_presence_0[..compound_map_len_0], 14u32) {
-            return None;
-        }
-        for compound_bit_idx_0 in 0..14u32 {
-            if projection_compound_bit_set(&compound_presence_0[..compound_map_len_0], compound_bit_idx_0) {
-                match compound_bit_idx_0 {
-                    0u32 => crate::shared_typed_plans::projection_plan_a700a9696c3556bd8ced93598d58e2ccec7218e2f77291ae8cecda974edbaa90(projected, &mut compound_cursor_0)?,
-                    1u32 => crate::shared_typed_plans::projection_plan_ea6ac8c0df5c7123fe8ddcadaed1f9c69901abab72f31543fdf12ab3454a66c6(projected, &mut compound_cursor_0)?,
-                    2u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    3u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    4u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    5u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    6u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    7u32 => crate::shared_typed_plans::projection_plan_57f33a3f5798e8dc616438d89b5571d7705a844c61e4836b4316df20fc96fd08(projected, &mut compound_cursor_0)?,
-                    8u32 => crate::shared_typed_plans::projection_plan_41fb9cd658d32ea8006af930f02e893af74410433038e245828070d8d5ad924f(projected, &mut compound_cursor_0)?,
-                    9u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    10u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    11u32 => crate::shared_typed_plans::projection_plan_66f7a05b551db47bfdb35d201b52da40a39e09fdb986d7693829f81f6d41ecdf(projected, &mut compound_cursor_0)?,
-                    12u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    13u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    _ => return None,
-                }
-            }
-        }
-        let compound_target_start_0 = compound_cursor_0;
-        crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?;
-        projected = projected.get(compound_target_start_0..compound_cursor_0)?;
-        Some(projected)
-    }
-
-    #[inline(always)]
     pub(crate) fn projection_helper_00617dc34d6f1b8f50aa0bc7ca9de4da16d3dc13a1da01b85b4b3959e8ee6245(raw: &[u8]) -> Option<&[u8]> {
         let mut projected = raw;
         let mut compound_presence_0 = [0_u8; 32];
@@ -215,54 +179,6 @@ mod shared_typed_projection_helpers {
         }
         let compound_target_start_0 = compound_cursor_0;
         crate::shared_typed_plans::projection_plan_65d3da188a274daa63b0e8482a447cab6a99d0e44a2021664f13c3682cec543c(projected, &mut compound_cursor_0)?;
-        projected = projected.get(compound_target_start_0..compound_cursor_0)?;
-        Some(projected)
-    }
-
-    #[inline(always)]
-    pub(crate) fn projection_helper_044cc629dfc68d1d9f8025b5c99984094ba59df0608c0454189f98da454e1df1(raw: &[u8]) -> Option<&[u8]> {
-        let mut projected = raw;
-        let mut compound_presence_0 = [0_u8; 32];
-        let mut compound_cursor_0 = 0usize;
-        let compound_map_len_0 = projection_take_compound_presence(projected, &mut compound_cursor_0, usize::try_from(4u32).ok()?, &mut compound_presence_0)?;
-        if !projection_compound_bit_set(&compound_presence_0[..compound_map_len_0], 26u32) {
-            return None;
-        }
-        for compound_bit_idx_0 in 0..26u32 {
-            if projection_compound_bit_set(&compound_presence_0[..compound_map_len_0], compound_bit_idx_0) {
-                match compound_bit_idx_0 {
-                    0u32 => crate::shared_typed_plans::projection_plan_a700a9696c3556bd8ced93598d58e2ccec7218e2f77291ae8cecda974edbaa90(projected, &mut compound_cursor_0)?,
-                    1u32 => crate::shared_typed_plans::projection_plan_ea6ac8c0df5c7123fe8ddcadaed1f9c69901abab72f31543fdf12ab3454a66c6(projected, &mut compound_cursor_0)?,
-                    2u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    3u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    4u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    5u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    6u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    7u32 => crate::shared_typed_plans::projection_plan_57f33a3f5798e8dc616438d89b5571d7705a844c61e4836b4316df20fc96fd08(projected, &mut compound_cursor_0)?,
-                    8u32 => crate::shared_typed_plans::projection_plan_41fb9cd658d32ea8006af930f02e893af74410433038e245828070d8d5ad924f(projected, &mut compound_cursor_0)?,
-                    9u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    10u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    11u32 => crate::shared_typed_plans::projection_plan_66f7a05b551db47bfdb35d201b52da40a39e09fdb986d7693829f81f6d41ecdf(projected, &mut compound_cursor_0)?,
-                    12u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    13u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    14u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    15u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    16u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    17u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    18u32 => crate::shared_typed_plans::projection_plan_65d3da188a274daa63b0e8482a447cab6a99d0e44a2021664f13c3682cec543c(projected, &mut compound_cursor_0)?,
-                    19u32 => crate::shared_typed_plans::projection_plan_1757e6aba4d0b231a9bdb6c637830d52e713a8b6f62300d7ec113edee39aecd9(projected, &mut compound_cursor_0)?,
-                    20u32 => crate::shared_typed_plans::projection_plan_65d3da188a274daa63b0e8482a447cab6a99d0e44a2021664f13c3682cec543c(projected, &mut compound_cursor_0)?,
-                    21u32 => crate::shared_typed_plans::projection_plan_ea6ac8c0df5c7123fe8ddcadaed1f9c69901abab72f31543fdf12ab3454a66c6(projected, &mut compound_cursor_0)?,
-                    22u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    23u32 => crate::shared_typed_plans::projection_plan_65d3da188a274daa63b0e8482a447cab6a99d0e44a2021664f13c3682cec543c(projected, &mut compound_cursor_0)?,
-                    24u32 => crate::shared_typed_plans::projection_plan_47a658c1bc781b72cecfba14dab5d158af06d80165dad231f7453ba2fd0cc6af(projected, &mut compound_cursor_0)?,
-                    25u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    _ => return None,
-                }
-            }
-        }
-        let compound_target_start_0 = compound_cursor_0;
-        crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?;
         projected = projected.get(compound_target_start_0..compound_cursor_0)?;
         Some(projected)
     }
@@ -452,39 +368,6 @@ mod shared_typed_projection_helpers {
         crate::shared_typed_plans::projection_plan_9474ae4af47da34260421d93580e6330073e71306f8e4bfc87dcec10f546c1c5(projected, &mut compound_cursor_0)?;
         projected = projected.get(compound_target_start_0..compound_cursor_0)?;
         projected = projection_repetitive_regular_first(projected, usize::try_from(4u32).ok()?)?;
-        Some(projected)
-    }
-
-    #[inline(always)]
-    pub(crate) fn projection_helper_0a69dabe05d9e0e9f5400b37ec1ba75b04442df5a7f3c7cdb0b4eb90a1b3c045(raw: &[u8]) -> Option<&[u8]> {
-        let mut projected = raw;
-        let mut compound_presence_0 = [0_u8; 32];
-        let mut compound_cursor_0 = 0usize;
-        let compound_map_len_0 = projection_take_compound_presence(projected, &mut compound_cursor_0, usize::try_from(4u32).ok()?, &mut compound_presence_0)?;
-        if !projection_compound_bit_set(&compound_presence_0[..compound_map_len_0], 11u32) {
-            return None;
-        }
-        for compound_bit_idx_0 in 0..11u32 {
-            if projection_compound_bit_set(&compound_presence_0[..compound_map_len_0], compound_bit_idx_0) {
-                match compound_bit_idx_0 {
-                    0u32 => crate::shared_typed_plans::projection_plan_a700a9696c3556bd8ced93598d58e2ccec7218e2f77291ae8cecda974edbaa90(projected, &mut compound_cursor_0)?,
-                    1u32 => crate::shared_typed_plans::projection_plan_ea6ac8c0df5c7123fe8ddcadaed1f9c69901abab72f31543fdf12ab3454a66c6(projected, &mut compound_cursor_0)?,
-                    2u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    3u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    4u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    5u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    6u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    7u32 => crate::shared_typed_plans::projection_plan_57f33a3f5798e8dc616438d89b5571d7705a844c61e4836b4316df20fc96fd08(projected, &mut compound_cursor_0)?,
-                    8u32 => crate::shared_typed_plans::projection_plan_41fb9cd658d32ea8006af930f02e893af74410433038e245828070d8d5ad924f(projected, &mut compound_cursor_0)?,
-                    9u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    10u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    _ => return None,
-                }
-            }
-        }
-        let compound_target_start_0 = compound_cursor_0;
-        crate::shared_typed_plans::projection_plan_66f7a05b551db47bfdb35d201b52da40a39e09fdb986d7693829f81f6d41ecdf(projected, &mut compound_cursor_0)?;
-        projected = projected.get(compound_target_start_0..compound_cursor_0)?;
         Some(projected)
     }
 
@@ -896,35 +779,29 @@ mod shared_typed_projection_helpers {
     }
 
     #[inline(always)]
-    pub(crate) fn projection_helper_17a2c863cd15dd4df5a673262637fa7c5f0c8910742392bd4ef3bdc9f7e1f066(raw: &[u8]) -> Option<&[u8]> {
+    pub(crate) fn projection_helper_1715818f5fd4c49a9b2a97433d7f6aa952ee70c5f89c0c37a1e45c6e303f6509(raw: &[u8]) -> Option<&[u8]> {
         let mut projected = raw;
         let mut compound_presence_0 = [0_u8; 32];
         let mut compound_cursor_0 = 0usize;
-        let compound_map_len_0 = projection_take_compound_presence(projected, &mut compound_cursor_0, usize::try_from(4u32).ok()?, &mut compound_presence_0)?;
-        if !projection_compound_bit_set(&compound_presence_0[..compound_map_len_0], 12u32) {
+        let compound_map_len_0 = projection_take_compound_presence(projected, &mut compound_cursor_0, usize::try_from(2u32).ok()?, &mut compound_presence_0)?;
+        if !projection_compound_bit_set(&compound_presence_0[..compound_map_len_0], 6u32) {
             return None;
         }
-        for compound_bit_idx_0 in 0..12u32 {
+        for compound_bit_idx_0 in 0..6u32 {
             if projection_compound_bit_set(&compound_presence_0[..compound_map_len_0], compound_bit_idx_0) {
                 match compound_bit_idx_0 {
-                    0u32 => crate::shared_typed_plans::projection_plan_a700a9696c3556bd8ced93598d58e2ccec7218e2f77291ae8cecda974edbaa90(projected, &mut compound_cursor_0)?,
-                    1u32 => crate::shared_typed_plans::projection_plan_ea6ac8c0df5c7123fe8ddcadaed1f9c69901abab72f31543fdf12ab3454a66c6(projected, &mut compound_cursor_0)?,
-                    2u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    3u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    4u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    0u32 => crate::shared_typed_plans::projection_plan_66f7a05b551db47bfdb35d201b52da40a39e09fdb986d7693829f81f6d41ecdf(projected, &mut compound_cursor_0)?,
+                    1u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    2u32 => crate::shared_typed_plans::projection_plan_84589ebeb4f4fd2f3b84cb0047400ab0776ad0322141507085862d907245330f(projected, &mut compound_cursor_0)?,
+                    3u32 => crate::shared_typed_plans::projection_plan_1757e6aba4d0b231a9bdb6c637830d52e713a8b6f62300d7ec113edee39aecd9(projected, &mut compound_cursor_0)?,
+                    4u32 => crate::shared_typed_plans::projection_plan_a700a9696c3556bd8ced93598d58e2ccec7218e2f77291ae8cecda974edbaa90(projected, &mut compound_cursor_0)?,
                     5u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    6u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    7u32 => crate::shared_typed_plans::projection_plan_57f33a3f5798e8dc616438d89b5571d7705a844c61e4836b4316df20fc96fd08(projected, &mut compound_cursor_0)?,
-                    8u32 => crate::shared_typed_plans::projection_plan_41fb9cd658d32ea8006af930f02e893af74410433038e245828070d8d5ad924f(projected, &mut compound_cursor_0)?,
-                    9u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    10u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    11u32 => crate::shared_typed_plans::projection_plan_66f7a05b551db47bfdb35d201b52da40a39e09fdb986d7693829f81f6d41ecdf(projected, &mut compound_cursor_0)?,
                     _ => return None,
                 }
             }
         }
         let compound_target_start_0 = compound_cursor_0;
-        crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?;
+        crate::shared_typed_plans::projection_plan_911ee5f6e83b88f1e152d99ac5d00bf07c046d5d2b646df27f7201a5dbaf532c(projected, &mut compound_cursor_0)?;
         projected = projected.get(compound_target_start_0..compound_cursor_0)?;
         Some(projected)
     }
@@ -1192,21 +1069,6 @@ mod shared_typed_projection_helpers {
     }
 
     #[inline(always)]
-    pub(crate) fn projection_helper_1c701c1c522fbacc7b4d81c7c6dd533aeaf3293ab49d0e52db9a4af69893611e(raw: &[u8]) -> Option<&[u8]> {
-        let mut projected = raw;
-        let mut compound_presence_0 = [0_u8; 32];
-        let mut compound_cursor_0 = 0usize;
-        let compound_map_len_0 = projection_take_compound_presence(projected, &mut compound_cursor_0, usize::try_from(1u32).ok()?, &mut compound_presence_0)?;
-        if !projection_compound_bit_set(&compound_presence_0[..compound_map_len_0], 0u32) {
-            return None;
-        }
-        let compound_target_start_0 = compound_cursor_0;
-        crate::shared_typed_plans::projection_plan_57f33a3f5798e8dc616438d89b5571d7705a844c61e4836b4316df20fc96fd08(projected, &mut compound_cursor_0)?;
-        projected = projected.get(compound_target_start_0..compound_cursor_0)?;
-        Some(projected)
-    }
-
-    #[inline(always)]
     pub(crate) fn projection_helper_1e0abfa9ce6fae735b72d89d385414adb3fe4f50328182159d2a9e98a2cdb237(raw: &[u8]) -> Option<&[u8]> {
         let mut projected = raw;
         let mut compound_presence_0 = [0_u8; 32];
@@ -1263,6 +1125,50 @@ mod shared_typed_projection_helpers {
     }
 
     #[inline(always)]
+    pub(crate) fn projection_helper_1f34305b31bddbe79a4d78cc4fbde6156587e8a7e99c5745189ecf0e4771aedd(raw: &[u8]) -> Option<&[u8]> {
+        let mut projected = raw;
+        let mut compound_presence_0 = [0_u8; 32];
+        let mut compound_cursor_0 = 0usize;
+        let compound_map_len_0 = projection_take_compound_presence(projected, &mut compound_cursor_0, usize::try_from(4u32).ok()?, &mut compound_presence_0)?;
+        if !projection_compound_bit_set(&compound_presence_0[..compound_map_len_0], 22u32) {
+            return None;
+        }
+        for compound_bit_idx_0 in 0..22u32 {
+            if projection_compound_bit_set(&compound_presence_0[..compound_map_len_0], compound_bit_idx_0) {
+                match compound_bit_idx_0 {
+                    0u32 => crate::shared_typed_plans::projection_plan_a700a9696c3556bd8ced93598d58e2ccec7218e2f77291ae8cecda974edbaa90(projected, &mut compound_cursor_0)?,
+                    1u32 => crate::shared_typed_plans::projection_plan_ea6ac8c0df5c7123fe8ddcadaed1f9c69901abab72f31543fdf12ab3454a66c6(projected, &mut compound_cursor_0)?,
+                    2u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    3u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    4u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    5u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    6u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    7u32 => crate::shared_typed_plans::projection_plan_911ee5f6e83b88f1e152d99ac5d00bf07c046d5d2b646df27f7201a5dbaf532c(projected, &mut compound_cursor_0)?,
+                    8u32 => crate::shared_typed_plans::projection_plan_41fb9cd658d32ea8006af930f02e893af74410433038e245828070d8d5ad924f(projected, &mut compound_cursor_0)?,
+                    9u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    10u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    11u32 => crate::shared_typed_plans::projection_plan_66f7a05b551db47bfdb35d201b52da40a39e09fdb986d7693829f81f6d41ecdf(projected, &mut compound_cursor_0)?,
+                    12u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    13u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    14u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    15u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    16u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    17u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    18u32 => crate::shared_typed_plans::projection_plan_65d3da188a274daa63b0e8482a447cab6a99d0e44a2021664f13c3682cec543c(projected, &mut compound_cursor_0)?,
+                    19u32 => crate::shared_typed_plans::projection_plan_1757e6aba4d0b231a9bdb6c637830d52e713a8b6f62300d7ec113edee39aecd9(projected, &mut compound_cursor_0)?,
+                    20u32 => crate::shared_typed_plans::projection_plan_65d3da188a274daa63b0e8482a447cab6a99d0e44a2021664f13c3682cec543c(projected, &mut compound_cursor_0)?,
+                    21u32 => crate::shared_typed_plans::projection_plan_ea6ac8c0df5c7123fe8ddcadaed1f9c69901abab72f31543fdf12ab3454a66c6(projected, &mut compound_cursor_0)?,
+                    _ => return None,
+                }
+            }
+        }
+        let compound_target_start_0 = compound_cursor_0;
+        crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?;
+        projected = projected.get(compound_target_start_0..compound_cursor_0)?;
+        Some(projected)
+    }
+
+    #[inline(always)]
     pub(crate) fn projection_helper_1f59d6aca924f6d2b4c2a20fe6a6e0577158cc1b6045720bf4646aa83dc76c05(raw: &[u8]) -> Option<&[u8]> {
         let mut projected = raw;
         let mut compound_presence_0 = [0_u8; 32];
@@ -1284,53 +1190,6 @@ mod shared_typed_projection_helpers {
         let compound_target_start_0 = compound_cursor_0;
         crate::shared_typed_plans::projection_plan_cb6cd83be2d097b59160e31bbe94c6ce15526c23aaa3f2cae7e1f1f3321f3e92(projected, &mut compound_cursor_0)?;
         projected = projected.get(compound_target_start_0..compound_cursor_0)?;
-        Some(projected)
-    }
-
-    #[inline(always)]
-    pub(crate) fn projection_helper_1f762edfc18cacddd3e5c4d9814fd2a7c1236ad6d484e8b35022307c93f5e30b(raw: &[u8]) -> Option<&[u8]> {
-        let mut projected = raw;
-        let mut compound_presence_0 = [0_u8; 32];
-        let mut compound_cursor_0 = 0usize;
-        let compound_map_len_0 = projection_take_compound_presence(projected, &mut compound_cursor_0, usize::try_from(4u32).ok()?, &mut compound_presence_0)?;
-        if !projection_compound_bit_set(&compound_presence_0[..compound_map_len_0], 24u32) {
-            return None;
-        }
-        for compound_bit_idx_0 in 0..24u32 {
-            if projection_compound_bit_set(&compound_presence_0[..compound_map_len_0], compound_bit_idx_0) {
-                match compound_bit_idx_0 {
-                    0u32 => crate::shared_typed_plans::projection_plan_a700a9696c3556bd8ced93598d58e2ccec7218e2f77291ae8cecda974edbaa90(projected, &mut compound_cursor_0)?,
-                    1u32 => crate::shared_typed_plans::projection_plan_ea6ac8c0df5c7123fe8ddcadaed1f9c69901abab72f31543fdf12ab3454a66c6(projected, &mut compound_cursor_0)?,
-                    2u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    3u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    4u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    5u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    6u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    7u32 => crate::shared_typed_plans::projection_plan_57f33a3f5798e8dc616438d89b5571d7705a844c61e4836b4316df20fc96fd08(projected, &mut compound_cursor_0)?,
-                    8u32 => crate::shared_typed_plans::projection_plan_41fb9cd658d32ea8006af930f02e893af74410433038e245828070d8d5ad924f(projected, &mut compound_cursor_0)?,
-                    9u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    10u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    11u32 => crate::shared_typed_plans::projection_plan_66f7a05b551db47bfdb35d201b52da40a39e09fdb986d7693829f81f6d41ecdf(projected, &mut compound_cursor_0)?,
-                    12u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    13u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    14u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    15u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    16u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    17u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    18u32 => crate::shared_typed_plans::projection_plan_65d3da188a274daa63b0e8482a447cab6a99d0e44a2021664f13c3682cec543c(projected, &mut compound_cursor_0)?,
-                    19u32 => crate::shared_typed_plans::projection_plan_1757e6aba4d0b231a9bdb6c637830d52e713a8b6f62300d7ec113edee39aecd9(projected, &mut compound_cursor_0)?,
-                    20u32 => crate::shared_typed_plans::projection_plan_65d3da188a274daa63b0e8482a447cab6a99d0e44a2021664f13c3682cec543c(projected, &mut compound_cursor_0)?,
-                    21u32 => crate::shared_typed_plans::projection_plan_ea6ac8c0df5c7123fe8ddcadaed1f9c69901abab72f31543fdf12ab3454a66c6(projected, &mut compound_cursor_0)?,
-                    22u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    23u32 => crate::shared_typed_plans::projection_plan_65d3da188a274daa63b0e8482a447cab6a99d0e44a2021664f13c3682cec543c(projected, &mut compound_cursor_0)?,
-                    _ => return None,
-                }
-            }
-        }
-        let compound_target_start_0 = compound_cursor_0;
-        crate::shared_typed_plans::projection_plan_47a658c1bc781b72cecfba14dab5d158af06d80165dad231f7453ba2fd0cc6af(projected, &mut compound_cursor_0)?;
-        projected = projected.get(compound_target_start_0..compound_cursor_0)?;
-        projected = projection_repetitive_regular_first(projected, usize::try_from(8u32).ok()?)?;
         Some(projected)
     }
 
@@ -1468,6 +1327,35 @@ mod shared_typed_projection_helpers {
     }
 
     #[inline(always)]
+    pub(crate) fn projection_helper_2454b85e3f698174549378ff351a95202b824f1cbc956f404f6a44356f7bd0e0(raw: &[u8]) -> Option<&[u8]> {
+        let mut projected = raw;
+        let mut compound_presence_0 = [0_u8; 32];
+        let mut compound_cursor_0 = 0usize;
+        let compound_map_len_0 = projection_take_compound_presence(projected, &mut compound_cursor_0, usize::try_from(4u32).ok()?, &mut compound_presence_0)?;
+        if !projection_compound_bit_set(&compound_presence_0[..compound_map_len_0], 7u32) {
+            return None;
+        }
+        for compound_bit_idx_0 in 0..7u32 {
+            if projection_compound_bit_set(&compound_presence_0[..compound_map_len_0], compound_bit_idx_0) {
+                match compound_bit_idx_0 {
+                    0u32 => crate::shared_typed_plans::projection_plan_a700a9696c3556bd8ced93598d58e2ccec7218e2f77291ae8cecda974edbaa90(projected, &mut compound_cursor_0)?,
+                    1u32 => crate::shared_typed_plans::projection_plan_ea6ac8c0df5c7123fe8ddcadaed1f9c69901abab72f31543fdf12ab3454a66c6(projected, &mut compound_cursor_0)?,
+                    2u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    3u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    4u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    5u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    6u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    _ => return None,
+                }
+            }
+        }
+        let compound_target_start_0 = compound_cursor_0;
+        crate::shared_typed_plans::projection_plan_911ee5f6e83b88f1e152d99ac5d00bf07c046d5d2b646df27f7201a5dbaf532c(projected, &mut compound_cursor_0)?;
+        projected = projected.get(compound_target_start_0..compound_cursor_0)?;
+        Some(projected)
+    }
+
+    #[inline(always)]
     pub(crate) fn projection_helper_2474d4db83a368a81da74ef556159aeed2a84e40ee3bf99d85bcb414af31b0f8(raw: &[u8]) -> Option<&[u8]> {
         let mut projected = raw;
         let mut compound_presence_0 = [0_u8; 32];
@@ -1482,38 +1370,6 @@ mod shared_typed_projection_helpers {
                     0u32 => crate::shared_typed_plans::projection_plan_65d3da188a274daa63b0e8482a447cab6a99d0e44a2021664f13c3682cec543c(projected, &mut compound_cursor_0)?,
                     1u32 => crate::shared_typed_plans::projection_plan_65d3da188a274daa63b0e8482a447cab6a99d0e44a2021664f13c3682cec543c(projected, &mut compound_cursor_0)?,
                     2u32 => crate::shared_typed_plans::projection_plan_65d3da188a274daa63b0e8482a447cab6a99d0e44a2021664f13c3682cec543c(projected, &mut compound_cursor_0)?,
-                    _ => return None,
-                }
-            }
-        }
-        let compound_target_start_0 = compound_cursor_0;
-        crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?;
-        projected = projected.get(compound_target_start_0..compound_cursor_0)?;
-        Some(projected)
-    }
-
-    #[inline(always)]
-    pub(crate) fn projection_helper_25fe722b544187e3f432580982be87ab9925470147db1603024f819c37d134ce(raw: &[u8]) -> Option<&[u8]> {
-        let mut projected = raw;
-        let mut compound_presence_0 = [0_u8; 32];
-        let mut compound_cursor_0 = 0usize;
-        let compound_map_len_0 = projection_take_compound_presence(projected, &mut compound_cursor_0, usize::try_from(4u32).ok()?, &mut compound_presence_0)?;
-        if !projection_compound_bit_set(&compound_presence_0[..compound_map_len_0], 10u32) {
-            return None;
-        }
-        for compound_bit_idx_0 in 0..10u32 {
-            if projection_compound_bit_set(&compound_presence_0[..compound_map_len_0], compound_bit_idx_0) {
-                match compound_bit_idx_0 {
-                    0u32 => crate::shared_typed_plans::projection_plan_a700a9696c3556bd8ced93598d58e2ccec7218e2f77291ae8cecda974edbaa90(projected, &mut compound_cursor_0)?,
-                    1u32 => crate::shared_typed_plans::projection_plan_ea6ac8c0df5c7123fe8ddcadaed1f9c69901abab72f31543fdf12ab3454a66c6(projected, &mut compound_cursor_0)?,
-                    2u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    3u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    4u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    5u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    6u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    7u32 => crate::shared_typed_plans::projection_plan_57f33a3f5798e8dc616438d89b5571d7705a844c61e4836b4316df20fc96fd08(projected, &mut compound_cursor_0)?,
-                    8u32 => crate::shared_typed_plans::projection_plan_41fb9cd658d32ea8006af930f02e893af74410433038e245828070d8d5ad924f(projected, &mut compound_cursor_0)?,
-                    9u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
                     _ => return None,
                 }
             }
@@ -1653,41 +1509,6 @@ mod shared_typed_projection_helpers {
     }
 
     #[inline(always)]
-    pub(crate) fn projection_helper_28eae78756b0f2d7544c56117bedda3e18b2b59536ad9b61eb0d88f305512bde(raw: &[u8]) -> Option<&[u8]> {
-        let mut projected = raw;
-        let mut compound_presence_0 = [0_u8; 32];
-        let mut compound_cursor_0 = 0usize;
-        let compound_map_len_0 = projection_take_compound_presence(projected, &mut compound_cursor_0, usize::try_from(4u32).ok()?, &mut compound_presence_0)?;
-        if !projection_compound_bit_set(&compound_presence_0[..compound_map_len_0], 13u32) {
-            return None;
-        }
-        for compound_bit_idx_0 in 0..13u32 {
-            if projection_compound_bit_set(&compound_presence_0[..compound_map_len_0], compound_bit_idx_0) {
-                match compound_bit_idx_0 {
-                    0u32 => crate::shared_typed_plans::projection_plan_a700a9696c3556bd8ced93598d58e2ccec7218e2f77291ae8cecda974edbaa90(projected, &mut compound_cursor_0)?,
-                    1u32 => crate::shared_typed_plans::projection_plan_ea6ac8c0df5c7123fe8ddcadaed1f9c69901abab72f31543fdf12ab3454a66c6(projected, &mut compound_cursor_0)?,
-                    2u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    3u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    4u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    5u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    6u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    7u32 => crate::shared_typed_plans::projection_plan_57f33a3f5798e8dc616438d89b5571d7705a844c61e4836b4316df20fc96fd08(projected, &mut compound_cursor_0)?,
-                    8u32 => crate::shared_typed_plans::projection_plan_41fb9cd658d32ea8006af930f02e893af74410433038e245828070d8d5ad924f(projected, &mut compound_cursor_0)?,
-                    9u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    10u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    11u32 => crate::shared_typed_plans::projection_plan_66f7a05b551db47bfdb35d201b52da40a39e09fdb986d7693829f81f6d41ecdf(projected, &mut compound_cursor_0)?,
-                    12u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    _ => return None,
-                }
-            }
-        }
-        let compound_target_start_0 = compound_cursor_0;
-        crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?;
-        projected = projected.get(compound_target_start_0..compound_cursor_0)?;
-        Some(projected)
-    }
-
-    #[inline(always)]
     pub(crate) fn projection_helper_291895773567180b68987b78eb5ed86e2293e3a9461c90f8df2abe0ba30cff13(raw: &[u8]) -> Option<&[u8]> {
         let mut projected = raw;
         let mut compound_presence_0 = [0_u8; 32];
@@ -1729,45 +1550,6 @@ mod shared_typed_projection_helpers {
     }
 
     #[inline(always)]
-    pub(crate) fn projection_helper_2adf3beb79a46f18c099c6ad7d47c8350d30df831bd6a0921a5c338ef18a179a(raw: &[u8]) -> Option<&[u8]> {
-        let mut projected = raw;
-        let mut compound_presence_0 = [0_u8; 32];
-        let mut compound_cursor_0 = 0usize;
-        let compound_map_len_0 = projection_take_compound_presence(projected, &mut compound_cursor_0, usize::try_from(4u32).ok()?, &mut compound_presence_0)?;
-        if !projection_compound_bit_set(&compound_presence_0[..compound_map_len_0], 17u32) {
-            return None;
-        }
-        for compound_bit_idx_0 in 0..17u32 {
-            if projection_compound_bit_set(&compound_presence_0[..compound_map_len_0], compound_bit_idx_0) {
-                match compound_bit_idx_0 {
-                    0u32 => crate::shared_typed_plans::projection_plan_a700a9696c3556bd8ced93598d58e2ccec7218e2f77291ae8cecda974edbaa90(projected, &mut compound_cursor_0)?,
-                    1u32 => crate::shared_typed_plans::projection_plan_ea6ac8c0df5c7123fe8ddcadaed1f9c69901abab72f31543fdf12ab3454a66c6(projected, &mut compound_cursor_0)?,
-                    2u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    3u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    4u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    5u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    6u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    7u32 => crate::shared_typed_plans::projection_plan_57f33a3f5798e8dc616438d89b5571d7705a844c61e4836b4316df20fc96fd08(projected, &mut compound_cursor_0)?,
-                    8u32 => crate::shared_typed_plans::projection_plan_41fb9cd658d32ea8006af930f02e893af74410433038e245828070d8d5ad924f(projected, &mut compound_cursor_0)?,
-                    9u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    10u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    11u32 => crate::shared_typed_plans::projection_plan_66f7a05b551db47bfdb35d201b52da40a39e09fdb986d7693829f81f6d41ecdf(projected, &mut compound_cursor_0)?,
-                    12u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    13u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    14u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    15u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    16u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    _ => return None,
-                }
-            }
-        }
-        let compound_target_start_0 = compound_cursor_0;
-        crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?;
-        projected = projected.get(compound_target_start_0..compound_cursor_0)?;
-        Some(projected)
-    }
-
-    #[inline(always)]
     pub(crate) fn projection_helper_2b004626251b4f383b694bf4a3533e918f32a5b0a200bb8a936d3adea2e45818(raw: &[u8]) -> Option<&[u8]> {
         let mut projected = raw;
         let mut compound_presence_0 = [0_u8; 32];
@@ -1788,37 +1570,6 @@ mod shared_typed_projection_helpers {
         }
         let compound_target_start_0 = compound_cursor_0;
         crate::shared_typed_plans::projection_plan_65d3da188a274daa63b0e8482a447cab6a99d0e44a2021664f13c3682cec543c(projected, &mut compound_cursor_0)?;
-        projected = projected.get(compound_target_start_0..compound_cursor_0)?;
-        Some(projected)
-    }
-
-    #[inline(always)]
-    pub(crate) fn projection_helper_2b5b8cc06f1f46546ccb1e50bea8c8dcf9324db0da4d6671ca4f0b5ab49160cd(raw: &[u8]) -> Option<&[u8]> {
-        let mut projected = raw;
-        let mut compound_presence_0 = [0_u8; 32];
-        let mut compound_cursor_0 = 0usize;
-        let compound_map_len_0 = projection_take_compound_presence(projected, &mut compound_cursor_0, usize::try_from(4u32).ok()?, &mut compound_presence_0)?;
-        if !projection_compound_bit_set(&compound_presence_0[..compound_map_len_0], 9u32) {
-            return None;
-        }
-        for compound_bit_idx_0 in 0..9u32 {
-            if projection_compound_bit_set(&compound_presence_0[..compound_map_len_0], compound_bit_idx_0) {
-                match compound_bit_idx_0 {
-                    0u32 => crate::shared_typed_plans::projection_plan_a700a9696c3556bd8ced93598d58e2ccec7218e2f77291ae8cecda974edbaa90(projected, &mut compound_cursor_0)?,
-                    1u32 => crate::shared_typed_plans::projection_plan_ea6ac8c0df5c7123fe8ddcadaed1f9c69901abab72f31543fdf12ab3454a66c6(projected, &mut compound_cursor_0)?,
-                    2u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    3u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    4u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    5u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    6u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    7u32 => crate::shared_typed_plans::projection_plan_57f33a3f5798e8dc616438d89b5571d7705a844c61e4836b4316df20fc96fd08(projected, &mut compound_cursor_0)?,
-                    8u32 => crate::shared_typed_plans::projection_plan_41fb9cd658d32ea8006af930f02e893af74410433038e245828070d8d5ad924f(projected, &mut compound_cursor_0)?,
-                    _ => return None,
-                }
-            }
-        }
-        let compound_target_start_0 = compound_cursor_0;
-        crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?;
         projected = projected.get(compound_target_start_0..compound_cursor_0)?;
         Some(projected)
     }
@@ -1900,44 +1651,6 @@ mod shared_typed_projection_helpers {
     }
 
     #[inline(always)]
-    pub(crate) fn projection_helper_2dd3a67ef9c68949c601f4c5b53a9e9cb0a25d228bcf5a4c611decb293859fd3(raw: &[u8]) -> Option<&[u8]> {
-        let mut projected = raw;
-        let mut compound_presence_0 = [0_u8; 32];
-        let mut compound_cursor_0 = 0usize;
-        let compound_map_len_0 = projection_take_compound_presence(projected, &mut compound_cursor_0, usize::try_from(4u32).ok()?, &mut compound_presence_0)?;
-        if !projection_compound_bit_set(&compound_presence_0[..compound_map_len_0], 16u32) {
-            return None;
-        }
-        for compound_bit_idx_0 in 0..16u32 {
-            if projection_compound_bit_set(&compound_presence_0[..compound_map_len_0], compound_bit_idx_0) {
-                match compound_bit_idx_0 {
-                    0u32 => crate::shared_typed_plans::projection_plan_a700a9696c3556bd8ced93598d58e2ccec7218e2f77291ae8cecda974edbaa90(projected, &mut compound_cursor_0)?,
-                    1u32 => crate::shared_typed_plans::projection_plan_ea6ac8c0df5c7123fe8ddcadaed1f9c69901abab72f31543fdf12ab3454a66c6(projected, &mut compound_cursor_0)?,
-                    2u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    3u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    4u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    5u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    6u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    7u32 => crate::shared_typed_plans::projection_plan_57f33a3f5798e8dc616438d89b5571d7705a844c61e4836b4316df20fc96fd08(projected, &mut compound_cursor_0)?,
-                    8u32 => crate::shared_typed_plans::projection_plan_41fb9cd658d32ea8006af930f02e893af74410433038e245828070d8d5ad924f(projected, &mut compound_cursor_0)?,
-                    9u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    10u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    11u32 => crate::shared_typed_plans::projection_plan_66f7a05b551db47bfdb35d201b52da40a39e09fdb986d7693829f81f6d41ecdf(projected, &mut compound_cursor_0)?,
-                    12u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    13u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    14u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    15u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    _ => return None,
-                }
-            }
-        }
-        let compound_target_start_0 = compound_cursor_0;
-        crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?;
-        projected = projected.get(compound_target_start_0..compound_cursor_0)?;
-        Some(projected)
-    }
-
-    #[inline(always)]
     pub(crate) fn projection_helper_2e2ae88f7413ea90df5f37afa337d7803642be912df15fd104c300e29cdc239c(raw: &[u8]) -> Option<&[u8]> {
         let mut projected = raw;
         let mut compound_presence_0 = [0_u8; 32];
@@ -1954,29 +1667,6 @@ mod shared_typed_projection_helpers {
                     2u32 => crate::shared_typed_plans::projection_plan_65d3da188a274daa63b0e8482a447cab6a99d0e44a2021664f13c3682cec543c(projected, &mut compound_cursor_0)?,
                     3u32 => crate::shared_typed_plans::projection_plan_65d3da188a274daa63b0e8482a447cab6a99d0e44a2021664f13c3682cec543c(projected, &mut compound_cursor_0)?,
                     4u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    _ => return None,
-                }
-            }
-        }
-        let compound_target_start_0 = compound_cursor_0;
-        crate::shared_typed_plans::projection_plan_65d3da188a274daa63b0e8482a447cab6a99d0e44a2021664f13c3682cec543c(projected, &mut compound_cursor_0)?;
-        projected = projected.get(compound_target_start_0..compound_cursor_0)?;
-        Some(projected)
-    }
-
-    #[inline(always)]
-    pub(crate) fn projection_helper_2ed986d49963820f509ae12913a456dab4479a964d37799f3a15a13749fd9410(raw: &[u8]) -> Option<&[u8]> {
-        let mut projected = raw;
-        let mut compound_presence_0 = [0_u8; 32];
-        let mut compound_cursor_0 = 0usize;
-        let compound_map_len_0 = projection_take_compound_presence(projected, &mut compound_cursor_0, usize::try_from(1u32).ok()?, &mut compound_presence_0)?;
-        if !projection_compound_bit_set(&compound_presence_0[..compound_map_len_0], 1u32) {
-            return None;
-        }
-        for compound_bit_idx_0 in 0..1u32 {
-            if projection_compound_bit_set(&compound_presence_0[..compound_map_len_0], compound_bit_idx_0) {
-                match compound_bit_idx_0 {
-                    0u32 => crate::shared_typed_plans::projection_plan_57f33a3f5798e8dc616438d89b5571d7705a844c61e4836b4316df20fc96fd08(projected, &mut compound_cursor_0)?,
                     _ => return None,
                 }
             }
@@ -2049,30 +1739,6 @@ mod shared_typed_projection_helpers {
     }
 
     #[inline(always)]
-    pub(crate) fn projection_helper_314ce21d3a5796b9e41faf5d32df52e5b1f83c1e1feae625d5c1a17ec6250944(raw: &[u8]) -> Option<&[u8]> {
-        let mut projected = raw;
-        let mut compound_presence_0 = [0_u8; 32];
-        let mut compound_cursor_0 = 0usize;
-        let compound_map_len_0 = projection_take_compound_presence(projected, &mut compound_cursor_0, usize::try_from(1u32).ok()?, &mut compound_presence_0)?;
-        if !projection_compound_bit_set(&compound_presence_0[..compound_map_len_0], 1u32) {
-            return None;
-        }
-        for compound_bit_idx_0 in 0..1u32 {
-            if projection_compound_bit_set(&compound_presence_0[..compound_map_len_0], compound_bit_idx_0) {
-                match compound_bit_idx_0 {
-                    0u32 => crate::shared_typed_plans::projection_plan_57f33a3f5798e8dc616438d89b5571d7705a844c61e4836b4316df20fc96fd08(projected, &mut compound_cursor_0)?,
-                    _ => return None,
-                }
-            }
-        }
-        let compound_target_start_0 = compound_cursor_0;
-        crate::shared_typed_plans::projection_plan_41fb9cd658d32ea8006af930f02e893af74410433038e245828070d8d5ad924f(projected, &mut compound_cursor_0)?;
-        projected = projected.get(compound_target_start_0..compound_cursor_0)?;
-        projected = projection_repetitive_regular_first(projected, usize::try_from(15u32).ok()?)?;
-        Some(projected)
-    }
-
-    #[inline(always)]
     pub(crate) fn projection_helper_3264f8d4c3cb9a6596ab9fe841d6b28183bc61d240f3b69b5a569a6484448856(raw: &[u8]) -> Option<&[u8]> {
         let mut projected = raw;
         let mut compound_presence_0 = [0_u8; 32];
@@ -2131,30 +1797,6 @@ mod shared_typed_projection_helpers {
     }
 
     #[inline(always)]
-    pub(crate) fn projection_helper_34ef966ecbb5fc296c41849d034591b6ba70d06e5acff5bb4ac270dfca541033(raw: &[u8]) -> Option<&[u8]> {
-        let mut projected = raw;
-        let mut compound_presence_0 = [0_u8; 32];
-        let mut compound_cursor_0 = 0usize;
-        let compound_map_len_0 = projection_take_compound_presence(projected, &mut compound_cursor_0, usize::try_from(1u32).ok()?, &mut compound_presence_0)?;
-        if !projection_compound_bit_set(&compound_presence_0[..compound_map_len_0], 2u32) {
-            return None;
-        }
-        for compound_bit_idx_0 in 0..2u32 {
-            if projection_compound_bit_set(&compound_presence_0[..compound_map_len_0], compound_bit_idx_0) {
-                match compound_bit_idx_0 {
-                    0u32 => crate::shared_typed_plans::projection_plan_57f33a3f5798e8dc616438d89b5571d7705a844c61e4836b4316df20fc96fd08(projected, &mut compound_cursor_0)?,
-                    1u32 => crate::shared_typed_plans::projection_plan_65d3da188a274daa63b0e8482a447cab6a99d0e44a2021664f13c3682cec543c(projected, &mut compound_cursor_0)?,
-                    _ => return None,
-                }
-            }
-        }
-        let compound_target_start_0 = compound_cursor_0;
-        crate::shared_typed_plans::projection_plan_65d3da188a274daa63b0e8482a447cab6a99d0e44a2021664f13c3682cec543c(projected, &mut compound_cursor_0)?;
-        projected = projected.get(compound_target_start_0..compound_cursor_0)?;
-        Some(projected)
-    }
-
-    #[inline(always)]
     pub(crate) fn projection_helper_350c44b0d3caa5b8e58000d67f84d24941fbac6252fd1891eff2c0cdd72bb300(raw: &[u8]) -> Option<&[u8]> {
         let mut projected = raw;
         let mut compound_presence_0 = [0_u8; 32];
@@ -2190,6 +1832,51 @@ mod shared_typed_projection_helpers {
     pub(crate) fn projection_helper_357ed61ab3d8d3403029a65950794d1434f1749154f3aa05d6c1c205be8b5983(raw: &[u8]) -> Option<&[u8]> {
         let mut projected = raw;
         projected = projection_repetitive_fx_first(projected, usize::try_from(1u32).ok()?)?;
+        Some(projected)
+    }
+
+    #[inline(always)]
+    pub(crate) fn projection_helper_35da7bb05c9d7f269a1be75d782a1467d989c6bd83f0a0ec11b3a2f8ef3bad2a(raw: &[u8]) -> Option<&[u8]> {
+        let mut projected = raw;
+        let mut compound_presence_0 = [0_u8; 32];
+        let mut compound_cursor_0 = 0usize;
+        let compound_map_len_0 = projection_take_compound_presence(projected, &mut compound_cursor_0, usize::try_from(4u32).ok()?, &mut compound_presence_0)?;
+        if !projection_compound_bit_set(&compound_presence_0[..compound_map_len_0], 23u32) {
+            return None;
+        }
+        for compound_bit_idx_0 in 0..23u32 {
+            if projection_compound_bit_set(&compound_presence_0[..compound_map_len_0], compound_bit_idx_0) {
+                match compound_bit_idx_0 {
+                    0u32 => crate::shared_typed_plans::projection_plan_a700a9696c3556bd8ced93598d58e2ccec7218e2f77291ae8cecda974edbaa90(projected, &mut compound_cursor_0)?,
+                    1u32 => crate::shared_typed_plans::projection_plan_ea6ac8c0df5c7123fe8ddcadaed1f9c69901abab72f31543fdf12ab3454a66c6(projected, &mut compound_cursor_0)?,
+                    2u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    3u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    4u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    5u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    6u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    7u32 => crate::shared_typed_plans::projection_plan_911ee5f6e83b88f1e152d99ac5d00bf07c046d5d2b646df27f7201a5dbaf532c(projected, &mut compound_cursor_0)?,
+                    8u32 => crate::shared_typed_plans::projection_plan_41fb9cd658d32ea8006af930f02e893af74410433038e245828070d8d5ad924f(projected, &mut compound_cursor_0)?,
+                    9u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    10u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    11u32 => crate::shared_typed_plans::projection_plan_66f7a05b551db47bfdb35d201b52da40a39e09fdb986d7693829f81f6d41ecdf(projected, &mut compound_cursor_0)?,
+                    12u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    13u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    14u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    15u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    16u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    17u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    18u32 => crate::shared_typed_plans::projection_plan_65d3da188a274daa63b0e8482a447cab6a99d0e44a2021664f13c3682cec543c(projected, &mut compound_cursor_0)?,
+                    19u32 => crate::shared_typed_plans::projection_plan_1757e6aba4d0b231a9bdb6c637830d52e713a8b6f62300d7ec113edee39aecd9(projected, &mut compound_cursor_0)?,
+                    20u32 => crate::shared_typed_plans::projection_plan_65d3da188a274daa63b0e8482a447cab6a99d0e44a2021664f13c3682cec543c(projected, &mut compound_cursor_0)?,
+                    21u32 => crate::shared_typed_plans::projection_plan_ea6ac8c0df5c7123fe8ddcadaed1f9c69901abab72f31543fdf12ab3454a66c6(projected, &mut compound_cursor_0)?,
+                    22u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    _ => return None,
+                }
+            }
+        }
+        let compound_target_start_0 = compound_cursor_0;
+        crate::shared_typed_plans::projection_plan_65d3da188a274daa63b0e8482a447cab6a99d0e44a2021664f13c3682cec543c(projected, &mut compound_cursor_0)?;
+        projected = projected.get(compound_target_start_0..compound_cursor_0)?;
         Some(projected)
     }
 
@@ -2285,6 +1972,49 @@ mod shared_typed_projection_helpers {
         }
         let compound_target_start_0 = compound_cursor_0;
         crate::shared_typed_plans::projection_plan_65d3da188a274daa63b0e8482a447cab6a99d0e44a2021664f13c3682cec543c(projected, &mut compound_cursor_0)?;
+        projected = projected.get(compound_target_start_0..compound_cursor_0)?;
+        Some(projected)
+    }
+
+    #[inline(always)]
+    pub(crate) fn projection_helper_38c7ba156e81e2c7757d39c07b727cf163a2f090b5881767e5ddddfb35ded9dd(raw: &[u8]) -> Option<&[u8]> {
+        let mut projected = raw;
+        let mut compound_presence_0 = [0_u8; 32];
+        let mut compound_cursor_0 = 0usize;
+        let compound_map_len_0 = projection_take_compound_presence(projected, &mut compound_cursor_0, usize::try_from(4u32).ok()?, &mut compound_presence_0)?;
+        if !projection_compound_bit_set(&compound_presence_0[..compound_map_len_0], 21u32) {
+            return None;
+        }
+        for compound_bit_idx_0 in 0..21u32 {
+            if projection_compound_bit_set(&compound_presence_0[..compound_map_len_0], compound_bit_idx_0) {
+                match compound_bit_idx_0 {
+                    0u32 => crate::shared_typed_plans::projection_plan_a700a9696c3556bd8ced93598d58e2ccec7218e2f77291ae8cecda974edbaa90(projected, &mut compound_cursor_0)?,
+                    1u32 => crate::shared_typed_plans::projection_plan_ea6ac8c0df5c7123fe8ddcadaed1f9c69901abab72f31543fdf12ab3454a66c6(projected, &mut compound_cursor_0)?,
+                    2u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    3u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    4u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    5u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    6u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    7u32 => crate::shared_typed_plans::projection_plan_911ee5f6e83b88f1e152d99ac5d00bf07c046d5d2b646df27f7201a5dbaf532c(projected, &mut compound_cursor_0)?,
+                    8u32 => crate::shared_typed_plans::projection_plan_41fb9cd658d32ea8006af930f02e893af74410433038e245828070d8d5ad924f(projected, &mut compound_cursor_0)?,
+                    9u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    10u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    11u32 => crate::shared_typed_plans::projection_plan_66f7a05b551db47bfdb35d201b52da40a39e09fdb986d7693829f81f6d41ecdf(projected, &mut compound_cursor_0)?,
+                    12u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    13u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    14u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    15u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    16u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    17u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    18u32 => crate::shared_typed_plans::projection_plan_65d3da188a274daa63b0e8482a447cab6a99d0e44a2021664f13c3682cec543c(projected, &mut compound_cursor_0)?,
+                    19u32 => crate::shared_typed_plans::projection_plan_1757e6aba4d0b231a9bdb6c637830d52e713a8b6f62300d7ec113edee39aecd9(projected, &mut compound_cursor_0)?,
+                    20u32 => crate::shared_typed_plans::projection_plan_65d3da188a274daa63b0e8482a447cab6a99d0e44a2021664f13c3682cec543c(projected, &mut compound_cursor_0)?,
+                    _ => return None,
+                }
+            }
+        }
+        let compound_target_start_0 = compound_cursor_0;
+        crate::shared_typed_plans::projection_plan_ea6ac8c0df5c7123fe8ddcadaed1f9c69901abab72f31543fdf12ab3454a66c6(projected, &mut compound_cursor_0)?;
         projected = projected.get(compound_target_start_0..compound_cursor_0)?;
         Some(projected)
     }
@@ -2481,49 +2211,6 @@ mod shared_typed_projection_helpers {
     }
 
     #[inline(always)]
-    pub(crate) fn projection_helper_47510028323934d1a78a34a0edf3bf1caeb2c4322312398f53d2e89b0c522164(raw: &[u8]) -> Option<&[u8]> {
-        let mut projected = raw;
-        let mut compound_presence_0 = [0_u8; 32];
-        let mut compound_cursor_0 = 0usize;
-        let compound_map_len_0 = projection_take_compound_presence(projected, &mut compound_cursor_0, usize::try_from(4u32).ok()?, &mut compound_presence_0)?;
-        if !projection_compound_bit_set(&compound_presence_0[..compound_map_len_0], 21u32) {
-            return None;
-        }
-        for compound_bit_idx_0 in 0..21u32 {
-            if projection_compound_bit_set(&compound_presence_0[..compound_map_len_0], compound_bit_idx_0) {
-                match compound_bit_idx_0 {
-                    0u32 => crate::shared_typed_plans::projection_plan_a700a9696c3556bd8ced93598d58e2ccec7218e2f77291ae8cecda974edbaa90(projected, &mut compound_cursor_0)?,
-                    1u32 => crate::shared_typed_plans::projection_plan_ea6ac8c0df5c7123fe8ddcadaed1f9c69901abab72f31543fdf12ab3454a66c6(projected, &mut compound_cursor_0)?,
-                    2u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    3u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    4u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    5u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    6u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    7u32 => crate::shared_typed_plans::projection_plan_57f33a3f5798e8dc616438d89b5571d7705a844c61e4836b4316df20fc96fd08(projected, &mut compound_cursor_0)?,
-                    8u32 => crate::shared_typed_plans::projection_plan_41fb9cd658d32ea8006af930f02e893af74410433038e245828070d8d5ad924f(projected, &mut compound_cursor_0)?,
-                    9u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    10u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    11u32 => crate::shared_typed_plans::projection_plan_66f7a05b551db47bfdb35d201b52da40a39e09fdb986d7693829f81f6d41ecdf(projected, &mut compound_cursor_0)?,
-                    12u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    13u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    14u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    15u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    16u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    17u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    18u32 => crate::shared_typed_plans::projection_plan_65d3da188a274daa63b0e8482a447cab6a99d0e44a2021664f13c3682cec543c(projected, &mut compound_cursor_0)?,
-                    19u32 => crate::shared_typed_plans::projection_plan_1757e6aba4d0b231a9bdb6c637830d52e713a8b6f62300d7ec113edee39aecd9(projected, &mut compound_cursor_0)?,
-                    20u32 => crate::shared_typed_plans::projection_plan_65d3da188a274daa63b0e8482a447cab6a99d0e44a2021664f13c3682cec543c(projected, &mut compound_cursor_0)?,
-                    _ => return None,
-                }
-            }
-        }
-        let compound_target_start_0 = compound_cursor_0;
-        crate::shared_typed_plans::projection_plan_ea6ac8c0df5c7123fe8ddcadaed1f9c69901abab72f31543fdf12ab3454a66c6(projected, &mut compound_cursor_0)?;
-        projected = projected.get(compound_target_start_0..compound_cursor_0)?;
-        Some(projected)
-    }
-
-    #[inline(always)]
     pub(crate) fn projection_helper_47cf5dffd4c59ef38c0c11b13162e924e8dae8f81ed42a539e2fddaeadec41c3(raw: &[u8]) -> Option<&[u8]> {
         let mut projected = raw;
         let mut compound_presence_0 = [0_u8; 32];
@@ -2596,6 +2283,46 @@ mod shared_typed_projection_helpers {
     }
 
     #[inline(always)]
+    pub(crate) fn projection_helper_49c0e4b96ad090c79fabb68cb04ee0b3666a6370c6b493ee17afc89348fb00dc(raw: &[u8]) -> Option<&[u8]> {
+        let mut projected = raw;
+        let mut compound_presence_0 = [0_u8; 32];
+        let mut compound_cursor_0 = 0usize;
+        let compound_map_len_0 = projection_take_compound_presence(projected, &mut compound_cursor_0, usize::try_from(4u32).ok()?, &mut compound_presence_0)?;
+        if !projection_compound_bit_set(&compound_presence_0[..compound_map_len_0], 18u32) {
+            return None;
+        }
+        for compound_bit_idx_0 in 0..18u32 {
+            if projection_compound_bit_set(&compound_presence_0[..compound_map_len_0], compound_bit_idx_0) {
+                match compound_bit_idx_0 {
+                    0u32 => crate::shared_typed_plans::projection_plan_a700a9696c3556bd8ced93598d58e2ccec7218e2f77291ae8cecda974edbaa90(projected, &mut compound_cursor_0)?,
+                    1u32 => crate::shared_typed_plans::projection_plan_ea6ac8c0df5c7123fe8ddcadaed1f9c69901abab72f31543fdf12ab3454a66c6(projected, &mut compound_cursor_0)?,
+                    2u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    3u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    4u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    5u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    6u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    7u32 => crate::shared_typed_plans::projection_plan_911ee5f6e83b88f1e152d99ac5d00bf07c046d5d2b646df27f7201a5dbaf532c(projected, &mut compound_cursor_0)?,
+                    8u32 => crate::shared_typed_plans::projection_plan_41fb9cd658d32ea8006af930f02e893af74410433038e245828070d8d5ad924f(projected, &mut compound_cursor_0)?,
+                    9u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    10u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    11u32 => crate::shared_typed_plans::projection_plan_66f7a05b551db47bfdb35d201b52da40a39e09fdb986d7693829f81f6d41ecdf(projected, &mut compound_cursor_0)?,
+                    12u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    13u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    14u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    15u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    16u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    17u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    _ => return None,
+                }
+            }
+        }
+        let compound_target_start_0 = compound_cursor_0;
+        crate::shared_typed_plans::projection_plan_65d3da188a274daa63b0e8482a447cab6a99d0e44a2021664f13c3682cec543c(projected, &mut compound_cursor_0)?;
+        projected = projected.get(compound_target_start_0..compound_cursor_0)?;
+        Some(projected)
+    }
+
+    #[inline(always)]
     pub(crate) fn projection_helper_4adbbecaa853dd0a6186b0dc7367865595f219d5965014090c8377fefd2d9093(raw: &[u8]) -> Option<&[u8]> {
         let mut projected = raw;
         let mut compound_presence_0 = [0_u8; 32];
@@ -2643,6 +2370,45 @@ mod shared_typed_projection_helpers {
         }
         let compound_target_start_0 = compound_cursor_0;
         crate::shared_typed_plans::projection_plan_65d3da188a274daa63b0e8482a447cab6a99d0e44a2021664f13c3682cec543c(projected, &mut compound_cursor_0)?;
+        projected = projected.get(compound_target_start_0..compound_cursor_0)?;
+        Some(projected)
+    }
+
+    #[inline(always)]
+    pub(crate) fn projection_helper_4b6ed9d790f56c70f7705b5f5a1be7c02c3b4d4e402b7bfdf5355eec9e7c0558(raw: &[u8]) -> Option<&[u8]> {
+        let mut projected = raw;
+        let mut compound_presence_0 = [0_u8; 32];
+        let mut compound_cursor_0 = 0usize;
+        let compound_map_len_0 = projection_take_compound_presence(projected, &mut compound_cursor_0, usize::try_from(4u32).ok()?, &mut compound_presence_0)?;
+        if !projection_compound_bit_set(&compound_presence_0[..compound_map_len_0], 17u32) {
+            return None;
+        }
+        for compound_bit_idx_0 in 0..17u32 {
+            if projection_compound_bit_set(&compound_presence_0[..compound_map_len_0], compound_bit_idx_0) {
+                match compound_bit_idx_0 {
+                    0u32 => crate::shared_typed_plans::projection_plan_a700a9696c3556bd8ced93598d58e2ccec7218e2f77291ae8cecda974edbaa90(projected, &mut compound_cursor_0)?,
+                    1u32 => crate::shared_typed_plans::projection_plan_ea6ac8c0df5c7123fe8ddcadaed1f9c69901abab72f31543fdf12ab3454a66c6(projected, &mut compound_cursor_0)?,
+                    2u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    3u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    4u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    5u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    6u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    7u32 => crate::shared_typed_plans::projection_plan_911ee5f6e83b88f1e152d99ac5d00bf07c046d5d2b646df27f7201a5dbaf532c(projected, &mut compound_cursor_0)?,
+                    8u32 => crate::shared_typed_plans::projection_plan_41fb9cd658d32ea8006af930f02e893af74410433038e245828070d8d5ad924f(projected, &mut compound_cursor_0)?,
+                    9u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    10u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    11u32 => crate::shared_typed_plans::projection_plan_66f7a05b551db47bfdb35d201b52da40a39e09fdb986d7693829f81f6d41ecdf(projected, &mut compound_cursor_0)?,
+                    12u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    13u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    14u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    15u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    16u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    _ => return None,
+                }
+            }
+        }
+        let compound_target_start_0 = compound_cursor_0;
+        crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?;
         projected = projected.get(compound_target_start_0..compound_cursor_0)?;
         Some(projected)
     }
@@ -2749,6 +2515,37 @@ mod shared_typed_projection_helpers {
         }
         let compound_target_start_0 = compound_cursor_0;
         crate::shared_typed_plans::projection_plan_cb6cd83be2d097b59160e31bbe94c6ce15526c23aaa3f2cae7e1f1f3321f3e92(projected, &mut compound_cursor_0)?;
+        projected = projected.get(compound_target_start_0..compound_cursor_0)?;
+        Some(projected)
+    }
+
+    #[inline(always)]
+    pub(crate) fn projection_helper_4e8a791d737d5860ab63f6fe524d64776d5a7689f9c89b83f883def714f3777c(raw: &[u8]) -> Option<&[u8]> {
+        let mut projected = raw;
+        let mut compound_presence_0 = [0_u8; 32];
+        let mut compound_cursor_0 = 0usize;
+        let compound_map_len_0 = projection_take_compound_presence(projected, &mut compound_cursor_0, usize::try_from(4u32).ok()?, &mut compound_presence_0)?;
+        if !projection_compound_bit_set(&compound_presence_0[..compound_map_len_0], 9u32) {
+            return None;
+        }
+        for compound_bit_idx_0 in 0..9u32 {
+            if projection_compound_bit_set(&compound_presence_0[..compound_map_len_0], compound_bit_idx_0) {
+                match compound_bit_idx_0 {
+                    0u32 => crate::shared_typed_plans::projection_plan_a700a9696c3556bd8ced93598d58e2ccec7218e2f77291ae8cecda974edbaa90(projected, &mut compound_cursor_0)?,
+                    1u32 => crate::shared_typed_plans::projection_plan_ea6ac8c0df5c7123fe8ddcadaed1f9c69901abab72f31543fdf12ab3454a66c6(projected, &mut compound_cursor_0)?,
+                    2u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    3u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    4u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    5u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    6u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    7u32 => crate::shared_typed_plans::projection_plan_911ee5f6e83b88f1e152d99ac5d00bf07c046d5d2b646df27f7201a5dbaf532c(projected, &mut compound_cursor_0)?,
+                    8u32 => crate::shared_typed_plans::projection_plan_41fb9cd658d32ea8006af930f02e893af74410433038e245828070d8d5ad924f(projected, &mut compound_cursor_0)?,
+                    _ => return None,
+                }
+            }
+        }
+        let compound_target_start_0 = compound_cursor_0;
+        crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?;
         projected = projected.get(compound_target_start_0..compound_cursor_0)?;
         Some(projected)
     }
@@ -3002,6 +2799,36 @@ mod shared_typed_projection_helpers {
     }
 
     #[inline(always)]
+    pub(crate) fn projection_helper_55aae335cc33d996be85df05260e4c3ec029963da76c41e9d3e6f7a5587ad252(raw: &[u8]) -> Option<&[u8]> {
+        let mut projected = raw;
+        let mut compound_presence_0 = [0_u8; 32];
+        let mut compound_cursor_0 = 0usize;
+        let compound_map_len_0 = projection_take_compound_presence(projected, &mut compound_cursor_0, usize::try_from(2u32).ok()?, &mut compound_presence_0)?;
+        if !projection_compound_bit_set(&compound_presence_0[..compound_map_len_0], 8u32) {
+            return None;
+        }
+        for compound_bit_idx_0 in 0..8u32 {
+            if projection_compound_bit_set(&compound_presence_0[..compound_map_len_0], compound_bit_idx_0) {
+                match compound_bit_idx_0 {
+                    0u32 => crate::shared_typed_plans::projection_plan_66f7a05b551db47bfdb35d201b52da40a39e09fdb986d7693829f81f6d41ecdf(projected, &mut compound_cursor_0)?,
+                    1u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    2u32 => crate::shared_typed_plans::projection_plan_84589ebeb4f4fd2f3b84cb0047400ab0776ad0322141507085862d907245330f(projected, &mut compound_cursor_0)?,
+                    3u32 => crate::shared_typed_plans::projection_plan_1757e6aba4d0b231a9bdb6c637830d52e713a8b6f62300d7ec113edee39aecd9(projected, &mut compound_cursor_0)?,
+                    4u32 => crate::shared_typed_plans::projection_plan_a700a9696c3556bd8ced93598d58e2ccec7218e2f77291ae8cecda974edbaa90(projected, &mut compound_cursor_0)?,
+                    5u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    6u32 => crate::shared_typed_plans::projection_plan_911ee5f6e83b88f1e152d99ac5d00bf07c046d5d2b646df27f7201a5dbaf532c(projected, &mut compound_cursor_0)?,
+                    7u32 => crate::shared_typed_plans::projection_plan_ea6ac8c0df5c7123fe8ddcadaed1f9c69901abab72f31543fdf12ab3454a66c6(projected, &mut compound_cursor_0)?,
+                    _ => return None,
+                }
+            }
+        }
+        let compound_target_start_0 = compound_cursor_0;
+        crate::shared_typed_plans::projection_plan_cb6cd83be2d097b59160e31bbe94c6ce15526c23aaa3f2cae7e1f1f3321f3e92(projected, &mut compound_cursor_0)?;
+        projected = projected.get(compound_target_start_0..compound_cursor_0)?;
+        Some(projected)
+    }
+
+    #[inline(always)]
     pub(crate) fn projection_helper_569d234269dab852c64430a831ba2a49d3bd952b2842e664874cd6f934167d1e(raw: &[u8]) -> Option<&[u8]> {
         let mut projected = raw;
         let mut compound_presence_0 = [0_u8; 32];
@@ -3140,6 +2967,55 @@ mod shared_typed_projection_helpers {
         }
         let compound_target_start_0 = compound_cursor_0;
         crate::shared_typed_plans::projection_plan_65d3da188a274daa63b0e8482a447cab6a99d0e44a2021664f13c3682cec543c(projected, &mut compound_cursor_0)?;
+        projected = projected.get(compound_target_start_0..compound_cursor_0)?;
+        Some(projected)
+    }
+
+    #[inline(always)]
+    pub(crate) fn projection_helper_5987f66735d62ab1d3e5b867168e8b24d46dd0328b1e9f719f36495e696fd6e3(raw: &[u8]) -> Option<&[u8]> {
+        let mut projected = raw;
+        let mut compound_presence_0 = [0_u8; 32];
+        let mut compound_cursor_0 = 0usize;
+        let compound_map_len_0 = projection_take_compound_presence(projected, &mut compound_cursor_0, usize::try_from(4u32).ok()?, &mut compound_presence_0)?;
+        if !projection_compound_bit_set(&compound_presence_0[..compound_map_len_0], 27u32) {
+            return None;
+        }
+        for compound_bit_idx_0 in 0..27u32 {
+            if projection_compound_bit_set(&compound_presence_0[..compound_map_len_0], compound_bit_idx_0) {
+                match compound_bit_idx_0 {
+                    0u32 => crate::shared_typed_plans::projection_plan_a700a9696c3556bd8ced93598d58e2ccec7218e2f77291ae8cecda974edbaa90(projected, &mut compound_cursor_0)?,
+                    1u32 => crate::shared_typed_plans::projection_plan_ea6ac8c0df5c7123fe8ddcadaed1f9c69901abab72f31543fdf12ab3454a66c6(projected, &mut compound_cursor_0)?,
+                    2u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    3u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    4u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    5u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    6u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    7u32 => crate::shared_typed_plans::projection_plan_911ee5f6e83b88f1e152d99ac5d00bf07c046d5d2b646df27f7201a5dbaf532c(projected, &mut compound_cursor_0)?,
+                    8u32 => crate::shared_typed_plans::projection_plan_41fb9cd658d32ea8006af930f02e893af74410433038e245828070d8d5ad924f(projected, &mut compound_cursor_0)?,
+                    9u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    10u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    11u32 => crate::shared_typed_plans::projection_plan_66f7a05b551db47bfdb35d201b52da40a39e09fdb986d7693829f81f6d41ecdf(projected, &mut compound_cursor_0)?,
+                    12u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    13u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    14u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    15u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    16u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    17u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    18u32 => crate::shared_typed_plans::projection_plan_65d3da188a274daa63b0e8482a447cab6a99d0e44a2021664f13c3682cec543c(projected, &mut compound_cursor_0)?,
+                    19u32 => crate::shared_typed_plans::projection_plan_1757e6aba4d0b231a9bdb6c637830d52e713a8b6f62300d7ec113edee39aecd9(projected, &mut compound_cursor_0)?,
+                    20u32 => crate::shared_typed_plans::projection_plan_65d3da188a274daa63b0e8482a447cab6a99d0e44a2021664f13c3682cec543c(projected, &mut compound_cursor_0)?,
+                    21u32 => crate::shared_typed_plans::projection_plan_ea6ac8c0df5c7123fe8ddcadaed1f9c69901abab72f31543fdf12ab3454a66c6(projected, &mut compound_cursor_0)?,
+                    22u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    23u32 => crate::shared_typed_plans::projection_plan_65d3da188a274daa63b0e8482a447cab6a99d0e44a2021664f13c3682cec543c(projected, &mut compound_cursor_0)?,
+                    24u32 => crate::shared_typed_plans::projection_plan_47a658c1bc781b72cecfba14dab5d158af06d80165dad231f7453ba2fd0cc6af(projected, &mut compound_cursor_0)?,
+                    25u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    26u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    _ => return None,
+                }
+            }
+        }
+        let compound_target_start_0 = compound_cursor_0;
+        crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?;
         projected = projected.get(compound_target_start_0..compound_cursor_0)?;
         Some(projected)
     }
@@ -3607,31 +3483,6 @@ mod shared_typed_projection_helpers {
         crate::shared_typed_plans::projection_plan_5757f3fdf8c7c44709136dc27cbafcc20dcbaf30f0b85217cb76cd1d71a33365(projected, &mut compound_cursor_0)?;
         projected = projected.get(compound_target_start_0..compound_cursor_0)?;
         projected = projection_repetitive_regular_first(projected, usize::try_from(3u32).ok()?)?;
-        Some(projected)
-    }
-
-    #[inline(always)]
-    pub(crate) fn projection_helper_6d82a8cf4bbcd80b3354b05feba02af283aa4acf08f8106596e97a23c671a9f1(raw: &[u8]) -> Option<&[u8]> {
-        let mut projected = raw;
-        let mut compound_presence_0 = [0_u8; 32];
-        let mut compound_cursor_0 = 0usize;
-        let compound_map_len_0 = projection_take_compound_presence(projected, &mut compound_cursor_0, usize::try_from(1u32).ok()?, &mut compound_presence_0)?;
-        if !projection_compound_bit_set(&compound_presence_0[..compound_map_len_0], 3u32) {
-            return None;
-        }
-        for compound_bit_idx_0 in 0..3u32 {
-            if projection_compound_bit_set(&compound_presence_0[..compound_map_len_0], compound_bit_idx_0) {
-                match compound_bit_idx_0 {
-                    0u32 => crate::shared_typed_plans::projection_plan_57f33a3f5798e8dc616438d89b5571d7705a844c61e4836b4316df20fc96fd08(projected, &mut compound_cursor_0)?,
-                    1u32 => crate::shared_typed_plans::projection_plan_65d3da188a274daa63b0e8482a447cab6a99d0e44a2021664f13c3682cec543c(projected, &mut compound_cursor_0)?,
-                    2u32 => crate::shared_typed_plans::projection_plan_65d3da188a274daa63b0e8482a447cab6a99d0e44a2021664f13c3682cec543c(projected, &mut compound_cursor_0)?,
-                    _ => return None,
-                }
-            }
-        }
-        let compound_target_start_0 = compound_cursor_0;
-        crate::shared_typed_plans::projection_plan_a700a9696c3556bd8ced93598d58e2ccec7218e2f77291ae8cecda974edbaa90(projected, &mut compound_cursor_0)?;
-        projected = projected.get(compound_target_start_0..compound_cursor_0)?;
         Some(projected)
     }
 
@@ -4167,15 +4018,15 @@ mod shared_typed_projection_helpers {
     }
 
     #[inline(always)]
-    pub(crate) fn projection_helper_8136d8d954e920137c3ab56648882c3708c95b2b2f387fa4c9613c2c22c39bc4(raw: &[u8]) -> Option<&[u8]> {
+    pub(crate) fn projection_helper_8266a0455f049bf6f488d356db4821305935ae8c28de70c3c8becb7321daa64d(raw: &[u8]) -> Option<&[u8]> {
         let mut projected = raw;
         let mut compound_presence_0 = [0_u8; 32];
         let mut compound_cursor_0 = 0usize;
         let compound_map_len_0 = projection_take_compound_presence(projected, &mut compound_cursor_0, usize::try_from(4u32).ok()?, &mut compound_presence_0)?;
-        if !projection_compound_bit_set(&compound_presence_0[..compound_map_len_0], 15u32) {
+        if !projection_compound_bit_set(&compound_presence_0[..compound_map_len_0], 25u32) {
             return None;
         }
-        for compound_bit_idx_0 in 0..15u32 {
+        for compound_bit_idx_0 in 0..25u32 {
             if projection_compound_bit_set(&compound_presence_0[..compound_map_len_0], compound_bit_idx_0) {
                 match compound_bit_idx_0 {
                     0u32 => crate::shared_typed_plans::projection_plan_a700a9696c3556bd8ced93598d58e2ccec7218e2f77291ae8cecda974edbaa90(projected, &mut compound_cursor_0)?,
@@ -4185,7 +4036,7 @@ mod shared_typed_projection_helpers {
                     4u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
                     5u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
                     6u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    7u32 => crate::shared_typed_plans::projection_plan_57f33a3f5798e8dc616438d89b5571d7705a844c61e4836b4316df20fc96fd08(projected, &mut compound_cursor_0)?,
+                    7u32 => crate::shared_typed_plans::projection_plan_911ee5f6e83b88f1e152d99ac5d00bf07c046d5d2b646df27f7201a5dbaf532c(projected, &mut compound_cursor_0)?,
                     8u32 => crate::shared_typed_plans::projection_plan_41fb9cd658d32ea8006af930f02e893af74410433038e245828070d8d5ad924f(projected, &mut compound_cursor_0)?,
                     9u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
                     10u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
@@ -4193,37 +4044,16 @@ mod shared_typed_projection_helpers {
                     12u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
                     13u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
                     14u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    _ => return None,
-                }
-            }
-        }
-        let compound_target_start_0 = compound_cursor_0;
-        crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?;
-        projected = projected.get(compound_target_start_0..compound_cursor_0)?;
-        Some(projected)
-    }
-
-    #[inline(always)]
-    pub(crate) fn projection_helper_8240a78e9f493f660df57323337692d1e487f690b2fe78edb6400fb235fa48bd(raw: &[u8]) -> Option<&[u8]> {
-        let mut projected = raw;
-        let mut compound_presence_0 = [0_u8; 32];
-        let mut compound_cursor_0 = 0usize;
-        let compound_map_len_0 = projection_take_compound_presence(projected, &mut compound_cursor_0, usize::try_from(2u32).ok()?, &mut compound_presence_0)?;
-        if !projection_compound_bit_set(&compound_presence_0[..compound_map_len_0], 9u32) {
-            return None;
-        }
-        for compound_bit_idx_0 in 0..9u32 {
-            if projection_compound_bit_set(&compound_presence_0[..compound_map_len_0], compound_bit_idx_0) {
-                match compound_bit_idx_0 {
-                    0u32 => crate::shared_typed_plans::projection_plan_66f7a05b551db47bfdb35d201b52da40a39e09fdb986d7693829f81f6d41ecdf(projected, &mut compound_cursor_0)?,
-                    1u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    2u32 => crate::shared_typed_plans::projection_plan_84589ebeb4f4fd2f3b84cb0047400ab0776ad0322141507085862d907245330f(projected, &mut compound_cursor_0)?,
-                    3u32 => crate::shared_typed_plans::projection_plan_1757e6aba4d0b231a9bdb6c637830d52e713a8b6f62300d7ec113edee39aecd9(projected, &mut compound_cursor_0)?,
-                    4u32 => crate::shared_typed_plans::projection_plan_a700a9696c3556bd8ced93598d58e2ccec7218e2f77291ae8cecda974edbaa90(projected, &mut compound_cursor_0)?,
-                    5u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    6u32 => crate::shared_typed_plans::projection_plan_57f33a3f5798e8dc616438d89b5571d7705a844c61e4836b4316df20fc96fd08(projected, &mut compound_cursor_0)?,
-                    7u32 => crate::shared_typed_plans::projection_plan_ea6ac8c0df5c7123fe8ddcadaed1f9c69901abab72f31543fdf12ab3454a66c6(projected, &mut compound_cursor_0)?,
-                    8u32 => crate::shared_typed_plans::projection_plan_cb6cd83be2d097b59160e31bbe94c6ce15526c23aaa3f2cae7e1f1f3321f3e92(projected, &mut compound_cursor_0)?,
+                    15u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    16u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    17u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    18u32 => crate::shared_typed_plans::projection_plan_65d3da188a274daa63b0e8482a447cab6a99d0e44a2021664f13c3682cec543c(projected, &mut compound_cursor_0)?,
+                    19u32 => crate::shared_typed_plans::projection_plan_1757e6aba4d0b231a9bdb6c637830d52e713a8b6f62300d7ec113edee39aecd9(projected, &mut compound_cursor_0)?,
+                    20u32 => crate::shared_typed_plans::projection_plan_65d3da188a274daa63b0e8482a447cab6a99d0e44a2021664f13c3682cec543c(projected, &mut compound_cursor_0)?,
+                    21u32 => crate::shared_typed_plans::projection_plan_ea6ac8c0df5c7123fe8ddcadaed1f9c69901abab72f31543fdf12ab3454a66c6(projected, &mut compound_cursor_0)?,
+                    22u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    23u32 => crate::shared_typed_plans::projection_plan_65d3da188a274daa63b0e8482a447cab6a99d0e44a2021664f13c3682cec543c(projected, &mut compound_cursor_0)?,
+                    24u32 => crate::shared_typed_plans::projection_plan_47a658c1bc781b72cecfba14dab5d158af06d80165dad231f7453ba2fd0cc6af(projected, &mut compound_cursor_0)?,
                     _ => return None,
                 }
             }
@@ -4380,6 +4210,29 @@ mod shared_typed_projection_helpers {
     }
 
     #[inline(always)]
+    pub(crate) fn projection_helper_875b178a6b84725aad423c1ac83030e6b68afc24de6fb105198fd62f49622eb8(raw: &[u8]) -> Option<&[u8]> {
+        let mut projected = raw;
+        let mut compound_presence_0 = [0_u8; 32];
+        let mut compound_cursor_0 = 0usize;
+        let compound_map_len_0 = projection_take_compound_presence(projected, &mut compound_cursor_0, usize::try_from(1u32).ok()?, &mut compound_presence_0)?;
+        if !projection_compound_bit_set(&compound_presence_0[..compound_map_len_0], 1u32) {
+            return None;
+        }
+        for compound_bit_idx_0 in 0..1u32 {
+            if projection_compound_bit_set(&compound_presence_0[..compound_map_len_0], compound_bit_idx_0) {
+                match compound_bit_idx_0 {
+                    0u32 => crate::shared_typed_plans::projection_plan_911ee5f6e83b88f1e152d99ac5d00bf07c046d5d2b646df27f7201a5dbaf532c(projected, &mut compound_cursor_0)?,
+                    _ => return None,
+                }
+            }
+        }
+        let compound_target_start_0 = compound_cursor_0;
+        crate::shared_typed_plans::projection_plan_65d3da188a274daa63b0e8482a447cab6a99d0e44a2021664f13c3682cec543c(projected, &mut compound_cursor_0)?;
+        projected = projected.get(compound_target_start_0..compound_cursor_0)?;
+        Some(projected)
+    }
+
+    #[inline(always)]
     pub(crate) fn projection_helper_8855508aade16ec573d21e6a485dfd0a7624085c1a14b5ecdd6485de0c6839a4(raw: &[u8]) -> Option<&[u8]> {
         let projected = raw;
         Some(projected)
@@ -4406,95 +4259,6 @@ mod shared_typed_projection_helpers {
         }
         let compound_target_start_0 = compound_cursor_0;
         crate::shared_typed_plans::projection_plan_65d3da188a274daa63b0e8482a447cab6a99d0e44a2021664f13c3682cec543c(projected, &mut compound_cursor_0)?;
-        projected = projected.get(compound_target_start_0..compound_cursor_0)?;
-        Some(projected)
-    }
-
-    #[inline(always)]
-    pub(crate) fn projection_helper_889290a690afff070ac3eae17dc4bddd764ddbbad5507e40a0808f6e49f13e87(raw: &[u8]) -> Option<&[u8]> {
-        let mut projected = raw;
-        let mut compound_presence_0 = [0_u8; 32];
-        let mut compound_cursor_0 = 0usize;
-        let compound_map_len_0 = projection_take_compound_presence(projected, &mut compound_cursor_0, usize::try_from(4u32).ok()?, &mut compound_presence_0)?;
-        if !projection_compound_bit_set(&compound_presence_0[..compound_map_len_0], 20u32) {
-            return None;
-        }
-        for compound_bit_idx_0 in 0..20u32 {
-            if projection_compound_bit_set(&compound_presence_0[..compound_map_len_0], compound_bit_idx_0) {
-                match compound_bit_idx_0 {
-                    0u32 => crate::shared_typed_plans::projection_plan_a700a9696c3556bd8ced93598d58e2ccec7218e2f77291ae8cecda974edbaa90(projected, &mut compound_cursor_0)?,
-                    1u32 => crate::shared_typed_plans::projection_plan_ea6ac8c0df5c7123fe8ddcadaed1f9c69901abab72f31543fdf12ab3454a66c6(projected, &mut compound_cursor_0)?,
-                    2u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    3u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    4u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    5u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    6u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    7u32 => crate::shared_typed_plans::projection_plan_57f33a3f5798e8dc616438d89b5571d7705a844c61e4836b4316df20fc96fd08(projected, &mut compound_cursor_0)?,
-                    8u32 => crate::shared_typed_plans::projection_plan_41fb9cd658d32ea8006af930f02e893af74410433038e245828070d8d5ad924f(projected, &mut compound_cursor_0)?,
-                    9u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    10u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    11u32 => crate::shared_typed_plans::projection_plan_66f7a05b551db47bfdb35d201b52da40a39e09fdb986d7693829f81f6d41ecdf(projected, &mut compound_cursor_0)?,
-                    12u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    13u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    14u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    15u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    16u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    17u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    18u32 => crate::shared_typed_plans::projection_plan_65d3da188a274daa63b0e8482a447cab6a99d0e44a2021664f13c3682cec543c(projected, &mut compound_cursor_0)?,
-                    19u32 => crate::shared_typed_plans::projection_plan_1757e6aba4d0b231a9bdb6c637830d52e713a8b6f62300d7ec113edee39aecd9(projected, &mut compound_cursor_0)?,
-                    _ => return None,
-                }
-            }
-        }
-        let compound_target_start_0 = compound_cursor_0;
-        crate::shared_typed_plans::projection_plan_65d3da188a274daa63b0e8482a447cab6a99d0e44a2021664f13c3682cec543c(projected, &mut compound_cursor_0)?;
-        projected = projected.get(compound_target_start_0..compound_cursor_0)?;
-        Some(projected)
-    }
-
-    #[inline(always)]
-    pub(crate) fn projection_helper_88aadd58a36927d019b88d457882ae2d8462d9533386c5821e905de150cdb573(raw: &[u8]) -> Option<&[u8]> {
-        let mut projected = raw;
-        let mut compound_presence_0 = [0_u8; 32];
-        let mut compound_cursor_0 = 0usize;
-        let compound_map_len_0 = projection_take_compound_presence(projected, &mut compound_cursor_0, usize::try_from(4u32).ok()?, &mut compound_presence_0)?;
-        if !projection_compound_bit_set(&compound_presence_0[..compound_map_len_0], 25u32) {
-            return None;
-        }
-        for compound_bit_idx_0 in 0..25u32 {
-            if projection_compound_bit_set(&compound_presence_0[..compound_map_len_0], compound_bit_idx_0) {
-                match compound_bit_idx_0 {
-                    0u32 => crate::shared_typed_plans::projection_plan_a700a9696c3556bd8ced93598d58e2ccec7218e2f77291ae8cecda974edbaa90(projected, &mut compound_cursor_0)?,
-                    1u32 => crate::shared_typed_plans::projection_plan_ea6ac8c0df5c7123fe8ddcadaed1f9c69901abab72f31543fdf12ab3454a66c6(projected, &mut compound_cursor_0)?,
-                    2u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    3u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    4u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    5u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    6u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    7u32 => crate::shared_typed_plans::projection_plan_57f33a3f5798e8dc616438d89b5571d7705a844c61e4836b4316df20fc96fd08(projected, &mut compound_cursor_0)?,
-                    8u32 => crate::shared_typed_plans::projection_plan_41fb9cd658d32ea8006af930f02e893af74410433038e245828070d8d5ad924f(projected, &mut compound_cursor_0)?,
-                    9u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    10u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    11u32 => crate::shared_typed_plans::projection_plan_66f7a05b551db47bfdb35d201b52da40a39e09fdb986d7693829f81f6d41ecdf(projected, &mut compound_cursor_0)?,
-                    12u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    13u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    14u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    15u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    16u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    17u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    18u32 => crate::shared_typed_plans::projection_plan_65d3da188a274daa63b0e8482a447cab6a99d0e44a2021664f13c3682cec543c(projected, &mut compound_cursor_0)?,
-                    19u32 => crate::shared_typed_plans::projection_plan_1757e6aba4d0b231a9bdb6c637830d52e713a8b6f62300d7ec113edee39aecd9(projected, &mut compound_cursor_0)?,
-                    20u32 => crate::shared_typed_plans::projection_plan_65d3da188a274daa63b0e8482a447cab6a99d0e44a2021664f13c3682cec543c(projected, &mut compound_cursor_0)?,
-                    21u32 => crate::shared_typed_plans::projection_plan_ea6ac8c0df5c7123fe8ddcadaed1f9c69901abab72f31543fdf12ab3454a66c6(projected, &mut compound_cursor_0)?,
-                    22u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    23u32 => crate::shared_typed_plans::projection_plan_65d3da188a274daa63b0e8482a447cab6a99d0e44a2021664f13c3682cec543c(projected, &mut compound_cursor_0)?,
-                    24u32 => crate::shared_typed_plans::projection_plan_47a658c1bc781b72cecfba14dab5d158af06d80165dad231f7453ba2fd0cc6af(projected, &mut compound_cursor_0)?,
-                    _ => return None,
-                }
-            }
-        }
-        let compound_target_start_0 = compound_cursor_0;
-        crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?;
         projected = projected.get(compound_target_start_0..compound_cursor_0)?;
         Some(projected)
     }
@@ -4891,51 +4655,6 @@ mod shared_typed_projection_helpers {
     }
 
     #[inline(always)]
-    pub(crate) fn projection_helper_925d29b395dc8efb0896fcf4ebd48c2381253eee83d4154b243fc4a2c696d546(raw: &[u8]) -> Option<&[u8]> {
-        let mut projected = raw;
-        let mut compound_presence_0 = [0_u8; 32];
-        let mut compound_cursor_0 = 0usize;
-        let compound_map_len_0 = projection_take_compound_presence(projected, &mut compound_cursor_0, usize::try_from(4u32).ok()?, &mut compound_presence_0)?;
-        if !projection_compound_bit_set(&compound_presence_0[..compound_map_len_0], 23u32) {
-            return None;
-        }
-        for compound_bit_idx_0 in 0..23u32 {
-            if projection_compound_bit_set(&compound_presence_0[..compound_map_len_0], compound_bit_idx_0) {
-                match compound_bit_idx_0 {
-                    0u32 => crate::shared_typed_plans::projection_plan_a700a9696c3556bd8ced93598d58e2ccec7218e2f77291ae8cecda974edbaa90(projected, &mut compound_cursor_0)?,
-                    1u32 => crate::shared_typed_plans::projection_plan_ea6ac8c0df5c7123fe8ddcadaed1f9c69901abab72f31543fdf12ab3454a66c6(projected, &mut compound_cursor_0)?,
-                    2u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    3u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    4u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    5u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    6u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    7u32 => crate::shared_typed_plans::projection_plan_57f33a3f5798e8dc616438d89b5571d7705a844c61e4836b4316df20fc96fd08(projected, &mut compound_cursor_0)?,
-                    8u32 => crate::shared_typed_plans::projection_plan_41fb9cd658d32ea8006af930f02e893af74410433038e245828070d8d5ad924f(projected, &mut compound_cursor_0)?,
-                    9u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    10u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    11u32 => crate::shared_typed_plans::projection_plan_66f7a05b551db47bfdb35d201b52da40a39e09fdb986d7693829f81f6d41ecdf(projected, &mut compound_cursor_0)?,
-                    12u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    13u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    14u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    15u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    16u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    17u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    18u32 => crate::shared_typed_plans::projection_plan_65d3da188a274daa63b0e8482a447cab6a99d0e44a2021664f13c3682cec543c(projected, &mut compound_cursor_0)?,
-                    19u32 => crate::shared_typed_plans::projection_plan_1757e6aba4d0b231a9bdb6c637830d52e713a8b6f62300d7ec113edee39aecd9(projected, &mut compound_cursor_0)?,
-                    20u32 => crate::shared_typed_plans::projection_plan_65d3da188a274daa63b0e8482a447cab6a99d0e44a2021664f13c3682cec543c(projected, &mut compound_cursor_0)?,
-                    21u32 => crate::shared_typed_plans::projection_plan_ea6ac8c0df5c7123fe8ddcadaed1f9c69901abab72f31543fdf12ab3454a66c6(projected, &mut compound_cursor_0)?,
-                    22u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    _ => return None,
-                }
-            }
-        }
-        let compound_target_start_0 = compound_cursor_0;
-        crate::shared_typed_plans::projection_plan_65d3da188a274daa63b0e8482a447cab6a99d0e44a2021664f13c3682cec543c(projected, &mut compound_cursor_0)?;
-        projected = projected.get(compound_target_start_0..compound_cursor_0)?;
-        Some(projected)
-    }
-
-    #[inline(always)]
     pub(crate) fn projection_helper_926fee184324a7e0a267ff1289b681602e0952ec8849a77f143e8b35a688d7d5(raw: &[u8]) -> Option<&[u8]> {
         let mut projected = raw;
         let mut compound_presence_0 = [0_u8; 32];
@@ -5051,6 +4770,44 @@ mod shared_typed_projection_helpers {
     }
 
     #[inline(always)]
+    pub(crate) fn projection_helper_93cba4fff874467e2366833e614f3afdc3eac6a833dd7cf8a53aee0bf7b4a65a(raw: &[u8]) -> Option<&[u8]> {
+        let mut projected = raw;
+        let mut compound_presence_0 = [0_u8; 32];
+        let mut compound_cursor_0 = 0usize;
+        let compound_map_len_0 = projection_take_compound_presence(projected, &mut compound_cursor_0, usize::try_from(4u32).ok()?, &mut compound_presence_0)?;
+        if !projection_compound_bit_set(&compound_presence_0[..compound_map_len_0], 16u32) {
+            return None;
+        }
+        for compound_bit_idx_0 in 0..16u32 {
+            if projection_compound_bit_set(&compound_presence_0[..compound_map_len_0], compound_bit_idx_0) {
+                match compound_bit_idx_0 {
+                    0u32 => crate::shared_typed_plans::projection_plan_a700a9696c3556bd8ced93598d58e2ccec7218e2f77291ae8cecda974edbaa90(projected, &mut compound_cursor_0)?,
+                    1u32 => crate::shared_typed_plans::projection_plan_ea6ac8c0df5c7123fe8ddcadaed1f9c69901abab72f31543fdf12ab3454a66c6(projected, &mut compound_cursor_0)?,
+                    2u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    3u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    4u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    5u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    6u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    7u32 => crate::shared_typed_plans::projection_plan_911ee5f6e83b88f1e152d99ac5d00bf07c046d5d2b646df27f7201a5dbaf532c(projected, &mut compound_cursor_0)?,
+                    8u32 => crate::shared_typed_plans::projection_plan_41fb9cd658d32ea8006af930f02e893af74410433038e245828070d8d5ad924f(projected, &mut compound_cursor_0)?,
+                    9u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    10u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    11u32 => crate::shared_typed_plans::projection_plan_66f7a05b551db47bfdb35d201b52da40a39e09fdb986d7693829f81f6d41ecdf(projected, &mut compound_cursor_0)?,
+                    12u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    13u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    14u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    15u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    _ => return None,
+                }
+            }
+        }
+        let compound_target_start_0 = compound_cursor_0;
+        crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?;
+        projected = projected.get(compound_target_start_0..compound_cursor_0)?;
+        Some(projected)
+    }
+
+    #[inline(always)]
     pub(crate) fn projection_helper_93df182648d110cb0a4979b076a56829267838fb8f9508cc6926a6f1422d4a78(raw: &[u8]) -> Option<&[u8]> {
         let mut projected = raw;
         let mut compound_presence_0 = [0_u8; 32];
@@ -5080,36 +4837,6 @@ mod shared_typed_projection_helpers {
         }
         let compound_target_start_0 = compound_cursor_0;
         crate::shared_typed_plans::projection_plan_ea6ac8c0df5c7123fe8ddcadaed1f9c69901abab72f31543fdf12ab3454a66c6(projected, &mut compound_cursor_0)?;
-        projected = projected.get(compound_target_start_0..compound_cursor_0)?;
-        Some(projected)
-    }
-
-    #[inline(always)]
-    pub(crate) fn projection_helper_93edb5c63b5e138e665c8adee7e67774ecdab1162837811ec43701019a905893(raw: &[u8]) -> Option<&[u8]> {
-        let mut projected = raw;
-        let mut compound_presence_0 = [0_u8; 32];
-        let mut compound_cursor_0 = 0usize;
-        let compound_map_len_0 = projection_take_compound_presence(projected, &mut compound_cursor_0, usize::try_from(2u32).ok()?, &mut compound_presence_0)?;
-        if !projection_compound_bit_set(&compound_presence_0[..compound_map_len_0], 8u32) {
-            return None;
-        }
-        for compound_bit_idx_0 in 0..8u32 {
-            if projection_compound_bit_set(&compound_presence_0[..compound_map_len_0], compound_bit_idx_0) {
-                match compound_bit_idx_0 {
-                    0u32 => crate::shared_typed_plans::projection_plan_66f7a05b551db47bfdb35d201b52da40a39e09fdb986d7693829f81f6d41ecdf(projected, &mut compound_cursor_0)?,
-                    1u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    2u32 => crate::shared_typed_plans::projection_plan_84589ebeb4f4fd2f3b84cb0047400ab0776ad0322141507085862d907245330f(projected, &mut compound_cursor_0)?,
-                    3u32 => crate::shared_typed_plans::projection_plan_1757e6aba4d0b231a9bdb6c637830d52e713a8b6f62300d7ec113edee39aecd9(projected, &mut compound_cursor_0)?,
-                    4u32 => crate::shared_typed_plans::projection_plan_a700a9696c3556bd8ced93598d58e2ccec7218e2f77291ae8cecda974edbaa90(projected, &mut compound_cursor_0)?,
-                    5u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    6u32 => crate::shared_typed_plans::projection_plan_57f33a3f5798e8dc616438d89b5571d7705a844c61e4836b4316df20fc96fd08(projected, &mut compound_cursor_0)?,
-                    7u32 => crate::shared_typed_plans::projection_plan_ea6ac8c0df5c7123fe8ddcadaed1f9c69901abab72f31543fdf12ab3454a66c6(projected, &mut compound_cursor_0)?,
-                    _ => return None,
-                }
-            }
-        }
-        let compound_target_start_0 = compound_cursor_0;
-        crate::shared_typed_plans::projection_plan_cb6cd83be2d097b59160e31bbe94c6ce15526c23aaa3f2cae7e1f1f3321f3e92(projected, &mut compound_cursor_0)?;
         projected = projected.get(compound_target_start_0..compound_cursor_0)?;
         Some(projected)
     }
@@ -5777,6 +5504,41 @@ mod shared_typed_projection_helpers {
     }
 
     #[inline(always)]
+    pub(crate) fn projection_helper_a7502de9e9cea9f08d38cf5657c7867aa76e69c977e2f7c8c990382a88cafe50(raw: &[u8]) -> Option<&[u8]> {
+        let mut projected = raw;
+        let mut compound_presence_0 = [0_u8; 32];
+        let mut compound_cursor_0 = 0usize;
+        let compound_map_len_0 = projection_take_compound_presence(projected, &mut compound_cursor_0, usize::try_from(4u32).ok()?, &mut compound_presence_0)?;
+        if !projection_compound_bit_set(&compound_presence_0[..compound_map_len_0], 13u32) {
+            return None;
+        }
+        for compound_bit_idx_0 in 0..13u32 {
+            if projection_compound_bit_set(&compound_presence_0[..compound_map_len_0], compound_bit_idx_0) {
+                match compound_bit_idx_0 {
+                    0u32 => crate::shared_typed_plans::projection_plan_a700a9696c3556bd8ced93598d58e2ccec7218e2f77291ae8cecda974edbaa90(projected, &mut compound_cursor_0)?,
+                    1u32 => crate::shared_typed_plans::projection_plan_ea6ac8c0df5c7123fe8ddcadaed1f9c69901abab72f31543fdf12ab3454a66c6(projected, &mut compound_cursor_0)?,
+                    2u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    3u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    4u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    5u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    6u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    7u32 => crate::shared_typed_plans::projection_plan_911ee5f6e83b88f1e152d99ac5d00bf07c046d5d2b646df27f7201a5dbaf532c(projected, &mut compound_cursor_0)?,
+                    8u32 => crate::shared_typed_plans::projection_plan_41fb9cd658d32ea8006af930f02e893af74410433038e245828070d8d5ad924f(projected, &mut compound_cursor_0)?,
+                    9u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    10u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    11u32 => crate::shared_typed_plans::projection_plan_66f7a05b551db47bfdb35d201b52da40a39e09fdb986d7693829f81f6d41ecdf(projected, &mut compound_cursor_0)?,
+                    12u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    _ => return None,
+                }
+            }
+        }
+        let compound_target_start_0 = compound_cursor_0;
+        crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?;
+        projected = projected.get(compound_target_start_0..compound_cursor_0)?;
+        Some(projected)
+    }
+
+    #[inline(always)]
     pub(crate) fn projection_helper_a8573674f9698812448bc148ec04e354fd0ba4a57c56ae9209eeeae82f3fe701(raw: &[u8]) -> Option<&[u8]> {
         let mut projected = raw;
         let mut compound_presence_0 = [0_u8; 32];
@@ -5952,35 +5714,6 @@ mod shared_typed_projection_helpers {
     }
 
     #[inline(always)]
-    pub(crate) fn projection_helper_afd43229c52bf7208c120cd9310e06578afcb0bbb53baa1dfaa6a8bbb1198899(raw: &[u8]) -> Option<&[u8]> {
-        let mut projected = raw;
-        let mut compound_presence_0 = [0_u8; 32];
-        let mut compound_cursor_0 = 0usize;
-        let compound_map_len_0 = projection_take_compound_presence(projected, &mut compound_cursor_0, usize::try_from(2u32).ok()?, &mut compound_presence_0)?;
-        if !projection_compound_bit_set(&compound_presence_0[..compound_map_len_0], 7u32) {
-            return None;
-        }
-        for compound_bit_idx_0 in 0..7u32 {
-            if projection_compound_bit_set(&compound_presence_0[..compound_map_len_0], compound_bit_idx_0) {
-                match compound_bit_idx_0 {
-                    0u32 => crate::shared_typed_plans::projection_plan_66f7a05b551db47bfdb35d201b52da40a39e09fdb986d7693829f81f6d41ecdf(projected, &mut compound_cursor_0)?,
-                    1u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    2u32 => crate::shared_typed_plans::projection_plan_84589ebeb4f4fd2f3b84cb0047400ab0776ad0322141507085862d907245330f(projected, &mut compound_cursor_0)?,
-                    3u32 => crate::shared_typed_plans::projection_plan_1757e6aba4d0b231a9bdb6c637830d52e713a8b6f62300d7ec113edee39aecd9(projected, &mut compound_cursor_0)?,
-                    4u32 => crate::shared_typed_plans::projection_plan_a700a9696c3556bd8ced93598d58e2ccec7218e2f77291ae8cecda974edbaa90(projected, &mut compound_cursor_0)?,
-                    5u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    6u32 => crate::shared_typed_plans::projection_plan_57f33a3f5798e8dc616438d89b5571d7705a844c61e4836b4316df20fc96fd08(projected, &mut compound_cursor_0)?,
-                    _ => return None,
-                }
-            }
-        }
-        let compound_target_start_0 = compound_cursor_0;
-        crate::shared_typed_plans::projection_plan_ea6ac8c0df5c7123fe8ddcadaed1f9c69901abab72f31543fdf12ab3454a66c6(projected, &mut compound_cursor_0)?;
-        projected = projected.get(compound_target_start_0..compound_cursor_0)?;
-        Some(projected)
-    }
-
-    #[inline(always)]
     pub(crate) fn projection_helper_aff072423726f6a3d1abc57607a1f4978e5523023707b37994b461cdce0925e3(raw: &[u8]) -> Option<&[u8]> {
         let mut projected = raw;
         let mut compound_presence_0 = [0_u8; 32];
@@ -6091,55 +5824,6 @@ mod shared_typed_projection_helpers {
         }
         let compound_target_start_0 = compound_cursor_0;
         crate::shared_typed_plans::projection_plan_65d3da188a274daa63b0e8482a447cab6a99d0e44a2021664f13c3682cec543c(projected, &mut compound_cursor_0)?;
-        projected = projected.get(compound_target_start_0..compound_cursor_0)?;
-        Some(projected)
-    }
-
-    #[inline(always)]
-    pub(crate) fn projection_helper_b4f01537a09622a42bd33aa4dcbdaee2e30ba60dfe614a5fb5be4f69e5b75f9a(raw: &[u8]) -> Option<&[u8]> {
-        let mut projected = raw;
-        let mut compound_presence_0 = [0_u8; 32];
-        let mut compound_cursor_0 = 0usize;
-        let compound_map_len_0 = projection_take_compound_presence(projected, &mut compound_cursor_0, usize::try_from(4u32).ok()?, &mut compound_presence_0)?;
-        if !projection_compound_bit_set(&compound_presence_0[..compound_map_len_0], 27u32) {
-            return None;
-        }
-        for compound_bit_idx_0 in 0..27u32 {
-            if projection_compound_bit_set(&compound_presence_0[..compound_map_len_0], compound_bit_idx_0) {
-                match compound_bit_idx_0 {
-                    0u32 => crate::shared_typed_plans::projection_plan_a700a9696c3556bd8ced93598d58e2ccec7218e2f77291ae8cecda974edbaa90(projected, &mut compound_cursor_0)?,
-                    1u32 => crate::shared_typed_plans::projection_plan_ea6ac8c0df5c7123fe8ddcadaed1f9c69901abab72f31543fdf12ab3454a66c6(projected, &mut compound_cursor_0)?,
-                    2u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    3u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    4u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    5u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    6u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    7u32 => crate::shared_typed_plans::projection_plan_57f33a3f5798e8dc616438d89b5571d7705a844c61e4836b4316df20fc96fd08(projected, &mut compound_cursor_0)?,
-                    8u32 => crate::shared_typed_plans::projection_plan_41fb9cd658d32ea8006af930f02e893af74410433038e245828070d8d5ad924f(projected, &mut compound_cursor_0)?,
-                    9u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    10u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    11u32 => crate::shared_typed_plans::projection_plan_66f7a05b551db47bfdb35d201b52da40a39e09fdb986d7693829f81f6d41ecdf(projected, &mut compound_cursor_0)?,
-                    12u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    13u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    14u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    15u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    16u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    17u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    18u32 => crate::shared_typed_plans::projection_plan_65d3da188a274daa63b0e8482a447cab6a99d0e44a2021664f13c3682cec543c(projected, &mut compound_cursor_0)?,
-                    19u32 => crate::shared_typed_plans::projection_plan_1757e6aba4d0b231a9bdb6c637830d52e713a8b6f62300d7ec113edee39aecd9(projected, &mut compound_cursor_0)?,
-                    20u32 => crate::shared_typed_plans::projection_plan_65d3da188a274daa63b0e8482a447cab6a99d0e44a2021664f13c3682cec543c(projected, &mut compound_cursor_0)?,
-                    21u32 => crate::shared_typed_plans::projection_plan_ea6ac8c0df5c7123fe8ddcadaed1f9c69901abab72f31543fdf12ab3454a66c6(projected, &mut compound_cursor_0)?,
-                    22u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    23u32 => crate::shared_typed_plans::projection_plan_65d3da188a274daa63b0e8482a447cab6a99d0e44a2021664f13c3682cec543c(projected, &mut compound_cursor_0)?,
-                    24u32 => crate::shared_typed_plans::projection_plan_47a658c1bc781b72cecfba14dab5d158af06d80165dad231f7453ba2fd0cc6af(projected, &mut compound_cursor_0)?,
-                    25u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    26u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    _ => return None,
-                }
-            }
-        }
-        let compound_target_start_0 = compound_cursor_0;
-        crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?;
         projected = projected.get(compound_target_start_0..compound_cursor_0)?;
         Some(projected)
     }
@@ -6316,6 +6000,40 @@ mod shared_typed_projection_helpers {
     }
 
     #[inline(always)]
+    pub(crate) fn projection_helper_b87f683f7ba4cec4b641720c7c10d47811f4d59475bd98bf81d906850fbb1836(raw: &[u8]) -> Option<&[u8]> {
+        let mut projected = raw;
+        let mut compound_presence_0 = [0_u8; 32];
+        let mut compound_cursor_0 = 0usize;
+        let compound_map_len_0 = projection_take_compound_presence(projected, &mut compound_cursor_0, usize::try_from(4u32).ok()?, &mut compound_presence_0)?;
+        if !projection_compound_bit_set(&compound_presence_0[..compound_map_len_0], 12u32) {
+            return None;
+        }
+        for compound_bit_idx_0 in 0..12u32 {
+            if projection_compound_bit_set(&compound_presence_0[..compound_map_len_0], compound_bit_idx_0) {
+                match compound_bit_idx_0 {
+                    0u32 => crate::shared_typed_plans::projection_plan_a700a9696c3556bd8ced93598d58e2ccec7218e2f77291ae8cecda974edbaa90(projected, &mut compound_cursor_0)?,
+                    1u32 => crate::shared_typed_plans::projection_plan_ea6ac8c0df5c7123fe8ddcadaed1f9c69901abab72f31543fdf12ab3454a66c6(projected, &mut compound_cursor_0)?,
+                    2u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    3u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    4u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    5u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    6u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    7u32 => crate::shared_typed_plans::projection_plan_911ee5f6e83b88f1e152d99ac5d00bf07c046d5d2b646df27f7201a5dbaf532c(projected, &mut compound_cursor_0)?,
+                    8u32 => crate::shared_typed_plans::projection_plan_41fb9cd658d32ea8006af930f02e893af74410433038e245828070d8d5ad924f(projected, &mut compound_cursor_0)?,
+                    9u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    10u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    11u32 => crate::shared_typed_plans::projection_plan_66f7a05b551db47bfdb35d201b52da40a39e09fdb986d7693829f81f6d41ecdf(projected, &mut compound_cursor_0)?,
+                    _ => return None,
+                }
+            }
+        }
+        let compound_target_start_0 = compound_cursor_0;
+        crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?;
+        projected = projected.get(compound_target_start_0..compound_cursor_0)?;
+        Some(projected)
+    }
+
+    #[inline(always)]
     pub(crate) fn projection_helper_b8b16a63b16cfe511f4ca2e14e5e8d997617e39efbf6f9595ec7a0c0d620e112(raw: &[u8]) -> Option<&[u8]> {
         let mut projected = raw;
         let mut compound_presence_0 = [0_u8; 32];
@@ -6364,34 +6082,6 @@ mod shared_typed_projection_helpers {
         }
         let compound_target_start_0 = compound_cursor_0;
         crate::shared_typed_plans::projection_plan_65d3da188a274daa63b0e8482a447cab6a99d0e44a2021664f13c3682cec543c(projected, &mut compound_cursor_0)?;
-        projected = projected.get(compound_target_start_0..compound_cursor_0)?;
-        Some(projected)
-    }
-
-    #[inline(always)]
-    pub(crate) fn projection_helper_bbb149b5d434493c416b1110c4cee9b6cc92510e1fb541055c9a517eb1141e9c(raw: &[u8]) -> Option<&[u8]> {
-        let mut projected = raw;
-        let mut compound_presence_0 = [0_u8; 32];
-        let mut compound_cursor_0 = 0usize;
-        let compound_map_len_0 = projection_take_compound_presence(projected, &mut compound_cursor_0, usize::try_from(2u32).ok()?, &mut compound_presence_0)?;
-        if !projection_compound_bit_set(&compound_presence_0[..compound_map_len_0], 6u32) {
-            return None;
-        }
-        for compound_bit_idx_0 in 0..6u32 {
-            if projection_compound_bit_set(&compound_presence_0[..compound_map_len_0], compound_bit_idx_0) {
-                match compound_bit_idx_0 {
-                    0u32 => crate::shared_typed_plans::projection_plan_66f7a05b551db47bfdb35d201b52da40a39e09fdb986d7693829f81f6d41ecdf(projected, &mut compound_cursor_0)?,
-                    1u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    2u32 => crate::shared_typed_plans::projection_plan_84589ebeb4f4fd2f3b84cb0047400ab0776ad0322141507085862d907245330f(projected, &mut compound_cursor_0)?,
-                    3u32 => crate::shared_typed_plans::projection_plan_1757e6aba4d0b231a9bdb6c637830d52e713a8b6f62300d7ec113edee39aecd9(projected, &mut compound_cursor_0)?,
-                    4u32 => crate::shared_typed_plans::projection_plan_a700a9696c3556bd8ced93598d58e2ccec7218e2f77291ae8cecda974edbaa90(projected, &mut compound_cursor_0)?,
-                    5u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    _ => return None,
-                }
-            }
-        }
-        let compound_target_start_0 = compound_cursor_0;
-        crate::shared_typed_plans::projection_plan_57f33a3f5798e8dc616438d89b5571d7705a844c61e4836b4316df20fc96fd08(projected, &mut compound_cursor_0)?;
         projected = projected.get(compound_target_start_0..compound_cursor_0)?;
         Some(projected)
     }
@@ -6485,6 +6175,48 @@ mod shared_typed_projection_helpers {
     }
 
     #[inline(always)]
+    pub(crate) fn projection_helper_bffa1ac7fc9d63a70336f7844a33182650222ed1bf9629c1003175dbb997e51d(raw: &[u8]) -> Option<&[u8]> {
+        let mut projected = raw;
+        let mut compound_presence_0 = [0_u8; 32];
+        let mut compound_cursor_0 = 0usize;
+        let compound_map_len_0 = projection_take_compound_presence(projected, &mut compound_cursor_0, usize::try_from(4u32).ok()?, &mut compound_presence_0)?;
+        if !projection_compound_bit_set(&compound_presence_0[..compound_map_len_0], 20u32) {
+            return None;
+        }
+        for compound_bit_idx_0 in 0..20u32 {
+            if projection_compound_bit_set(&compound_presence_0[..compound_map_len_0], compound_bit_idx_0) {
+                match compound_bit_idx_0 {
+                    0u32 => crate::shared_typed_plans::projection_plan_a700a9696c3556bd8ced93598d58e2ccec7218e2f77291ae8cecda974edbaa90(projected, &mut compound_cursor_0)?,
+                    1u32 => crate::shared_typed_plans::projection_plan_ea6ac8c0df5c7123fe8ddcadaed1f9c69901abab72f31543fdf12ab3454a66c6(projected, &mut compound_cursor_0)?,
+                    2u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    3u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    4u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    5u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    6u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    7u32 => crate::shared_typed_plans::projection_plan_911ee5f6e83b88f1e152d99ac5d00bf07c046d5d2b646df27f7201a5dbaf532c(projected, &mut compound_cursor_0)?,
+                    8u32 => crate::shared_typed_plans::projection_plan_41fb9cd658d32ea8006af930f02e893af74410433038e245828070d8d5ad924f(projected, &mut compound_cursor_0)?,
+                    9u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    10u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    11u32 => crate::shared_typed_plans::projection_plan_66f7a05b551db47bfdb35d201b52da40a39e09fdb986d7693829f81f6d41ecdf(projected, &mut compound_cursor_0)?,
+                    12u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    13u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    14u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    15u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    16u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    17u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    18u32 => crate::shared_typed_plans::projection_plan_65d3da188a274daa63b0e8482a447cab6a99d0e44a2021664f13c3682cec543c(projected, &mut compound_cursor_0)?,
+                    19u32 => crate::shared_typed_plans::projection_plan_1757e6aba4d0b231a9bdb6c637830d52e713a8b6f62300d7ec113edee39aecd9(projected, &mut compound_cursor_0)?,
+                    _ => return None,
+                }
+            }
+        }
+        let compound_target_start_0 = compound_cursor_0;
+        crate::shared_typed_plans::projection_plan_65d3da188a274daa63b0e8482a447cab6a99d0e44a2021664f13c3682cec543c(projected, &mut compound_cursor_0)?;
+        projected = projected.get(compound_target_start_0..compound_cursor_0)?;
+        Some(projected)
+    }
+
+    #[inline(always)]
     pub(crate) fn projection_helper_c003618c859daed9b3cdfb6b0ec0d55c045b887423a96fe25b1e94a4b48bf379(raw: &[u8]) -> Option<&[u8]> {
         let mut projected = raw;
         let mut compound_presence_0 = [0_u8; 32];
@@ -6526,6 +6258,43 @@ mod shared_typed_projection_helpers {
             if projection_compound_bit_set(&compound_presence_0[..compound_map_len_0], compound_bit_idx_0) {
                 match compound_bit_idx_0 {
                     0u32 => crate::shared_typed_plans::projection_plan_66f7a05b551db47bfdb35d201b52da40a39e09fdb986d7693829f81f6d41ecdf(projected, &mut compound_cursor_0)?,
+                    _ => return None,
+                }
+            }
+        }
+        let compound_target_start_0 = compound_cursor_0;
+        crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?;
+        projected = projected.get(compound_target_start_0..compound_cursor_0)?;
+        Some(projected)
+    }
+
+    #[inline(always)]
+    pub(crate) fn projection_helper_c11256278b8ee9b02b793d34eb0714b281c4e1c0fd4ee8a2ae2e2ffcbb31a9a0(raw: &[u8]) -> Option<&[u8]> {
+        let mut projected = raw;
+        let mut compound_presence_0 = [0_u8; 32];
+        let mut compound_cursor_0 = 0usize;
+        let compound_map_len_0 = projection_take_compound_presence(projected, &mut compound_cursor_0, usize::try_from(4u32).ok()?, &mut compound_presence_0)?;
+        if !projection_compound_bit_set(&compound_presence_0[..compound_map_len_0], 15u32) {
+            return None;
+        }
+        for compound_bit_idx_0 in 0..15u32 {
+            if projection_compound_bit_set(&compound_presence_0[..compound_map_len_0], compound_bit_idx_0) {
+                match compound_bit_idx_0 {
+                    0u32 => crate::shared_typed_plans::projection_plan_a700a9696c3556bd8ced93598d58e2ccec7218e2f77291ae8cecda974edbaa90(projected, &mut compound_cursor_0)?,
+                    1u32 => crate::shared_typed_plans::projection_plan_ea6ac8c0df5c7123fe8ddcadaed1f9c69901abab72f31543fdf12ab3454a66c6(projected, &mut compound_cursor_0)?,
+                    2u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    3u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    4u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    5u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    6u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    7u32 => crate::shared_typed_plans::projection_plan_911ee5f6e83b88f1e152d99ac5d00bf07c046d5d2b646df27f7201a5dbaf532c(projected, &mut compound_cursor_0)?,
+                    8u32 => crate::shared_typed_plans::projection_plan_41fb9cd658d32ea8006af930f02e893af74410433038e245828070d8d5ad924f(projected, &mut compound_cursor_0)?,
+                    9u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    10u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    11u32 => crate::shared_typed_plans::projection_plan_66f7a05b551db47bfdb35d201b52da40a39e09fdb986d7693829f81f6d41ecdf(projected, &mut compound_cursor_0)?,
+                    12u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    13u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    14u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
                     _ => return None,
                 }
             }
@@ -6580,6 +6349,30 @@ mod shared_typed_projection_helpers {
     }
 
     #[inline(always)]
+    pub(crate) fn projection_helper_c275ce2a36db7d75a09b2fdcf744e21f97f4fe602ae2f5c5565188db4d404cf7(raw: &[u8]) -> Option<&[u8]> {
+        let mut projected = raw;
+        let mut compound_presence_0 = [0_u8; 32];
+        let mut compound_cursor_0 = 0usize;
+        let compound_map_len_0 = projection_take_compound_presence(projected, &mut compound_cursor_0, usize::try_from(1u32).ok()?, &mut compound_presence_0)?;
+        if !projection_compound_bit_set(&compound_presence_0[..compound_map_len_0], 1u32) {
+            return None;
+        }
+        for compound_bit_idx_0 in 0..1u32 {
+            if projection_compound_bit_set(&compound_presence_0[..compound_map_len_0], compound_bit_idx_0) {
+                match compound_bit_idx_0 {
+                    0u32 => crate::shared_typed_plans::projection_plan_911ee5f6e83b88f1e152d99ac5d00bf07c046d5d2b646df27f7201a5dbaf532c(projected, &mut compound_cursor_0)?,
+                    _ => return None,
+                }
+            }
+        }
+        let compound_target_start_0 = compound_cursor_0;
+        crate::shared_typed_plans::projection_plan_41fb9cd658d32ea8006af930f02e893af74410433038e245828070d8d5ad924f(projected, &mut compound_cursor_0)?;
+        projected = projected.get(compound_target_start_0..compound_cursor_0)?;
+        projected = projection_repetitive_regular_first(projected, usize::try_from(15u32).ok()?)?;
+        Some(projected)
+    }
+
+    #[inline(always)]
     pub(crate) fn projection_helper_c29924ac19df765c93578cbab2bd5338a783cc214779321ab81c986eed22098d(raw: &[u8]) -> Option<&[u8]> {
         let mut projected = raw;
         let mut compound_presence_0 = [0_u8; 32];
@@ -6604,15 +6397,15 @@ mod shared_typed_projection_helpers {
     }
 
     #[inline(always)]
-    pub(crate) fn projection_helper_c51bb9ca9c40d7df60349987a9d455444001d15adcc46c4d0122f6261f6e7e85(raw: &[u8]) -> Option<&[u8]> {
+    pub(crate) fn projection_helper_c43016696b7dc9f965b42da973d2b4a12a803af6b9f893133b63aec2a3f09adc(raw: &[u8]) -> Option<&[u8]> {
         let mut projected = raw;
         let mut compound_presence_0 = [0_u8; 32];
         let mut compound_cursor_0 = 0usize;
         let compound_map_len_0 = projection_take_compound_presence(projected, &mut compound_cursor_0, usize::try_from(4u32).ok()?, &mut compound_presence_0)?;
-        if !projection_compound_bit_set(&compound_presence_0[..compound_map_len_0], 19u32) {
+        if !projection_compound_bit_set(&compound_presence_0[..compound_map_len_0], 26u32) {
             return None;
         }
-        for compound_bit_idx_0 in 0..19u32 {
+        for compound_bit_idx_0 in 0..26u32 {
             if projection_compound_bit_set(&compound_presence_0[..compound_map_len_0], compound_bit_idx_0) {
                 match compound_bit_idx_0 {
                     0u32 => crate::shared_typed_plans::projection_plan_a700a9696c3556bd8ced93598d58e2ccec7218e2f77291ae8cecda974edbaa90(projected, &mut compound_cursor_0)?,
@@ -6622,7 +6415,7 @@ mod shared_typed_projection_helpers {
                     4u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
                     5u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
                     6u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    7u32 => crate::shared_typed_plans::projection_plan_57f33a3f5798e8dc616438d89b5571d7705a844c61e4836b4316df20fc96fd08(projected, &mut compound_cursor_0)?,
+                    7u32 => crate::shared_typed_plans::projection_plan_911ee5f6e83b88f1e152d99ac5d00bf07c046d5d2b646df27f7201a5dbaf532c(projected, &mut compound_cursor_0)?,
                     8u32 => crate::shared_typed_plans::projection_plan_41fb9cd658d32ea8006af930f02e893af74410433038e245828070d8d5ad924f(projected, &mut compound_cursor_0)?,
                     9u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
                     10u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
@@ -6634,44 +6427,20 @@ mod shared_typed_projection_helpers {
                     16u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
                     17u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
                     18u32 => crate::shared_typed_plans::projection_plan_65d3da188a274daa63b0e8482a447cab6a99d0e44a2021664f13c3682cec543c(projected, &mut compound_cursor_0)?,
+                    19u32 => crate::shared_typed_plans::projection_plan_1757e6aba4d0b231a9bdb6c637830d52e713a8b6f62300d7ec113edee39aecd9(projected, &mut compound_cursor_0)?,
+                    20u32 => crate::shared_typed_plans::projection_plan_65d3da188a274daa63b0e8482a447cab6a99d0e44a2021664f13c3682cec543c(projected, &mut compound_cursor_0)?,
+                    21u32 => crate::shared_typed_plans::projection_plan_ea6ac8c0df5c7123fe8ddcadaed1f9c69901abab72f31543fdf12ab3454a66c6(projected, &mut compound_cursor_0)?,
+                    22u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    23u32 => crate::shared_typed_plans::projection_plan_65d3da188a274daa63b0e8482a447cab6a99d0e44a2021664f13c3682cec543c(projected, &mut compound_cursor_0)?,
+                    24u32 => crate::shared_typed_plans::projection_plan_47a658c1bc781b72cecfba14dab5d158af06d80165dad231f7453ba2fd0cc6af(projected, &mut compound_cursor_0)?,
+                    25u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
                     _ => return None,
                 }
             }
         }
         let compound_target_start_0 = compound_cursor_0;
-        crate::shared_typed_plans::projection_plan_1757e6aba4d0b231a9bdb6c637830d52e713a8b6f62300d7ec113edee39aecd9(projected, &mut compound_cursor_0)?;
+        crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?;
         projected = projected.get(compound_target_start_0..compound_cursor_0)?;
-        Some(projected)
-    }
-
-    #[inline(always)]
-    pub(crate) fn projection_helper_c540cbc468a3fdd16e73c71f7cd5234b66804b56a8b30eacd08c2ff6263e8b0a(raw: &[u8]) -> Option<&[u8]> {
-        let mut projected = raw;
-        let mut compound_presence_0 = [0_u8; 32];
-        let mut compound_cursor_0 = 0usize;
-        let compound_map_len_0 = projection_take_compound_presence(projected, &mut compound_cursor_0, usize::try_from(4u32).ok()?, &mut compound_presence_0)?;
-        if !projection_compound_bit_set(&compound_presence_0[..compound_map_len_0], 8u32) {
-            return None;
-        }
-        for compound_bit_idx_0 in 0..8u32 {
-            if projection_compound_bit_set(&compound_presence_0[..compound_map_len_0], compound_bit_idx_0) {
-                match compound_bit_idx_0 {
-                    0u32 => crate::shared_typed_plans::projection_plan_a700a9696c3556bd8ced93598d58e2ccec7218e2f77291ae8cecda974edbaa90(projected, &mut compound_cursor_0)?,
-                    1u32 => crate::shared_typed_plans::projection_plan_ea6ac8c0df5c7123fe8ddcadaed1f9c69901abab72f31543fdf12ab3454a66c6(projected, &mut compound_cursor_0)?,
-                    2u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    3u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    4u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    5u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    6u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    7u32 => crate::shared_typed_plans::projection_plan_57f33a3f5798e8dc616438d89b5571d7705a844c61e4836b4316df20fc96fd08(projected, &mut compound_cursor_0)?,
-                    _ => return None,
-                }
-            }
-        }
-        let compound_target_start_0 = compound_cursor_0;
-        crate::shared_typed_plans::projection_plan_41fb9cd658d32ea8006af930f02e893af74410433038e245828070d8d5ad924f(projected, &mut compound_cursor_0)?;
-        projected = projected.get(compound_target_start_0..compound_cursor_0)?;
-        projected = projection_repetitive_regular_first(projected, usize::try_from(15u32).ok()?)?;
         Some(projected)
     }
 
@@ -7012,6 +6781,30 @@ mod shared_typed_projection_helpers {
     }
 
     #[inline(always)]
+    pub(crate) fn projection_helper_d112605a03f0ea5d6605ca42b05257612f91befad38736365a3c829d22bab581(raw: &[u8]) -> Option<&[u8]> {
+        let mut projected = raw;
+        let mut compound_presence_0 = [0_u8; 32];
+        let mut compound_cursor_0 = 0usize;
+        let compound_map_len_0 = projection_take_compound_presence(projected, &mut compound_cursor_0, usize::try_from(1u32).ok()?, &mut compound_presence_0)?;
+        if !projection_compound_bit_set(&compound_presence_0[..compound_map_len_0], 2u32) {
+            return None;
+        }
+        for compound_bit_idx_0 in 0..2u32 {
+            if projection_compound_bit_set(&compound_presence_0[..compound_map_len_0], compound_bit_idx_0) {
+                match compound_bit_idx_0 {
+                    0u32 => crate::shared_typed_plans::projection_plan_911ee5f6e83b88f1e152d99ac5d00bf07c046d5d2b646df27f7201a5dbaf532c(projected, &mut compound_cursor_0)?,
+                    1u32 => crate::shared_typed_plans::projection_plan_65d3da188a274daa63b0e8482a447cab6a99d0e44a2021664f13c3682cec543c(projected, &mut compound_cursor_0)?,
+                    _ => return None,
+                }
+            }
+        }
+        let compound_target_start_0 = compound_cursor_0;
+        crate::shared_typed_plans::projection_plan_65d3da188a274daa63b0e8482a447cab6a99d0e44a2021664f13c3682cec543c(projected, &mut compound_cursor_0)?;
+        projected = projected.get(compound_target_start_0..compound_cursor_0)?;
+        Some(projected)
+    }
+
+    #[inline(always)]
     pub(crate) fn projection_helper_d12f1d1bf75788bd191ff245d2d456a2c8a70d22ecfae7730091305794fd2668(raw: &[u8]) -> Option<&[u8]> {
         let mut projected = raw;
         let mut compound_presence_0 = [0_u8; 32];
@@ -7186,41 +6979,30 @@ mod shared_typed_projection_helpers {
     }
 
     #[inline(always)]
-    pub(crate) fn projection_helper_d981b7335372576c9bb7c8b077a1b338bb2b6d80083518abe7ed2fdc0f7ac690(raw: &[u8]) -> Option<&[u8]> {
+    pub(crate) fn projection_helper_d9305bd7cf7fb869d8bb3ca4e07411a261553de060ea8620ad027684541381ad(raw: &[u8]) -> Option<&[u8]> {
         let mut projected = raw;
         let mut compound_presence_0 = [0_u8; 32];
         let mut compound_cursor_0 = 0usize;
-        let compound_map_len_0 = projection_take_compound_presence(projected, &mut compound_cursor_0, usize::try_from(4u32).ok()?, &mut compound_presence_0)?;
-        if !projection_compound_bit_set(&compound_presence_0[..compound_map_len_0], 18u32) {
+        let compound_map_len_0 = projection_take_compound_presence(projected, &mut compound_cursor_0, usize::try_from(2u32).ok()?, &mut compound_presence_0)?;
+        if !projection_compound_bit_set(&compound_presence_0[..compound_map_len_0], 7u32) {
             return None;
         }
-        for compound_bit_idx_0 in 0..18u32 {
+        for compound_bit_idx_0 in 0..7u32 {
             if projection_compound_bit_set(&compound_presence_0[..compound_map_len_0], compound_bit_idx_0) {
                 match compound_bit_idx_0 {
-                    0u32 => crate::shared_typed_plans::projection_plan_a700a9696c3556bd8ced93598d58e2ccec7218e2f77291ae8cecda974edbaa90(projected, &mut compound_cursor_0)?,
-                    1u32 => crate::shared_typed_plans::projection_plan_ea6ac8c0df5c7123fe8ddcadaed1f9c69901abab72f31543fdf12ab3454a66c6(projected, &mut compound_cursor_0)?,
-                    2u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    3u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    4u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    0u32 => crate::shared_typed_plans::projection_plan_66f7a05b551db47bfdb35d201b52da40a39e09fdb986d7693829f81f6d41ecdf(projected, &mut compound_cursor_0)?,
+                    1u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    2u32 => crate::shared_typed_plans::projection_plan_84589ebeb4f4fd2f3b84cb0047400ab0776ad0322141507085862d907245330f(projected, &mut compound_cursor_0)?,
+                    3u32 => crate::shared_typed_plans::projection_plan_1757e6aba4d0b231a9bdb6c637830d52e713a8b6f62300d7ec113edee39aecd9(projected, &mut compound_cursor_0)?,
+                    4u32 => crate::shared_typed_plans::projection_plan_a700a9696c3556bd8ced93598d58e2ccec7218e2f77291ae8cecda974edbaa90(projected, &mut compound_cursor_0)?,
                     5u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    6u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    7u32 => crate::shared_typed_plans::projection_plan_57f33a3f5798e8dc616438d89b5571d7705a844c61e4836b4316df20fc96fd08(projected, &mut compound_cursor_0)?,
-                    8u32 => crate::shared_typed_plans::projection_plan_41fb9cd658d32ea8006af930f02e893af74410433038e245828070d8d5ad924f(projected, &mut compound_cursor_0)?,
-                    9u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    10u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    11u32 => crate::shared_typed_plans::projection_plan_66f7a05b551db47bfdb35d201b52da40a39e09fdb986d7693829f81f6d41ecdf(projected, &mut compound_cursor_0)?,
-                    12u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    13u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    14u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    15u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    16u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    17u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    6u32 => crate::shared_typed_plans::projection_plan_911ee5f6e83b88f1e152d99ac5d00bf07c046d5d2b646df27f7201a5dbaf532c(projected, &mut compound_cursor_0)?,
                     _ => return None,
                 }
             }
         }
         let compound_target_start_0 = compound_cursor_0;
-        crate::shared_typed_plans::projection_plan_65d3da188a274daa63b0e8482a447cab6a99d0e44a2021664f13c3682cec543c(projected, &mut compound_cursor_0)?;
+        crate::shared_typed_plans::projection_plan_ea6ac8c0df5c7123fe8ddcadaed1f9c69901abab72f31543fdf12ab3454a66c6(projected, &mut compound_cursor_0)?;
         projected = projected.get(compound_target_start_0..compound_cursor_0)?;
         Some(projected)
     }
@@ -7296,6 +7078,47 @@ mod shared_typed_projection_helpers {
     }
 
     #[inline(always)]
+    pub(crate) fn projection_helper_db0cb480e2a65da4817dfac8eb15d160533dc63427ce73294880d45100d3c363(raw: &[u8]) -> Option<&[u8]> {
+        let mut projected = raw;
+        let mut compound_presence_0 = [0_u8; 32];
+        let mut compound_cursor_0 = 0usize;
+        let compound_map_len_0 = projection_take_compound_presence(projected, &mut compound_cursor_0, usize::try_from(4u32).ok()?, &mut compound_presence_0)?;
+        if !projection_compound_bit_set(&compound_presence_0[..compound_map_len_0], 19u32) {
+            return None;
+        }
+        for compound_bit_idx_0 in 0..19u32 {
+            if projection_compound_bit_set(&compound_presence_0[..compound_map_len_0], compound_bit_idx_0) {
+                match compound_bit_idx_0 {
+                    0u32 => crate::shared_typed_plans::projection_plan_a700a9696c3556bd8ced93598d58e2ccec7218e2f77291ae8cecda974edbaa90(projected, &mut compound_cursor_0)?,
+                    1u32 => crate::shared_typed_plans::projection_plan_ea6ac8c0df5c7123fe8ddcadaed1f9c69901abab72f31543fdf12ab3454a66c6(projected, &mut compound_cursor_0)?,
+                    2u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    3u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    4u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    5u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    6u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    7u32 => crate::shared_typed_plans::projection_plan_911ee5f6e83b88f1e152d99ac5d00bf07c046d5d2b646df27f7201a5dbaf532c(projected, &mut compound_cursor_0)?,
+                    8u32 => crate::shared_typed_plans::projection_plan_41fb9cd658d32ea8006af930f02e893af74410433038e245828070d8d5ad924f(projected, &mut compound_cursor_0)?,
+                    9u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    10u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    11u32 => crate::shared_typed_plans::projection_plan_66f7a05b551db47bfdb35d201b52da40a39e09fdb986d7693829f81f6d41ecdf(projected, &mut compound_cursor_0)?,
+                    12u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    13u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    14u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    15u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    16u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    17u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    18u32 => crate::shared_typed_plans::projection_plan_65d3da188a274daa63b0e8482a447cab6a99d0e44a2021664f13c3682cec543c(projected, &mut compound_cursor_0)?,
+                    _ => return None,
+                }
+            }
+        }
+        let compound_target_start_0 = compound_cursor_0;
+        crate::shared_typed_plans::projection_plan_1757e6aba4d0b231a9bdb6c637830d52e713a8b6f62300d7ec113edee39aecd9(projected, &mut compound_cursor_0)?;
+        projected = projected.get(compound_target_start_0..compound_cursor_0)?;
+        Some(projected)
+    }
+
+    #[inline(always)]
     pub(crate) fn projection_helper_dc8608cdd2148928f32892a9e2a3b6c1b530ca9c80c47bc5cc6f2a13eb342922(raw: &[u8]) -> Option<&[u8]> {
         let mut projected = raw;
         let mut compound_presence_0 = [0_u8; 32];
@@ -7331,6 +7154,90 @@ mod shared_typed_projection_helpers {
         }
         let compound_target_start_0 = compound_cursor_0;
         crate::shared_typed_plans::projection_plan_65d3da188a274daa63b0e8482a447cab6a99d0e44a2021664f13c3682cec543c(projected, &mut compound_cursor_0)?;
+        projected = projected.get(compound_target_start_0..compound_cursor_0)?;
+        Some(projected)
+    }
+
+    #[inline(always)]
+    pub(crate) fn projection_helper_dd105005f258d3e66f923440ba9fe991695872d8a05ed2a06a2196bd78ef9fd0(raw: &[u8]) -> Option<&[u8]> {
+        let mut projected = raw;
+        let mut compound_presence_0 = [0_u8; 32];
+        let mut compound_cursor_0 = 0usize;
+        let compound_map_len_0 = projection_take_compound_presence(projected, &mut compound_cursor_0, usize::try_from(4u32).ok()?, &mut compound_presence_0)?;
+        if !projection_compound_bit_set(&compound_presence_0[..compound_map_len_0], 14u32) {
+            return None;
+        }
+        for compound_bit_idx_0 in 0..14u32 {
+            if projection_compound_bit_set(&compound_presence_0[..compound_map_len_0], compound_bit_idx_0) {
+                match compound_bit_idx_0 {
+                    0u32 => crate::shared_typed_plans::projection_plan_a700a9696c3556bd8ced93598d58e2ccec7218e2f77291ae8cecda974edbaa90(projected, &mut compound_cursor_0)?,
+                    1u32 => crate::shared_typed_plans::projection_plan_ea6ac8c0df5c7123fe8ddcadaed1f9c69901abab72f31543fdf12ab3454a66c6(projected, &mut compound_cursor_0)?,
+                    2u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    3u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    4u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    5u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    6u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    7u32 => crate::shared_typed_plans::projection_plan_911ee5f6e83b88f1e152d99ac5d00bf07c046d5d2b646df27f7201a5dbaf532c(projected, &mut compound_cursor_0)?,
+                    8u32 => crate::shared_typed_plans::projection_plan_41fb9cd658d32ea8006af930f02e893af74410433038e245828070d8d5ad924f(projected, &mut compound_cursor_0)?,
+                    9u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    10u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    11u32 => crate::shared_typed_plans::projection_plan_66f7a05b551db47bfdb35d201b52da40a39e09fdb986d7693829f81f6d41ecdf(projected, &mut compound_cursor_0)?,
+                    12u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    13u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    _ => return None,
+                }
+            }
+        }
+        let compound_target_start_0 = compound_cursor_0;
+        crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?;
+        projected = projected.get(compound_target_start_0..compound_cursor_0)?;
+        Some(projected)
+    }
+
+    #[inline(always)]
+    pub(crate) fn projection_helper_dd39d3541c59727dca8117dad928c7a1c213bd016f38d1961ab806ce3dd7c9d9(raw: &[u8]) -> Option<&[u8]> {
+        let mut projected = raw;
+        let mut compound_presence_0 = [0_u8; 32];
+        let mut compound_cursor_0 = 0usize;
+        let compound_map_len_0 = projection_take_compound_presence(projected, &mut compound_cursor_0, usize::try_from(1u32).ok()?, &mut compound_presence_0)?;
+        if !projection_compound_bit_set(&compound_presence_0[..compound_map_len_0], 0u32) {
+            return None;
+        }
+        let compound_target_start_0 = compound_cursor_0;
+        crate::shared_typed_plans::projection_plan_911ee5f6e83b88f1e152d99ac5d00bf07c046d5d2b646df27f7201a5dbaf532c(projected, &mut compound_cursor_0)?;
+        projected = projected.get(compound_target_start_0..compound_cursor_0)?;
+        Some(projected)
+    }
+
+    #[inline(always)]
+    pub(crate) fn projection_helper_dd6d254eda703b98585a2a89e123b741eaf71bf7835c053df17f54465a03333e(raw: &[u8]) -> Option<&[u8]> {
+        let mut projected = raw;
+        let mut compound_presence_0 = [0_u8; 32];
+        let mut compound_cursor_0 = 0usize;
+        let compound_map_len_0 = projection_take_compound_presence(projected, &mut compound_cursor_0, usize::try_from(4u32).ok()?, &mut compound_presence_0)?;
+        if !projection_compound_bit_set(&compound_presence_0[..compound_map_len_0], 11u32) {
+            return None;
+        }
+        for compound_bit_idx_0 in 0..11u32 {
+            if projection_compound_bit_set(&compound_presence_0[..compound_map_len_0], compound_bit_idx_0) {
+                match compound_bit_idx_0 {
+                    0u32 => crate::shared_typed_plans::projection_plan_a700a9696c3556bd8ced93598d58e2ccec7218e2f77291ae8cecda974edbaa90(projected, &mut compound_cursor_0)?,
+                    1u32 => crate::shared_typed_plans::projection_plan_ea6ac8c0df5c7123fe8ddcadaed1f9c69901abab72f31543fdf12ab3454a66c6(projected, &mut compound_cursor_0)?,
+                    2u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    3u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    4u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    5u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    6u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    7u32 => crate::shared_typed_plans::projection_plan_911ee5f6e83b88f1e152d99ac5d00bf07c046d5d2b646df27f7201a5dbaf532c(projected, &mut compound_cursor_0)?,
+                    8u32 => crate::shared_typed_plans::projection_plan_41fb9cd658d32ea8006af930f02e893af74410433038e245828070d8d5ad924f(projected, &mut compound_cursor_0)?,
+                    9u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    10u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    _ => return None,
+                }
+            }
+        }
+        let compound_target_start_0 = compound_cursor_0;
+        crate::shared_typed_plans::projection_plan_66f7a05b551db47bfdb35d201b52da40a39e09fdb986d7693829f81f6d41ecdf(projected, &mut compound_cursor_0)?;
         projected = projected.get(compound_target_start_0..compound_cursor_0)?;
         Some(projected)
     }
@@ -7382,6 +7289,53 @@ mod shared_typed_projection_helpers {
         let compound_target_start_0 = compound_cursor_0;
         crate::shared_typed_plans::projection_plan_66f7a05b551db47bfdb35d201b52da40a39e09fdb986d7693829f81f6d41ecdf(projected, &mut compound_cursor_0)?;
         projected = projected.get(compound_target_start_0..compound_cursor_0)?;
+        Some(projected)
+    }
+
+    #[inline(always)]
+    pub(crate) fn projection_helper_df99ffb67d974c26b2e08f475452eebcdbce9d721e105059a00a3bdd44853483(raw: &[u8]) -> Option<&[u8]> {
+        let mut projected = raw;
+        let mut compound_presence_0 = [0_u8; 32];
+        let mut compound_cursor_0 = 0usize;
+        let compound_map_len_0 = projection_take_compound_presence(projected, &mut compound_cursor_0, usize::try_from(4u32).ok()?, &mut compound_presence_0)?;
+        if !projection_compound_bit_set(&compound_presence_0[..compound_map_len_0], 24u32) {
+            return None;
+        }
+        for compound_bit_idx_0 in 0..24u32 {
+            if projection_compound_bit_set(&compound_presence_0[..compound_map_len_0], compound_bit_idx_0) {
+                match compound_bit_idx_0 {
+                    0u32 => crate::shared_typed_plans::projection_plan_a700a9696c3556bd8ced93598d58e2ccec7218e2f77291ae8cecda974edbaa90(projected, &mut compound_cursor_0)?,
+                    1u32 => crate::shared_typed_plans::projection_plan_ea6ac8c0df5c7123fe8ddcadaed1f9c69901abab72f31543fdf12ab3454a66c6(projected, &mut compound_cursor_0)?,
+                    2u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    3u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    4u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    5u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    6u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    7u32 => crate::shared_typed_plans::projection_plan_911ee5f6e83b88f1e152d99ac5d00bf07c046d5d2b646df27f7201a5dbaf532c(projected, &mut compound_cursor_0)?,
+                    8u32 => crate::shared_typed_plans::projection_plan_41fb9cd658d32ea8006af930f02e893af74410433038e245828070d8d5ad924f(projected, &mut compound_cursor_0)?,
+                    9u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    10u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    11u32 => crate::shared_typed_plans::projection_plan_66f7a05b551db47bfdb35d201b52da40a39e09fdb986d7693829f81f6d41ecdf(projected, &mut compound_cursor_0)?,
+                    12u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    13u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    14u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    15u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    16u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    17u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    18u32 => crate::shared_typed_plans::projection_plan_65d3da188a274daa63b0e8482a447cab6a99d0e44a2021664f13c3682cec543c(projected, &mut compound_cursor_0)?,
+                    19u32 => crate::shared_typed_plans::projection_plan_1757e6aba4d0b231a9bdb6c637830d52e713a8b6f62300d7ec113edee39aecd9(projected, &mut compound_cursor_0)?,
+                    20u32 => crate::shared_typed_plans::projection_plan_65d3da188a274daa63b0e8482a447cab6a99d0e44a2021664f13c3682cec543c(projected, &mut compound_cursor_0)?,
+                    21u32 => crate::shared_typed_plans::projection_plan_ea6ac8c0df5c7123fe8ddcadaed1f9c69901abab72f31543fdf12ab3454a66c6(projected, &mut compound_cursor_0)?,
+                    22u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    23u32 => crate::shared_typed_plans::projection_plan_65d3da188a274daa63b0e8482a447cab6a99d0e44a2021664f13c3682cec543c(projected, &mut compound_cursor_0)?,
+                    _ => return None,
+                }
+            }
+        }
+        let compound_target_start_0 = compound_cursor_0;
+        crate::shared_typed_plans::projection_plan_47a658c1bc781b72cecfba14dab5d158af06d80165dad231f7453ba2fd0cc6af(projected, &mut compound_cursor_0)?;
+        projected = projected.get(compound_target_start_0..compound_cursor_0)?;
+        projected = projection_repetitive_regular_first(projected, usize::try_from(8u32).ok()?)?;
         Some(projected)
     }
 
@@ -7484,6 +7438,37 @@ mod shared_typed_projection_helpers {
         }
         let compound_target_start_0 = compound_cursor_0;
         crate::shared_typed_plans::projection_plan_65d3da188a274daa63b0e8482a447cab6a99d0e44a2021664f13c3682cec543c(projected, &mut compound_cursor_0)?;
+        projected = projected.get(compound_target_start_0..compound_cursor_0)?;
+        Some(projected)
+    }
+
+    #[inline(always)]
+    pub(crate) fn projection_helper_e770b5de46d21b27c546a19eb4eb68405087c4cf1e9eef8f37a28cf705d80772(raw: &[u8]) -> Option<&[u8]> {
+        let mut projected = raw;
+        let mut compound_presence_0 = [0_u8; 32];
+        let mut compound_cursor_0 = 0usize;
+        let compound_map_len_0 = projection_take_compound_presence(projected, &mut compound_cursor_0, usize::try_from(2u32).ok()?, &mut compound_presence_0)?;
+        if !projection_compound_bit_set(&compound_presence_0[..compound_map_len_0], 9u32) {
+            return None;
+        }
+        for compound_bit_idx_0 in 0..9u32 {
+            if projection_compound_bit_set(&compound_presence_0[..compound_map_len_0], compound_bit_idx_0) {
+                match compound_bit_idx_0 {
+                    0u32 => crate::shared_typed_plans::projection_plan_66f7a05b551db47bfdb35d201b52da40a39e09fdb986d7693829f81f6d41ecdf(projected, &mut compound_cursor_0)?,
+                    1u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    2u32 => crate::shared_typed_plans::projection_plan_84589ebeb4f4fd2f3b84cb0047400ab0776ad0322141507085862d907245330f(projected, &mut compound_cursor_0)?,
+                    3u32 => crate::shared_typed_plans::projection_plan_1757e6aba4d0b231a9bdb6c637830d52e713a8b6f62300d7ec113edee39aecd9(projected, &mut compound_cursor_0)?,
+                    4u32 => crate::shared_typed_plans::projection_plan_a700a9696c3556bd8ced93598d58e2ccec7218e2f77291ae8cecda974edbaa90(projected, &mut compound_cursor_0)?,
+                    5u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    6u32 => crate::shared_typed_plans::projection_plan_911ee5f6e83b88f1e152d99ac5d00bf07c046d5d2b646df27f7201a5dbaf532c(projected, &mut compound_cursor_0)?,
+                    7u32 => crate::shared_typed_plans::projection_plan_ea6ac8c0df5c7123fe8ddcadaed1f9c69901abab72f31543fdf12ab3454a66c6(projected, &mut compound_cursor_0)?,
+                    8u32 => crate::shared_typed_plans::projection_plan_cb6cd83be2d097b59160e31bbe94c6ce15526c23aaa3f2cae7e1f1f3321f3e92(projected, &mut compound_cursor_0)?,
+                    _ => return None,
+                }
+            }
+        }
+        let compound_target_start_0 = compound_cursor_0;
+        crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?;
         projected = projected.get(compound_target_start_0..compound_cursor_0)?;
         Some(projected)
     }
@@ -7634,6 +7619,31 @@ mod shared_typed_projection_helpers {
         }
         let compound_target_start_0 = compound_cursor_0;
         crate::shared_typed_plans::projection_plan_65d3da188a274daa63b0e8482a447cab6a99d0e44a2021664f13c3682cec543c(projected, &mut compound_cursor_0)?;
+        projected = projected.get(compound_target_start_0..compound_cursor_0)?;
+        Some(projected)
+    }
+
+    #[inline(always)]
+    pub(crate) fn projection_helper_eb00426b7e8f77641677963cb362d8ec70bf50bfe574a6a1a831c1e92d458032(raw: &[u8]) -> Option<&[u8]> {
+        let mut projected = raw;
+        let mut compound_presence_0 = [0_u8; 32];
+        let mut compound_cursor_0 = 0usize;
+        let compound_map_len_0 = projection_take_compound_presence(projected, &mut compound_cursor_0, usize::try_from(1u32).ok()?, &mut compound_presence_0)?;
+        if !projection_compound_bit_set(&compound_presence_0[..compound_map_len_0], 3u32) {
+            return None;
+        }
+        for compound_bit_idx_0 in 0..3u32 {
+            if projection_compound_bit_set(&compound_presence_0[..compound_map_len_0], compound_bit_idx_0) {
+                match compound_bit_idx_0 {
+                    0u32 => crate::shared_typed_plans::projection_plan_911ee5f6e83b88f1e152d99ac5d00bf07c046d5d2b646df27f7201a5dbaf532c(projected, &mut compound_cursor_0)?,
+                    1u32 => crate::shared_typed_plans::projection_plan_65d3da188a274daa63b0e8482a447cab6a99d0e44a2021664f13c3682cec543c(projected, &mut compound_cursor_0)?,
+                    2u32 => crate::shared_typed_plans::projection_plan_65d3da188a274daa63b0e8482a447cab6a99d0e44a2021664f13c3682cec543c(projected, &mut compound_cursor_0)?,
+                    _ => return None,
+                }
+            }
+        }
+        let compound_target_start_0 = compound_cursor_0;
+        crate::shared_typed_plans::projection_plan_a700a9696c3556bd8ced93598d58e2ccec7218e2f77291ae8cecda974edbaa90(projected, &mut compound_cursor_0)?;
         projected = projected.get(compound_target_start_0..compound_cursor_0)?;
         Some(projected)
     }
@@ -7793,6 +7803,37 @@ mod shared_typed_projection_helpers {
     }
 
     #[inline(always)]
+    pub(crate) fn projection_helper_f044adfc579f75cc3ff4a40552eb2d5ca4afa879a4436ad93300c34b59000742(raw: &[u8]) -> Option<&[u8]> {
+        let mut projected = raw;
+        let mut compound_presence_0 = [0_u8; 32];
+        let mut compound_cursor_0 = 0usize;
+        let compound_map_len_0 = projection_take_compound_presence(projected, &mut compound_cursor_0, usize::try_from(4u32).ok()?, &mut compound_presence_0)?;
+        if !projection_compound_bit_set(&compound_presence_0[..compound_map_len_0], 8u32) {
+            return None;
+        }
+        for compound_bit_idx_0 in 0..8u32 {
+            if projection_compound_bit_set(&compound_presence_0[..compound_map_len_0], compound_bit_idx_0) {
+                match compound_bit_idx_0 {
+                    0u32 => crate::shared_typed_plans::projection_plan_a700a9696c3556bd8ced93598d58e2ccec7218e2f77291ae8cecda974edbaa90(projected, &mut compound_cursor_0)?,
+                    1u32 => crate::shared_typed_plans::projection_plan_ea6ac8c0df5c7123fe8ddcadaed1f9c69901abab72f31543fdf12ab3454a66c6(projected, &mut compound_cursor_0)?,
+                    2u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    3u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    4u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    5u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    6u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    7u32 => crate::shared_typed_plans::projection_plan_911ee5f6e83b88f1e152d99ac5d00bf07c046d5d2b646df27f7201a5dbaf532c(projected, &mut compound_cursor_0)?,
+                    _ => return None,
+                }
+            }
+        }
+        let compound_target_start_0 = compound_cursor_0;
+        crate::shared_typed_plans::projection_plan_41fb9cd658d32ea8006af930f02e893af74410433038e245828070d8d5ad924f(projected, &mut compound_cursor_0)?;
+        projected = projected.get(compound_target_start_0..compound_cursor_0)?;
+        projected = projection_repetitive_regular_first(projected, usize::try_from(15u32).ok()?)?;
+        Some(projected)
+    }
+
+    #[inline(always)]
     pub(crate) fn projection_helper_f121a629a3d0abd1f1468799d5a3829b3a577aad556a32245bcd46d3969dadf3(raw: &[u8]) -> Option<&[u8]> {
         let mut projected = raw;
         let mut compound_presence_0 = [0_u8; 32];
@@ -7817,35 +7858,6 @@ mod shared_typed_projection_helpers {
         }
         let compound_target_start_0 = compound_cursor_0;
         crate::shared_typed_plans::projection_plan_cb6cd83be2d097b59160e31bbe94c6ce15526c23aaa3f2cae7e1f1f3321f3e92(projected, &mut compound_cursor_0)?;
-        projected = projected.get(compound_target_start_0..compound_cursor_0)?;
-        Some(projected)
-    }
-
-    #[inline(always)]
-    pub(crate) fn projection_helper_f28445cf8062adb99c7b9f98237d9e0208bdb6ea2fafad29dafd9d76cb34b7a4(raw: &[u8]) -> Option<&[u8]> {
-        let mut projected = raw;
-        let mut compound_presence_0 = [0_u8; 32];
-        let mut compound_cursor_0 = 0usize;
-        let compound_map_len_0 = projection_take_compound_presence(projected, &mut compound_cursor_0, usize::try_from(4u32).ok()?, &mut compound_presence_0)?;
-        if !projection_compound_bit_set(&compound_presence_0[..compound_map_len_0], 7u32) {
-            return None;
-        }
-        for compound_bit_idx_0 in 0..7u32 {
-            if projection_compound_bit_set(&compound_presence_0[..compound_map_len_0], compound_bit_idx_0) {
-                match compound_bit_idx_0 {
-                    0u32 => crate::shared_typed_plans::projection_plan_a700a9696c3556bd8ced93598d58e2ccec7218e2f77291ae8cecda974edbaa90(projected, &mut compound_cursor_0)?,
-                    1u32 => crate::shared_typed_plans::projection_plan_ea6ac8c0df5c7123fe8ddcadaed1f9c69901abab72f31543fdf12ab3454a66c6(projected, &mut compound_cursor_0)?,
-                    2u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    3u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    4u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    5u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    6u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    _ => return None,
-                }
-            }
-        }
-        let compound_target_start_0 = compound_cursor_0;
-        crate::shared_typed_plans::projection_plan_57f33a3f5798e8dc616438d89b5571d7705a844c61e4836b4316df20fc96fd08(projected, &mut compound_cursor_0)?;
         projected = projected.get(compound_target_start_0..compound_cursor_0)?;
         Some(projected)
     }
@@ -7890,50 +7902,6 @@ mod shared_typed_projection_helpers {
                     0u32 => crate::shared_typed_plans::projection_plan_65d3da188a274daa63b0e8482a447cab6a99d0e44a2021664f13c3682cec543c(projected, &mut compound_cursor_0)?,
                     1u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
                     2u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    _ => return None,
-                }
-            }
-        }
-        let compound_target_start_0 = compound_cursor_0;
-        crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?;
-        projected = projected.get(compound_target_start_0..compound_cursor_0)?;
-        Some(projected)
-    }
-
-    #[inline(always)]
-    pub(crate) fn projection_helper_f80302d28e52c3c9719e78bdb50567fd61d682d769f078e55079078f1336ee6c(raw: &[u8]) -> Option<&[u8]> {
-        let mut projected = raw;
-        let mut compound_presence_0 = [0_u8; 32];
-        let mut compound_cursor_0 = 0usize;
-        let compound_map_len_0 = projection_take_compound_presence(projected, &mut compound_cursor_0, usize::try_from(4u32).ok()?, &mut compound_presence_0)?;
-        if !projection_compound_bit_set(&compound_presence_0[..compound_map_len_0], 22u32) {
-            return None;
-        }
-        for compound_bit_idx_0 in 0..22u32 {
-            if projection_compound_bit_set(&compound_presence_0[..compound_map_len_0], compound_bit_idx_0) {
-                match compound_bit_idx_0 {
-                    0u32 => crate::shared_typed_plans::projection_plan_a700a9696c3556bd8ced93598d58e2ccec7218e2f77291ae8cecda974edbaa90(projected, &mut compound_cursor_0)?,
-                    1u32 => crate::shared_typed_plans::projection_plan_ea6ac8c0df5c7123fe8ddcadaed1f9c69901abab72f31543fdf12ab3454a66c6(projected, &mut compound_cursor_0)?,
-                    2u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    3u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    4u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    5u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    6u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    7u32 => crate::shared_typed_plans::projection_plan_57f33a3f5798e8dc616438d89b5571d7705a844c61e4836b4316df20fc96fd08(projected, &mut compound_cursor_0)?,
-                    8u32 => crate::shared_typed_plans::projection_plan_41fb9cd658d32ea8006af930f02e893af74410433038e245828070d8d5ad924f(projected, &mut compound_cursor_0)?,
-                    9u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    10u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    11u32 => crate::shared_typed_plans::projection_plan_66f7a05b551db47bfdb35d201b52da40a39e09fdb986d7693829f81f6d41ecdf(projected, &mut compound_cursor_0)?,
-                    12u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    13u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    14u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    15u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    16u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    17u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
-                    18u32 => crate::shared_typed_plans::projection_plan_65d3da188a274daa63b0e8482a447cab6a99d0e44a2021664f13c3682cec543c(projected, &mut compound_cursor_0)?,
-                    19u32 => crate::shared_typed_plans::projection_plan_1757e6aba4d0b231a9bdb6c637830d52e713a8b6f62300d7ec113edee39aecd9(projected, &mut compound_cursor_0)?,
-                    20u32 => crate::shared_typed_plans::projection_plan_65d3da188a274daa63b0e8482a447cab6a99d0e44a2021664f13c3682cec543c(projected, &mut compound_cursor_0)?,
-                    21u32 => crate::shared_typed_plans::projection_plan_ea6ac8c0df5c7123fe8ddcadaed1f9c69901abab72f31543fdf12ab3454a66c6(projected, &mut compound_cursor_0)?,
                     _ => return None,
                 }
             }
@@ -8058,6 +8026,38 @@ mod shared_typed_projection_helpers {
                     2u32 => crate::shared_typed_plans::projection_plan_65d3da188a274daa63b0e8482a447cab6a99d0e44a2021664f13c3682cec543c(projected, &mut compound_cursor_0)?,
                     3u32 => crate::shared_typed_plans::projection_plan_65d3da188a274daa63b0e8482a447cab6a99d0e44a2021664f13c3682cec543c(projected, &mut compound_cursor_0)?,
                     4u32 => crate::shared_typed_plans::projection_plan_65d3da188a274daa63b0e8482a447cab6a99d0e44a2021664f13c3682cec543c(projected, &mut compound_cursor_0)?,
+                    _ => return None,
+                }
+            }
+        }
+        let compound_target_start_0 = compound_cursor_0;
+        crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?;
+        projected = projected.get(compound_target_start_0..compound_cursor_0)?;
+        Some(projected)
+    }
+
+    #[inline(always)]
+    pub(crate) fn projection_helper_fe2120c6571a512c4e6d9f7392f9d5a6345a14e0b090f0da5d54cb114fd2ce03(raw: &[u8]) -> Option<&[u8]> {
+        let mut projected = raw;
+        let mut compound_presence_0 = [0_u8; 32];
+        let mut compound_cursor_0 = 0usize;
+        let compound_map_len_0 = projection_take_compound_presence(projected, &mut compound_cursor_0, usize::try_from(4u32).ok()?, &mut compound_presence_0)?;
+        if !projection_compound_bit_set(&compound_presence_0[..compound_map_len_0], 10u32) {
+            return None;
+        }
+        for compound_bit_idx_0 in 0..10u32 {
+            if projection_compound_bit_set(&compound_presence_0[..compound_map_len_0], compound_bit_idx_0) {
+                match compound_bit_idx_0 {
+                    0u32 => crate::shared_typed_plans::projection_plan_a700a9696c3556bd8ced93598d58e2ccec7218e2f77291ae8cecda974edbaa90(projected, &mut compound_cursor_0)?,
+                    1u32 => crate::shared_typed_plans::projection_plan_ea6ac8c0df5c7123fe8ddcadaed1f9c69901abab72f31543fdf12ab3454a66c6(projected, &mut compound_cursor_0)?,
+                    2u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    3u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    4u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    5u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    6u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
+                    7u32 => crate::shared_typed_plans::projection_plan_911ee5f6e83b88f1e152d99ac5d00bf07c046d5d2b646df27f7201a5dbaf532c(projected, &mut compound_cursor_0)?,
+                    8u32 => crate::shared_typed_plans::projection_plan_41fb9cd658d32ea8006af930f02e893af74410433038e245828070d8d5ad924f(projected, &mut compound_cursor_0)?,
+                    9u32 => crate::shared_typed_plans::projection_plan_363fde37eff4335008621f9ec6351a0b192a7f718613c257827b9ad19fe7e2d4(projected, &mut compound_cursor_0)?,
                     _ => return None,
                 }
             }

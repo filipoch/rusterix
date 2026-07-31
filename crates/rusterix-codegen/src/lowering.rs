@@ -5,7 +5,7 @@ use crate::discovery::schema_contract_for_profile;
 use crate::typed::{build_typed_ir_item, typed_doc_policy, typed_naming_policy};
 use crate::{
     CatalogueItem, EXPECTED_CAT_SCHEMA_ROOT_TAG, EXPECTED_REF_SCHEMA_ROOT_TAG,
-    FRN_MISSING_SENTINEL, FSPEC_DISPATCH_RUN_MAX_ENTRIES, Invocation, IrField,
+    FRN_MISSING_SENTINEL, FSPEC_DISPATCH_RUN_MAX_ENTRIES, FxExtent, Invocation, IrField,
     IrFspecDispatchInvalid, IrFspecDispatchRun, IrFspecRun, IrItem, IrUapCase, IrUapSelector,
     IrUapSelectorCase, LocalField, LoweredSpec, PlanAstCompoundSubitem, PlanAstOp, PlanAstProgram,
     RuleAnalysis, SymbolScope, TaggedNode, TypedIrItem, TypedIrSpec,
@@ -879,42 +879,136 @@ fn compile_plan_rule_node_ast(node: &Value, path: &str) -> Result<PlanAstProgram
             PlanAstOp::TakeN { n_bytes: fixed / 8 }
         }
         "Explicit" => PlanAstOp::TakeLen8,
-        "Extended" => {
-            let entries = as_array(tagged.contents, &format!("{path}.contents"))?;
-            if entries.is_empty() {
-                return Err(format!("{path}.contents: Extended has empty contents"));
-            }
-            let mut saw_shape_entry = false;
-            for (idx, entry) in entries.iter().enumerate() {
-                let entry_path = format!("{path}.contents[{idx}]");
-                if entry.is_null() {
-                    continue;
-                }
-                let entry_tag = expect_tagged(entry, &entry_path)?;
-                match entry_tag.tag {
-                    "Item" | "Spare" => {
-                        saw_shape_entry = true;
-                    }
-                    other => {
-                        return Err(format!(
-                            "{entry_path}.tag: unsupported Extended entry tag `{other}`"
-                        ));
-                    }
-                }
-            }
-            if !saw_shape_entry {
-                return Err(format!(
-                    "{path}.contents: Extended does not contain any Item/Spare entries"
-                ));
-            }
-            PlanAstOp::TakeFxChain { chunk_bytes: 1 }
-        }
+        "Extended" => compile_extended_plan_ast(tagged.contents, path)?,
         "Repetitive" => compile_repetitive_plan_ast(tagged.contents, &format!("{path}.contents"))?,
         "Compound" => compile_compound_plan_ast(tagged.contents, &format!("{path}.contents"))?,
         other => return Err(format!("{path}.tag: unsupported rule tag `{other}`")),
     };
 
     Ok(vec![op])
+}
+
+/// Lower an `Extended` variation into an FX-chain plan.
+///
+/// `null` entries mark FX bit positions: the field bits preceding a marker plus
+/// the marker itself form one group. Bits trailing the last marker form a final
+/// group that carries no FX bit and therefore ends the item.
+///
+/// The extension size is taken from the last *described* group. A spec that
+/// describes only one group says nothing about what a continuation looks like,
+/// so that case yields [`FxExtent::Undescribed`] for `specs/decode_overrides.toml`
+/// to resolve -- except for a one-octet first part, where one-octet extents are
+/// the universal convention in the published documents.
+fn compile_extended_plan_ast(contents: &Value, path: &str) -> Result<PlanAstOp, String> {
+    let entries = as_array(contents, &format!("{path}.contents"))?;
+    if entries.is_empty() {
+        return Err(format!("{path}.contents: Extended has empty contents"));
+    }
+
+    let mut group_bits = Vec::<u32>::new();
+    let mut trailing_bits: u32 = 0;
+    let mut pending_bits: u32 = 0;
+    let mut saw_shape_entry = false;
+
+    for (idx, entry) in entries.iter().enumerate() {
+        let entry_path = format!("{path}.contents[{idx}]");
+        if entry.is_null() {
+            group_bits.push(pending_bits.saturating_add(1));
+            pending_bits = 0;
+            continue;
+        }
+        let entry_tag = expect_tagged(entry, &entry_path)?;
+        match entry_tag.tag {
+            "Item" | "Spare" => {
+                saw_shape_entry = true;
+            }
+            other => {
+                return Err(format!(
+                    "{entry_path}.tag: unsupported Extended entry tag `{other}`"
+                ));
+            }
+        }
+        pending_bits = pending_bits.saturating_add(extended_entry_bit_size(entry, &entry_path)?);
+    }
+    trailing_bits = trailing_bits.saturating_add(pending_bits);
+
+    if !saw_shape_entry {
+        return Err(format!(
+            "{path}.contents: Extended does not contain any Item/Spare entries"
+        ));
+    }
+    if group_bits.is_empty() {
+        return Err(format!(
+            "{path}.contents: Extended describes no FX bit, so the item has no terminator"
+        ));
+    }
+
+    let group_bytes = group_bits
+        .iter()
+        .map(|bits| octet_aligned_bytes(*bits, path, "Extended group"))
+        .collect::<Result<Vec<u32>, String>>()?;
+    let first_bytes = group_bytes[0];
+
+    let extent = if trailing_bits > 0 {
+        if group_bytes.len() > 1 {
+            return Err(format!(
+                "{path}.contents: Extended mixes {} FX groups with a trailing group carrying no FX bit; unsupported shape",
+                group_bytes.len()
+            ));
+        }
+        FxExtent::Tail {
+            tail_bytes: octet_aligned_bytes(trailing_bits, path, "Extended trailing group")?,
+        }
+    } else if group_bytes.len() > 1 {
+        // An FX chain continues past the groups the spec spells out, so the
+        // extension has to be one repeating size. Every published shape is
+        // uniform (all one-octet) or a wider first part followed by one-octet
+        // extents; a spec whose extensions disagree cannot be expressed as
+        // `first + extent` and must not be silently reduced to its last group.
+        let extents = &group_bytes[1..];
+        let extent_bytes = extents[0];
+        if extents.iter().any(|bytes| *bytes != extent_bytes) {
+            return Err(format!(
+                "{path}.contents: Extended extension groups differ in size ({extents:?} octets); \
+                 an FX chain repeats one extent, so this shape is unsupported"
+            ));
+        }
+        FxExtent::Repeat { extent_bytes }
+    } else if first_bytes == 1 {
+        // A single one-octet group. The spec does not describe the extension,
+        // but every published document makes it one octet, so carry that as a
+        // default an override can still correct rather than as a described fact.
+        FxExtent::InferredRepeat { extent_bytes: 1 }
+    } else {
+        FxExtent::Undescribed
+    };
+
+    Ok(PlanAstOp::TakeFxChain {
+        first_bytes,
+        extent,
+    })
+}
+
+fn extended_entry_bit_size(entry: &Value, entry_path: &str) -> Result<u32, String> {
+    let tagged = expect_tagged(entry, entry_path)?;
+    if tagged.tag == "Spare" {
+        return as_u32(tagged.contents, &format!("{entry_path}.contents"));
+    }
+    let contents = as_object(tagged.contents, &format!("{entry_path}.contents"))?;
+    let rule = required_value(contents, "rule", &format!("{entry_path}.contents.rule"))?;
+    let inner = context_free_inner(rule, &format!("{entry_path}.contents.rule"))?;
+    analyze_rule_node(inner, "", &format!("{entry_path}.contents.rule.contents"))?
+        .fixed_bits
+        .ok_or_else(|| format!("{entry_path}.contents.rule: Extended entries must be fixed-size"))
+}
+
+fn octet_aligned_bytes(bits: u32, path: &str, label: &str) -> Result<u32, String> {
+    if bits == 0 || !bits.is_multiple_of(8) {
+        return Err(format!(
+            "{path}.contents: {label} spans {bits} bits, which is not a positive whole number of octets"
+        ));
+    }
+    Ok(bits / 8)
 }
 
 fn compile_repetitive_plan_ast(contents: &Value, path: &str) -> Result<PlanAstOp, String> {
@@ -977,7 +1071,12 @@ fn compile_repetitive_plan_ast(contents: &Value, path: &str) -> Result<PlanAstOp
                     "{path}.variation: repetitive-fx chunk size must be at least 1 byte"
                 ));
             }
-            Ok(PlanAstOp::TakeFxChain { chunk_bytes })
+            Ok(PlanAstOp::TakeFxChain {
+                first_bytes: chunk_bytes,
+                extent: FxExtent::Repeat {
+                    extent_bytes: chunk_bytes,
+                },
+            })
         }
         other => Err(format!(
             "{path}.type.tag: unsupported Repetitive type tag `{other}`"

@@ -1,0 +1,85 @@
+# Decode-structure overrides for codegen.
+#
+# Status:
+# - active policy source for FX extent sizing
+# - consumed by `rusterix-codegen`
+#
+# Why this file exists:
+# - An `Extended` variation in the `.ast.json` schema is a flat list of fields
+#   with `null` marking each FX bit. It can express the groups the standard
+#   *describes*, but not the size of the extension consumed when FX is set past
+#   the last described group.
+# - For most items that is harmless: a one-octet first part implies one-octet
+#   extents, which is what every such item in the published documents specifies.
+# - It is not harmless when the first part is longer than one octet, because the
+#   documents disagree with each other. I008/100 and I032/050 have byte-identical
+#   `.ast.json` shapes (a single three-octet group ending in FX) yet extend by
+#   one octet and three octets respectively. That fact exists only in the prose
+#   of the standard, so it is recorded here.
+#
+# Codegen fails when an item needs an extent size that is neither described in
+# the spec nor supplied here, rather than guessing one. Adding a new spec whose
+# Extended item has a multi-octet first part therefore requires reading the
+# document and adding a rule below.
+#
+# Matching rules:
+# - `profile + category + frn` identifies the item
+# - `edition` narrows a rule to one edition. Omit it and the rule covers every
+#   edition of that category, which is right while the documents agree. Reach
+#   for it when they do not: when one edition revises the extension width, or
+#   when a later edition describes an extension its predecessor left out (an
+#   unscoped rule would then be reported as unnecessary against that edition).
+# - two rules that could both claim one item are rejected rather than resolved
+#   by precedence, so an unscoped rule cannot coexist with an edition-scoped one
+#   for the same FRN — list every edition explicitly instead
+# - `item` acts as a readability guard and must agree with the matched FRN
+# - a rule that matches no generated item is an error on all-category runs
+#
+# Allowed match keys:
+# - `profile = "cat" | "ref"`
+# - `category = <u8>`
+# - `edition = "1.3"`  optional; `major.minor`
+# - `frn = <u16>`
+# - `item = "100"`
+#
+# Allowed action keys:
+# - `fx_extent_bytes = <u32>`  octets consumed per extension while FX stays set
+#
+# Provenance keys (documentation only, not part of the match or the action):
+# - `source = "..."`  what the standard says, quoted
+# - `note = "..."`    reasoning where the standard does not state it outright
+
+[[rule]]
+match = { profile = "cat", category = 8, frn = 9, item = "100" }
+fx_extent_bytes = 1
+source = """
+EUROCONTROL-SPEC-0149-3 (ASTERIX Part 3, Category 008), ed. 1.2 section 4.2.10 \
+and ed. 1.3 section 5.2.10, Data Item I008/100 Processing Status: "Variable \
+length Data Item comprising a first part of three-octets, followed by one-octet \
+extents as necessary."\
+"""
+
+[[rule]]
+match = { profile = "cat", category = 9, frn = 7, item = "080" }
+fx_extent_bytes = 1
+source = """
+SUR.ET1.ST05.2000-STD-26-01 (ASTERIX Part 26, Category 009) ed. 2.1, Data Item \
+I009/080 Processing Status: "Variable length Data Item", first part of three \
+octets, bit-1 (FX) = 1 meaning "Extension into first extent".\
+"""
+note = """
+The CAT009 document states that an extension exists but never gives its size or \
+its field layout. One octet is inferred from I008/100, which carries the \
+identical f/R/Q first part and does state one-octet extents. Revisit if a \
+capture is ever seen with FX set on this item.\
+"""
+
+[[rule]]
+match = { profile = "cat", category = 32, frn = 7, item = "050" }
+fx_extent_bytes = 3
+source = """
+EUROCONTROL ASTERIX Part 29 (Category 032) ed. 1.2 section 5.2.8, Data Item \
+I032/050 Composed Track Number: "Extendible data item, comprising a first part \
+of three octets (Master Track Number), followed by three-octet extensions \
+(Slave Tracks Numbers)."\
+"""

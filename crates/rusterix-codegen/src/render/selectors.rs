@@ -192,9 +192,11 @@ fn selector_item_source(lowered: &LoweredSpec, item: &TypedIrItem) -> Option<Sel
         [PlanAstOp::TakeRep8 { elem_bytes }] => Some(SelectorBitSource::RepetitiveRegularFirst {
             elem_bytes: *elem_bytes,
         }),
-        [PlanAstOp::TakeFxChain { chunk_bytes }] => Some(SelectorBitSource::RepetitiveFxFirst {
-            chunk_bytes: *chunk_bytes,
-        }),
+        [PlanAstOp::TakeFxChain { first_bytes, .. }] => {
+            Some(SelectorBitSource::RepetitiveFxFirst {
+                chunk_bytes: *first_bytes,
+            })
+        }
         _ => None,
     }
 }
