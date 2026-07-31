@@ -963,7 +963,7 @@ pub const SELECTOR_ENTRY_SIGNEDNESS: &[&str] = &[
     "unknown",
     "unknown",
     "unsigned",
-    "unknown",
+    "unsigned",
     "unknown",
     "unknown",
     "unknown",
@@ -975,10 +975,10 @@ pub const SELECTOR_ENTRY_SIGNEDNESS: &[&str] = &[
     "unsigned",
     "unsigned",
     "unsigned",
-    "unknown",
-    "unknown",
-    "unknown",
-    "unknown",
+    "unsigned",
+    "unsigned",
+    "unsigned",
+    "unsigned",
     "signed",
     "signed",
     "unsigned",
@@ -1258,7 +1258,7 @@ pub const SELECTOR_ENTRY_SCALE: &[f64] = &[
 ];
 
 pub const SELECTOR_ENTRY_CONSTRAINTS: &[u16] = &[
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 
     0, 1, 1, 1, 1, 1, 0, 0, 0, 0, 2, 2, 1, 1, 0, 1, 
     1, 0, 2, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 2, 
     2, 1, 1, 0, 1, 1, 0, 0, 0, 0, 0, 2, 2, 1, 1, 0, 

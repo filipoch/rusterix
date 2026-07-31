@@ -2731,6 +2731,7 @@ pub mod spec {
         #[doc = "allow the receiver to easily identify and discard duplicate messages."]
         #[doc = "2. It is not required that Message Identification Numbers be assigned in"]
         #[doc = "ascending order by time of message transmission."]
+        #[doc = "Signedness: Unsigned."]
         pub fn i200(&self) -> Option<u32> {
             bits_to_u64(self.raw, 0u16, 24u16).and_then(|value| u32::try_from(value).ok())
         }
@@ -3337,6 +3338,7 @@ pub mod spec {
         }
     
         #[doc = "Counter Value"]
+        #[doc = "Signedness: Unsigned."]
         pub fn count(&self) -> Option<u32> {
             self.count_bits().and_then(|bits| bits_to_u64(bits.bytes(), bits.bit_offset(), bits.bit_len())).and_then(|value| u32::try_from(value).ok())
         }

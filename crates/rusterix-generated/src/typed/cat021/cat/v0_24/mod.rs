@@ -6834,6 +6834,8 @@ pub mod spec {
         }
     
         #[doc = "Turbulence"]
+        #[doc = "Signedness: Unsigned."]
+        #[doc = "Constraint count: 2."]
         pub fn trb(&self) -> Option<u8> {
             self.trb_bits().and_then(|bits| bits_to_u64(bits.bytes(), bits.bit_offset(), bits.bit_len())).and_then(|value| u8::try_from(value).ok())
         }

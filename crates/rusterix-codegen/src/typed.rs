@@ -777,7 +777,12 @@ fn extract_quantity_meta_from_element(
             ..TypedQuantityMeta::default()
         });
     }
-    if content_tagged.tag != "ContentQuantity" {
+    // `ContentInteger` carries signedness and constraints just like
+    // `ContentQuantity`; it simply has no unit or LSB scale. Skipping it here
+    // used to drop the sign, so two's complement fields decoded as large
+    // positive numbers.
+    let is_quantity = content_tagged.tag == "ContentQuantity";
+    if !is_quantity && content_tagged.tag != "ContentInteger" {
         return Ok(TypedQuantityMeta::default());
     }
 
@@ -785,23 +790,32 @@ fn extract_quantity_meta_from_element(
         content_tagged.contents,
         &format!("{path}.rule.contents.contents"),
     )?;
-    let unit = quantity_obj
-        .get("unit")
-        .map(|value| {
-            value
-                .as_str()
-                .map(str::to_string)
-                .ok_or_else(|| format!("{path}.rule.contents.contents.unit: expected JSON string"))
-        })
-        .transpose()?;
-    let lsb = quantity_obj
-        .get("lsb")
-        .map(|value| {
-            serde_json::to_string(value).map_err(|err| {
-                format!("{path}.rule.contents.contents.lsb: failed to serialize metadata: {err}")
+    let unit = if is_quantity {
+        quantity_obj
+            .get("unit")
+            .map(|value| {
+                value.as_str().map(str::to_string).ok_or_else(|| {
+                    format!("{path}.rule.contents.contents.unit: expected JSON string")
+                })
             })
-        })
-        .transpose()?;
+            .transpose()?
+    } else {
+        None
+    };
+    let lsb = if is_quantity {
+        quantity_obj
+            .get("lsb")
+            .map(|value| {
+                serde_json::to_string(value).map_err(|err| {
+                    format!(
+                        "{path}.rule.contents.contents.lsb: failed to serialize metadata: {err}"
+                    )
+                })
+            })
+            .transpose()?
+    } else {
+        None
+    };
     let signedness = quantity_obj
         .get("signedness")
         .map(|value| {

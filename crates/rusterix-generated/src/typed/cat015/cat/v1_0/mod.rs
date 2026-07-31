@@ -5187,6 +5187,8 @@ pub mod spec {
         #[doc = "Note 2: The track number is allocated by the system."]
         #[doc = "Note 3: The track number value shall be formatted as binary"]
         #[doc = "unsigned integers."]
+        #[doc = "Signedness: Unsigned."]
+        #[doc = "Constraint count: 1."]
         pub fn i161(&self) -> Option<u16> {
             bits_to_u64(self.raw, 0u16, 16u16).and_then(|value| u16::try_from(value).ok())
         }
@@ -5543,6 +5545,7 @@ pub mod spec {
         }
     
         #[doc = "Classification"]
+        #[doc = "Signedness: Unsigned."]
         pub fn cls(&self) -> Option<u16> {
             self.cls_bits().and_then(|bits| bits_to_u64(bits.bytes(), bits.bit_offset(), bits.bit_len())).and_then(|value| u16::try_from(value).ok())
         }
@@ -5558,6 +5561,7 @@ pub mod spec {
         }
     
         #[doc = "Probability"]
+        #[doc = "Signedness: Unsigned."]
         pub fn prb(&self) -> Option<u8> {
             self.prb_bits().and_then(|bits| bits_to_u64(bits.bytes(), bits.bit_offset(), bits.bit_len())).and_then(|value| u8::try_from(value).ok())
         }
@@ -5609,6 +5613,7 @@ pub mod spec {
         }
     
         #[doc = "Pair Identifier"]
+        #[doc = "Signedness: Unsigned."]
         pub fn pid(&self) -> Option<u16> {
             bits_to_u64(self.raw, 0u16, 16u16).and_then(|value| u16::try_from(value).ok())
         }
@@ -5624,6 +5629,7 @@ pub mod spec {
         }
     
         #[doc = "Observation Number"]
+        #[doc = "Signedness: Unsigned."]
         pub fn on(&self) -> Option<u32> {
             bits_to_u64(self.raw, 16u16, 24u16).and_then(|value| u32::try_from(value).ok())
         }

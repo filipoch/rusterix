@@ -2954,6 +2954,7 @@ pub mod spec {
         }
     
         #[doc = "No documentation available for I070[].COUNTER."]
+        #[doc = "Signedness: Unsigned."]
         pub fn counter(&self) -> Option<u16> {
             self.counter_bits().and_then(|bits| bits_to_u64(bits.bytes(), bits.bit_offset(), bits.bit_len())).and_then(|value| u16::try_from(value).ok())
         }

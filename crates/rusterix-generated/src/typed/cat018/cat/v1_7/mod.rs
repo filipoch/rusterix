@@ -6935,6 +6935,7 @@ pub mod spec {
         #[doc = "Packet Number"]
         #[doc = ""]
         #[doc = "Definition: Number used to correlate an uplink packet request and its associated acknowledgement."]
+        #[doc = "Signedness: Unsigned."]
         pub fn i016(&self) -> Option<u32> {
             bits_to_u64(self.raw, 0u16, 32u16).and_then(|value| u32::try_from(value).ok())
         }
@@ -7003,6 +7004,7 @@ pub mod spec {
         #[doc = "Packet Number List"]
         #[doc = ""]
         #[doc = "Definition: List of numbers used to correlate an uplink packet request and their associated acknowledgements"]
+        #[doc = "Signedness: Unsigned."]
         pub fn i017(&self) -> Option<u32> {
             self.i017_bits().and_then(|bits| bits_to_u64(bits.bytes(), bits.bit_offset(), bits.bit_len())).and_then(|value| u32::try_from(value).ok())
         }
@@ -7043,6 +7045,7 @@ pub mod spec {
         }
     
         #[doc = "Mode S Packet Internal Priority"]
+        #[doc = "Signedness: Unsigned."]
         pub fn pr(&self) -> Option<u8> {
             bits_to_u64(self.raw, 1u16, 5u16).and_then(|value| u8::try_from(value).ok())
         }
@@ -7155,6 +7158,7 @@ pub mod spec {
         }
     
         #[doc = "GICB Priority"]
+        #[doc = "Signedness: Unsigned."]
         pub fn priority(&self) -> Option<u8> {
             bits_to_u64(self.raw, 0u16, 5u16).and_then(|value| u8::try_from(value).ok())
         }
@@ -7253,6 +7257,7 @@ pub mod spec {
         #[doc = ""]
         #[doc = "Definition: Number used to correlate subsequent GICB messages (i.e. responses"]
         #[doc = "and acknowledgements) with the original GICB request."]
+        #[doc = "Signedness: Unsigned."]
         pub fn i025(&self) -> Option<u32> {
             bits_to_u64(self.raw, 0u16, 32u16).and_then(|value| u32::try_from(value).ok())
         }
@@ -7991,6 +7996,7 @@ pub mod spec {
         #[doc = "Broadcast Number"]
         #[doc = ""]
         #[doc = "Definition: Number used to correlate an uplink broadcast request and its associated acknowledgement."]
+        #[doc = "Signedness: Unsigned."]
         pub fn i020(&self) -> Option<u32> {
             bits_to_u64(self.raw, 0u16, 32u16).and_then(|value| u32::try_from(value).ok())
         }
@@ -8026,6 +8032,7 @@ pub mod spec {
         }
     
         #[doc = "Priority"]
+        #[doc = "Signedness: Unsigned."]
         pub fn priority(&self) -> Option<u8> {
             bits_to_u64(self.raw, 0u16, 4u16).and_then(|value| u8::try_from(value).ok())
         }
@@ -8036,6 +8043,7 @@ pub mod spec {
         }
     
         #[doc = "Power"]
+        #[doc = "Signedness: Unsigned."]
         pub fn power(&self) -> Option<u8> {
             bits_to_u64(self.raw, 4u16, 4u16).and_then(|value| u8::try_from(value).ok())
         }

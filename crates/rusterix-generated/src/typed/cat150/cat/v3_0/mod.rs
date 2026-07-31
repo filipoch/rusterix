@@ -6410,6 +6410,7 @@ pub mod spec {
         #[doc = ""]
         #[doc = "Remark: Note:"]
         #[doc = "The maximum number of active plans is fixed and, at present, set to 302."]
+        #[doc = "Signedness: Unsigned."]
         pub fn i220(&self) -> Option<u16> {
             bits_to_u64(self.raw, 0u16, 16u16).and_then(|value| u16::try_from(value).ok())
         }
@@ -6449,6 +6450,7 @@ pub mod spec {
         #[doc = "Remark: Note:"]
         #[doc = "The number of extracted plans should be equal to the number of plans received between the start of"]
         #[doc = "cycle and end of cycle messages."]
+        #[doc = "Signedness: Unsigned."]
         pub fn i230(&self) -> Option<u16> {
             bits_to_u64(self.raw, 0u16, 16u16).and_then(|value| u16::try_from(value).ok())
         }

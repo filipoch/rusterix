@@ -2080,6 +2080,7 @@ pub mod spec {
         #[doc = "Definition: A number indicating the completion of a service for that batch of track"]
         #[doc = "data, from 0 to N-1, N being the number of batches used to make"]
         #[doc = "one complete processing cycle."]
+        #[doc = "Signedness: Unsigned."]
         pub fn i020(&self) -> Option<u8> {
             bits_to_u64(self.raw, 0u16, 8u16).and_then(|value| u8::try_from(value).ok())
         }

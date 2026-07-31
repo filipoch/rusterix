@@ -2956,6 +2956,7 @@ pub mod spec {
         #[doc = "Remark: Note:"]
         #[doc = "- The Message Sequence Identifier is used by the receiving application"]
         #[doc = "to detect lost messages."]
+        #[doc = "Signedness: Unsigned."]
         pub fn i020(&self) -> Option<u32> {
             bits_to_u64(self.raw, 0u16, 32u16).and_then(|value| u32::try_from(value).ok())
         }
@@ -3082,6 +3083,7 @@ pub mod spec {
         }
     
         #[doc = "Starting Range of the Cells Group, Expressed in Number of Cells"]
+        #[doc = "Signedness: Unsigned."]
         pub fn startrg(&self) -> Option<u32> {
             bits_to_u64(self.raw, 32u16, 32u16).and_then(|value| u32::try_from(value).ok())
         }
@@ -3153,6 +3155,7 @@ pub mod spec {
         }
     
         #[doc = "Starting Range of the Cells Group, Expressed in Number of Cells"]
+        #[doc = "Signedness: Unsigned."]
         pub fn startrg(&self) -> Option<u32> {
             bits_to_u64(self.raw, 32u16, 32u16).and_then(|value| u32::try_from(value).ok())
         }
@@ -3254,6 +3257,7 @@ pub mod spec {
         }
     
         #[doc = "Number of 'valid' Octets"]
+        #[doc = "Signedness: Unsigned."]
         pub fn nbvb(&self) -> Option<u16> {
             bits_to_u64(self.raw, 0u16, 16u16).and_then(|value| u16::try_from(value).ok())
         }
@@ -3269,6 +3273,7 @@ pub mod spec {
         }
     
         #[doc = "Number of 'valid' Cells"]
+        #[doc = "Signedness: Unsigned."]
         pub fn nbcells(&self) -> Option<u32> {
             bits_to_u64(self.raw, 16u16, 24u16).and_then(|value| u32::try_from(value).ok())
         }

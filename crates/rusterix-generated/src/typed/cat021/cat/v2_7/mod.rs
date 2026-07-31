@@ -9028,6 +9028,7 @@ pub mod spec {
         #[doc = "correction can be found in EUROCAE ED-102B/RTCA DO-260C"]
         #[doc = "[11], Appendix I “Extended Squitter Enhanced Reception"]
         #[doc = "Techniques”."]
+        #[doc = "Signedness: Unsigned."]
         pub fn val(&self) -> Option<u8> {
             self.val_bits().and_then(|bits| bits_to_u64(bits.bytes(), bits.bit_offset(), bits.bit_len())).and_then(|value| u8::try_from(value).ok())
         }
@@ -9056,6 +9057,7 @@ pub mod spec {
         #[doc = "applied for error correction can be found in EUROCAE ED-"]
         #[doc = "102B/RTCA DO-260C [11], Appendix I “Extended Squitter"]
         #[doc = "Enhanced Reception Techniques”."]
+        #[doc = "Signedness: Unsigned."]
         pub fn val_2(&self) -> Option<u8> {
             self.val_2_bits().and_then(|bits| bits_to_u64(bits.bytes(), bits.bit_offset(), bits.bit_len())).and_then(|value| u8::try_from(value).ok())
         }
@@ -10919,6 +10921,8 @@ pub mod spec {
         }
     
         #[doc = "Turbulence"]
+        #[doc = "Signedness: Unsigned."]
+        #[doc = "Constraint count: 2."]
         pub fn trb(&self) -> Option<u8> {
             self.trb_bits().and_then(|bits| bits_to_u64(bits.bytes(), bits.bit_offset(), bits.bit_len())).and_then(|value| u8::try_from(value).ok())
         }

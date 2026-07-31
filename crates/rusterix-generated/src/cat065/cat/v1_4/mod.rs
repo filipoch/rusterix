@@ -238,7 +238,7 @@ pub const SELECTOR_ENTRY_SIGNEDNESS: &[&str] = &[
     "unknown",
     "unknown",
     "unsigned",
-    "unknown",
+    "unsigned",
     "unknown",
     "unknown",
     "unknown",

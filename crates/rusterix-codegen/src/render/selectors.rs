@@ -252,7 +252,11 @@ fn selector_encoding_kind(field: &TypedIrField, bit_len_hint: u16) -> &'static s
         return "hex";
     }
 
-    if bit_len_hint == 1 {
+    // A lone bit is a flag, unless the spec calls it signed — then it is a
+    // one-bit two's complement value holding 0 or -1, and rendering it as
+    // true/false would lose the sign. No published spec has one; the ordering
+    // is here so that if one appears it does not decode as a flag.
+    if bit_len_hint == 1 && field.quantity.signedness.as_deref() != Some("Signed") {
         return "bool";
     }
 

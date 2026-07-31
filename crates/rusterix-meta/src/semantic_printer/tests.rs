@@ -568,3 +568,61 @@ fn bds_text_expansion_avoids_summary_duplication_when_explicit_fields_exist() {
     assert!(!rendered.contains("heading_deg="));
     assert!(rendered.contains("HDG_STATUS (Heading Status): 1 Valid"));
 }
+
+/// Two's complement fields must decode negative, not as large positives.
+///
+/// I008/036's X and Y are `ContentInteger` with `Signed` signedness. Codegen
+/// used to read signedness only from `ContentQuantity`, so the sign was dropped
+/// and 0xFF read as 255 instead of -1.
+#[test]
+fn semantic_record_printer_decodes_signed_integer_fields_as_two_complement() {
+    let meta = MetaRegistry::from_generated(&REGISTRY).expect("meta registry should build");
+    let binding = meta
+        .resolve_binding_token("CAT008@1.3")
+        .expect("CAT008@1.3 binding should exist");
+    let printer = SemanticRecordPrinter::for_binding(&meta, binding).expect("printer should build");
+
+    let runtime = RuntimeRegistry::new(&REGISTRY);
+    let decoder = runtime
+        .decoder(Binding::new(8, Edition::new(1, 3)))
+        .expect("runtime decoder should bind");
+
+    // One I036 vector per case: X, Y, LENGTH.
+    let cases: [([u8; 3], i64, i64, i64); 4] = [
+        ([0xFF, 0x80, 0x7F], -1, -128, 127),
+        ([0x7F, 0x01, 0x02], 127, 1, 2),
+        ([0x80, 0xFF, 0x01], -128, -1, 1),
+        ([0x29, 0xEE, 0x01], 41, -18, 1), // element 0 of the captured record
+    ];
+
+    for (bytes, want_x, want_y, want_len) in cases {
+        let mut block = vec![0x08, 0x00, 0x00, 0xF0, 0x30, 0x83, 0x02, 0x18, 1];
+        block.extend_from_slice(&bytes);
+        let len = u16::try_from(block.len()).expect("test block fits u16");
+        block[1..3].copy_from_slice(&len.to_be_bytes());
+
+        let rendered = printer
+            .decode_block(&decoder, &block, None)
+            .expect("decode_block should succeed");
+        let fields = rendered.records()[0]
+            .items
+            .get("I036")
+            .expect("I036 should be projected");
+        let value_of = |name: &str| {
+            let field = fields
+                .iter()
+                .find(|field| field.field == name)
+                .unwrap_or_else(|| panic!("{name} should be projected"));
+            format!("{:?}", field.value)
+        };
+
+        assert_eq!(value_of("X"), format!("Int({want_x})"), "X of {bytes:02X?}");
+        assert_eq!(value_of("Y"), format!("Int({want_y})"), "Y of {bytes:02X?}");
+        // LENGTH is unsigned and must be unaffected.
+        assert_eq!(
+            value_of("LENGTH"),
+            format!("Int({want_len})"),
+            "LENGTH of {bytes:02X?}"
+        );
+    }
+}

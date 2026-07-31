@@ -3942,6 +3942,7 @@ pub mod spec {
         #[doc = "corresponds to the FPPS one."]
         #[doc = "3. In case of message originating from an SDPS, the User Number"]
         #[doc = "corresponds to the SDPS unit receiving the Miniplan."]
+        #[doc = "Signedness: Unsigned."]
         pub fn i015(&self) -> Option<u16> {
             bits_to_u64(self.raw, 0u16, 16u16).and_then(|value| u16::try_from(value).ok())
         }
@@ -4150,6 +4151,7 @@ pub mod spec {
         #[doc = "Track Number"]
         #[doc = ""]
         #[doc = "Definition: Identification of a track (track number)"]
+        #[doc = "Signedness: Unsigned."]
         pub fn i040(&self) -> Option<u16> {
             bits_to_u64(self.raw, 0u16, 16u16).and_then(|value| u16::try_from(value).ok())
         }
@@ -4193,6 +4195,7 @@ pub mod spec {
         }
     
         #[doc = "System Unit Identification"]
+        #[doc = "Signedness: Unsigned."]
         pub fn sui(&self) -> Option<u8> {
             self.sui_bits().and_then(|bits| bits_to_u64(bits.bytes(), bits.bit_offset(), bits.bit_len())).and_then(|value| u8::try_from(value).ok())
         }
@@ -4208,6 +4211,7 @@ pub mod spec {
         }
     
         #[doc = "System Track Number"]
+        #[doc = "Signedness: Unsigned."]
         pub fn stn(&self) -> Option<u16> {
             self.stn_bits().and_then(|bits| bits_to_u64(bits.bytes(), bits.bit_offset(), bits.bit_len())).and_then(|value| u16::try_from(value).ok())
         }
@@ -4318,6 +4322,7 @@ pub mod spec {
         #[doc = ""]
         #[doc = "Definition: The Plan Number is an integer value representing a unique reference to a"]
         #[doc = "Flight-plan record within a particular FPPS."]
+        #[doc = "Signedness: Unsigned."]
         pub fn i410(&self) -> Option<u16> {
             bits_to_u64(self.raw, 0u16, 16u16).and_then(|value| u16::try_from(value).ok())
         }
@@ -4804,6 +4809,8 @@ pub mod spec {
         }
     
         #[doc = "No documentation available for I500.IFI.NBR."]
+        #[doc = "Signedness: Unsigned."]
+        #[doc = "Constraint count: 2."]
         pub fn nbr(&self) -> Option<u32> {
             self.nbr_bits().and_then(|bits| bits_to_u64(bits.bytes(), bits.bit_offset(), bits.bit_len())).and_then(|value| u32::try_from(value).ok())
         }
@@ -4899,6 +4906,8 @@ pub mod spec {
         }
     
         #[doc = "No documentation available for I500.TOD[].HOR."]
+        #[doc = "Signedness: Unsigned."]
+        #[doc = "Constraint count: 2."]
         pub fn hor(&self) -> Option<u8> {
             self.hor_bits().and_then(|bits| bits_to_u64(bits.bytes(), bits.bit_offset(), bits.bit_len())).and_then(|value| u8::try_from(value).ok())
         }
@@ -4909,6 +4918,8 @@ pub mod spec {
         }
     
         #[doc = "No documentation available for I500.TOD[].MIN."]
+        #[doc = "Signedness: Unsigned."]
+        #[doc = "Constraint count: 2."]
         pub fn min(&self) -> Option<u8> {
             self.min_bits().and_then(|bits| bits_to_u64(bits.bytes(), bits.bit_offset(), bits.bit_len())).and_then(|value| u8::try_from(value).ok())
         }
@@ -4929,6 +4940,8 @@ pub mod spec {
         }
     
         #[doc = "No documentation available for I500.TOD[].SEC."]
+        #[doc = "Signedness: Unsigned."]
+        #[doc = "Constraint count: 2."]
         pub fn sec(&self) -> Option<u8> {
             self.sec_bits().and_then(|bits| bits_to_u64(bits.bytes(), bits.bit_offset(), bits.bit_len())).and_then(|value| u8::try_from(value).ok())
         }

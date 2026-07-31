@@ -1472,6 +1472,7 @@ pub mod spec {
         }
     
         #[doc = "Category"]
+        #[doc = "Signedness: Unsigned."]
         pub fn cat(&self) -> Option<u8> {
             self.cat_bits().and_then(|bits| bits_to_u64(bits.bytes(), bits.bit_offset(), bits.bit_len())).and_then(|value| u8::try_from(value).ok())
         }
@@ -1487,6 +1488,7 @@ pub mod spec {
         }
     
         #[doc = "Main Version Number"]
+        #[doc = "Signedness: Unsigned."]
         pub fn main(&self) -> Option<u8> {
             self.main_bits().and_then(|bits| bits_to_u64(bits.bytes(), bits.bit_offset(), bits.bit_len())).and_then(|value| u8::try_from(value).ok())
         }
@@ -1502,6 +1504,7 @@ pub mod spec {
         }
     
         #[doc = "Sub Version Number"]
+        #[doc = "Signedness: Unsigned."]
         pub fn sub(&self) -> Option<u8> {
             self.sub_bits().and_then(|bits| bits_to_u64(bits.bytes(), bits.bit_offset(), bits.bit_len())).and_then(|value| u8::try_from(value).ok())
         }

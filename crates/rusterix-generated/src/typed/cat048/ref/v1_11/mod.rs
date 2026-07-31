@@ -2167,6 +2167,7 @@ pub mod spec {
         #[doc = "Score"]
         #[doc = ""]
         #[doc = "Description: The score describes the number of raw responses used to create the plot."]
+        #[doc = "Signedness: Unsigned."]
         pub fn sco(&self) -> Option<u8> {
             self.sco_bits().and_then(|bits| bits_to_u64(bits.bytes(), bits.bit_offset(), bits.bit_len())).and_then(|value| u8::try_from(value).ok())
         }
@@ -2712,6 +2713,7 @@ pub mod spec {
         }
     
         #[doc = "Number of scans with transient Mode 1 Code"]
+        #[doc = "Signedness: Unsigned."]
         pub fn tcount1(&self) -> Option<u8> {
             self.tcount1_bits().and_then(|bits| bits_to_u64(bits.bytes(), bits.bit_offset(), bits.bit_len())).and_then(|value| u8::try_from(value).ok())
         }
@@ -2732,6 +2734,7 @@ pub mod spec {
         }
     
         #[doc = "Number of scans with transient Mode 2 Code"]
+        #[doc = "Signedness: Unsigned."]
         pub fn tcount2(&self) -> Option<u8> {
             self.tcount2_bits().and_then(|bits| bits_to_u64(bits.bytes(), bits.bit_offset(), bits.bit_len())).and_then(|value| u8::try_from(value).ok())
         }
@@ -2752,6 +2755,7 @@ pub mod spec {
         }
     
         #[doc = "Number of scans with transient Mode 3 Code"]
+        #[doc = "Signedness: Unsigned."]
         pub fn tcount3(&self) -> Option<u8> {
             self.tcount3_bits().and_then(|bits| bits_to_u64(bits.bytes(), bits.bit_offset(), bits.bit_len())).and_then(|value| u8::try_from(value).ok())
         }
@@ -2782,6 +2786,7 @@ pub mod spec {
         }
     
         #[doc = "Track Update Counter"]
+        #[doc = "Signedness: Unsigned."]
         pub fn trkupdctr(&self) -> Option<u16> {
             self.trkupdctr_bits().and_then(|bits| bits_to_u64(bits.bytes(), bits.bit_offset(), bits.bit_len())).and_then(|value| u16::try_from(value).ok())
         }
@@ -2996,6 +3001,7 @@ pub mod spec {
         #[doc = "The Scan Number ranges from 1 to 127 and is incremented when the radar"]
         #[doc = "passes North. Once SCANNBR reached 127 it will restarted at 1 with the next"]
         #[doc = "scan."]
+        #[doc = "Signedness: Unsigned."]
         pub fn snb(&self) -> Option<u8> {
             self.snb_bits().and_then(|bits| bits_to_u64(bits.bytes(), bits.bit_offset(), bits.bit_len())).and_then(|value| u8::try_from(value).ok())
         }
@@ -3011,6 +3017,8 @@ pub mod spec {
         }
     
         #[doc = "First digit of year"]
+        #[doc = "Signedness: Unsigned."]
+        #[doc = "Constraint count: 2."]
         pub fn y1(&self) -> Option<u8> {
             self.y1_bits().and_then(|bits| bits_to_u64(bits.bytes(), bits.bit_offset(), bits.bit_len())).and_then(|value| u8::try_from(value).ok())
         }
@@ -3021,6 +3029,8 @@ pub mod spec {
         }
     
         #[doc = "Second digit of year"]
+        #[doc = "Signedness: Unsigned."]
+        #[doc = "Constraint count: 2."]
         pub fn y2(&self) -> Option<u8> {
             self.y2_bits().and_then(|bits| bits_to_u64(bits.bytes(), bits.bit_offset(), bits.bit_len())).and_then(|value| u8::try_from(value).ok())
         }
@@ -3031,6 +3041,8 @@ pub mod spec {
         }
     
         #[doc = "Third digit of year"]
+        #[doc = "Signedness: Unsigned."]
+        #[doc = "Constraint count: 2."]
         pub fn y3(&self) -> Option<u8> {
             self.y3_bits().and_then(|bits| bits_to_u64(bits.bytes(), bits.bit_offset(), bits.bit_len())).and_then(|value| u8::try_from(value).ok())
         }
@@ -3041,6 +3053,8 @@ pub mod spec {
         }
     
         #[doc = "Fourth digit of year"]
+        #[doc = "Signedness: Unsigned."]
+        #[doc = "Constraint count: 2."]
         pub fn y4(&self) -> Option<u8> {
             self.y4_bits().and_then(|bits| bits_to_u64(bits.bytes(), bits.bit_offset(), bits.bit_len())).and_then(|value| u8::try_from(value).ok())
         }
@@ -3051,6 +3065,8 @@ pub mod spec {
         }
     
         #[doc = "First digit of month"]
+        #[doc = "Signedness: Unsigned."]
+        #[doc = "Constraint count: 2."]
         pub fn m1(&self) -> Option<u8> {
             self.m1_bits().and_then(|bits| bits_to_u64(bits.bytes(), bits.bit_offset(), bits.bit_len())).and_then(|value| u8::try_from(value).ok())
         }
@@ -3061,6 +3077,8 @@ pub mod spec {
         }
     
         #[doc = "Second digit of month"]
+        #[doc = "Signedness: Unsigned."]
+        #[doc = "Constraint count: 2."]
         pub fn m2(&self) -> Option<u8> {
             self.m2_bits().and_then(|bits| bits_to_u64(bits.bytes(), bits.bit_offset(), bits.bit_len())).and_then(|value| u8::try_from(value).ok())
         }
@@ -3071,6 +3089,8 @@ pub mod spec {
         }
     
         #[doc = "First digit of day"]
+        #[doc = "Signedness: Unsigned."]
+        #[doc = "Constraint count: 2."]
         pub fn d1(&self) -> Option<u8> {
             self.d1_bits().and_then(|bits| bits_to_u64(bits.bytes(), bits.bit_offset(), bits.bit_len())).and_then(|value| u8::try_from(value).ok())
         }
@@ -3081,6 +3101,8 @@ pub mod spec {
         }
     
         #[doc = "Second digit of day"]
+        #[doc = "Signedness: Unsigned."]
+        #[doc = "Constraint count: 2."]
         pub fn d2(&self) -> Option<u8> {
             self.d2_bits().and_then(|bits| bits_to_u64(bits.bytes(), bits.bit_offset(), bits.bit_len())).and_then(|value| u8::try_from(value).ok())
         }

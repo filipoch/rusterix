@@ -3572,6 +3572,7 @@ pub mod spec {
         }
     
         #[doc = "COUNTER"]
+        #[doc = "Signedness: Unsigned."]
         pub fn count(&self) -> Option<u16> {
             self.count_bits().and_then(|bits| bits_to_u64(bits.bytes(), bits.bit_offset(), bits.bit_len())).and_then(|value| u16::try_from(value).ok())
         }

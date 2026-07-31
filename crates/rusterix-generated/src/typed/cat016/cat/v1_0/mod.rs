@@ -2790,6 +2790,7 @@ pub mod spec {
         }
     
         #[doc = "Parallel Transmitter Index"]
+        #[doc = "Signedness: Unsigned."]
         pub fn pci(&self) -> Option<u16> {
             self.pci_bits().and_then(|bits| bits_to_u64(bits.bytes(), bits.bit_offset(), bits.bit_len())).and_then(|value| u16::try_from(value).ok())
         }

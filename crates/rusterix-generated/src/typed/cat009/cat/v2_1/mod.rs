@@ -118,7 +118,7 @@ pub mod spec {
     // source: specs/cat009-cat-2.1.ast.json
     #![allow(non_camel_case_types)]
     
-    use crate::shared::typed::{bits_to_u64, field_bits, scaled_f64_to_u64_exact, set_bits_u64_checked};
+    use crate::shared::typed::{bits_to_i64, bits_to_u64, field_bits, scaled_f64_to_u64_exact, set_bits_u64_checked};
     pub use crate::shared::typed::{FieldBitsRef, OwnedRawRecordSlots, TypedEncodeError};
     
     use crate::shared_typed_projection_helpers::{
@@ -1882,6 +1882,7 @@ pub mod spec {
         }
     
         #[doc = "Intensity Level"]
+        #[doc = "Signedness: Unsigned."]
         pub fn i(&self) -> Option<u8> {
             self.i_bits().and_then(|bits| bits_to_u64(bits.bytes(), bits.bit_offset(), bits.bit_len())).and_then(|value| u8::try_from(value).ok())
         }
@@ -1970,12 +1971,13 @@ pub mod spec {
         #[doc = "2exp (-6+f), where f is the scaling factor applied, modifying the"]
         #[doc = "standard quantisation unit."]
         #[doc = "Range:-2exp (9+f) =<X<2exp (9+f) NM."]
-        pub fn x(&self) -> Option<u16> {
-            self.x_bits().and_then(|bits| bits_to_u64(bits.bytes(), bits.bit_offset(), bits.bit_len())).and_then(|value| u16::try_from(value).ok())
+        #[doc = "Signedness: Signed."]
+        pub fn x(&self) -> Option<i16> {
+            self.x_bits().and_then(|bits| bits_to_i64(bits.bytes(), bits.bit_offset(), bits.bit_len())).and_then(|value| i16::try_from(value).ok())
         }
     
         #[doc = "Semantic alias for [`Self::x`]."]
-        pub fn x_coordinate(&self) -> Option<u16> {
+        pub fn x_coordinate(&self) -> Option<i16> {
             self.x()
         }
     
@@ -1990,12 +1992,13 @@ pub mod spec {
         #[doc = "2exp (-6+f), where f is the scaling factor applied, modifying the"]
         #[doc = "standard quantisation unit."]
         #[doc = "Range:-2exp (9+f) =<Y<2exp (9+f) NM."]
-        pub fn y(&self) -> Option<u16> {
-            self.y_bits().and_then(|bits| bits_to_u64(bits.bytes(), bits.bit_offset(), bits.bit_len())).and_then(|value| u16::try_from(value).ok())
+        #[doc = "Signedness: Signed."]
+        pub fn y(&self) -> Option<i16> {
+            self.y_bits().and_then(|bits| bits_to_i64(bits.bytes(), bits.bit_offset(), bits.bit_len())).and_then(|value| i16::try_from(value).ok())
         }
     
         #[doc = "Semantic alias for [`Self::y`]."]
-        pub fn y_coordinate(&self) -> Option<u16> {
+        pub fn y_coordinate(&self) -> Option<i16> {
             self.y()
         }
     
@@ -2009,6 +2012,7 @@ pub mod spec {
         #[doc = "Remark: Adjust with scaling factor '080/F'"]
         #[doc = "2exp (-6+f)."]
         #[doc = "Max. range = 2exp (9+f) NM."]
+        #[doc = "Signedness: Unsigned."]
         pub fn l(&self) -> Option<u16> {
             self.l_bits().and_then(|bits| bits_to_u64(bits.bytes(), bits.bit_offset(), bits.bit_len())).and_then(|value| u16::try_from(value).ok())
         }
@@ -2043,6 +2047,7 @@ pub mod spec {
         }
     
         #[doc = "Step Number"]
+        #[doc = "Signedness: Unsigned."]
         pub fn sn(&self) -> Option<u8> {
             self.sn_bits().and_then(|bits| bits_to_u64(bits.bytes(), bits.bit_offset(), bits.bit_len())).and_then(|value| u8::try_from(value).ok())
         }
@@ -2120,12 +2125,13 @@ pub mod spec {
         }
     
         #[doc = "Scaling Factor"]
-        pub fn f(&self) -> Option<u8> {
-            self.f_bits().and_then(|bits| bits_to_u64(bits.bytes(), bits.bit_offset(), bits.bit_len())).and_then(|value| u8::try_from(value).ok())
+        #[doc = "Signedness: Signed."]
+        pub fn f(&self) -> Option<i8> {
+            self.f_bits().and_then(|bits| bits_to_i64(bits.bytes(), bits.bit_offset(), bits.bit_len())).and_then(|value| i8::try_from(value).ok())
         }
     
         #[doc = "Semantic alias for [`Self::f`]."]
-        pub fn scaling_factor(&self) -> Option<u8> {
+        pub fn scaling_factor(&self) -> Option<i8> {
             self.f()
         }
     
@@ -2312,6 +2318,7 @@ pub mod spec {
         #[doc = "Vector Count"]
         #[doc = ""]
         #[doc = "Definition: Total number of vectors defining a complete weather picture."]
+        #[doc = "Signedness: Unsigned."]
         pub fn i100(&self) -> Option<u16> {
             bits_to_u64(self.raw, 0u16, 16u16).and_then(|value| u16::try_from(value).ok())
         }

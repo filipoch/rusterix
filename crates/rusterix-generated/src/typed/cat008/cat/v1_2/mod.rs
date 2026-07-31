@@ -210,7 +210,7 @@ pub mod spec {
     // source: specs/cat008-cat-1.2.ast.json
     #![allow(non_camel_case_types)]
     
-    use crate::shared::typed::{bits_to_u64, field_bits, scaled_f64_to_u64_exact, set_bits_u64_checked};
+    use crate::shared::typed::{bits_to_i64, bits_to_u64, field_bits, scaled_f64_to_u64_exact, set_bits_u64_checked};
     pub use crate::shared::typed::{FieldBitsRef, OwnedRawRecordSlots, TypedEncodeError};
     
     use crate::shared_typed_projection_helpers::{
@@ -2372,6 +2372,7 @@ pub mod spec {
         }
     
         #[doc = "Intensity Level"]
+        #[doc = "Signedness: Unsigned."]
         pub fn i(&self) -> Option<u8> {
             self.i_bits().and_then(|bits| bits_to_u64(bits.bytes(), bits.bit_offset(), bits.bit_len())).and_then(|value| u8::try_from(value).ok())
         }
@@ -2483,12 +2484,13 @@ pub mod spec {
         #[doc = "X-Component"]
         #[doc = ""]
         #[doc = "Remark: Adjust with scaling factor '100/F'"]
-        pub fn x(&self) -> Option<u8> {
-            self.x_bits().and_then(|bits| bits_to_u64(bits.bytes(), bits.bit_offset(), bits.bit_len())).and_then(|value| u8::try_from(value).ok())
+        #[doc = "Signedness: Signed."]
+        pub fn x(&self) -> Option<i8> {
+            self.x_bits().and_then(|bits| bits_to_i64(bits.bytes(), bits.bit_offset(), bits.bit_len())).and_then(|value| i8::try_from(value).ok())
         }
     
         #[doc = "Semantic alias for [`Self::x`]."]
-        pub fn x_component(&self) -> Option<u8> {
+        pub fn x_component(&self) -> Option<i8> {
             self.x()
         }
     
@@ -2500,12 +2502,13 @@ pub mod spec {
         #[doc = "Y-Component"]
         #[doc = ""]
         #[doc = "Remark: Adjust with scaling factor '100/F'"]
-        pub fn y(&self) -> Option<u8> {
-            self.y_bits().and_then(|bits| bits_to_u64(bits.bytes(), bits.bit_offset(), bits.bit_len())).and_then(|value| u8::try_from(value).ok())
+        #[doc = "Signedness: Signed."]
+        pub fn y(&self) -> Option<i8> {
+            self.y_bits().and_then(|bits| bits_to_i64(bits.bytes(), bits.bit_offset(), bits.bit_len())).and_then(|value| i8::try_from(value).ok())
         }
     
         #[doc = "Semantic alias for [`Self::y`]."]
-        pub fn y_component(&self) -> Option<u8> {
+        pub fn y_component(&self) -> Option<i8> {
             self.y()
         }
     
@@ -2517,6 +2520,7 @@ pub mod spec {
         #[doc = "Length"]
         #[doc = ""]
         #[doc = "Remark: Adjust with scaling factor '100/F'"]
+        #[doc = "Signedness: Unsigned."]
         pub fn length(&self) -> Option<u8> {
             self.length_bits().and_then(|bits| bits_to_u64(bits.bytes(), bits.bit_offset(), bits.bit_len())).and_then(|value| u8::try_from(value).ok())
         }
@@ -2588,6 +2592,7 @@ pub mod spec {
         #[doc = "Start Range"]
         #[doc = ""]
         #[doc = "Remark: Adjust with scaling factor '100/F'"]
+        #[doc = "Signedness: Unsigned."]
         pub fn str(&self) -> Option<u8> {
             self.str_bits().and_then(|bits| bits_to_u64(bits.bytes(), bits.bit_offset(), bits.bit_len())).and_then(|value| u8::try_from(value).ok())
         }
@@ -2605,6 +2610,7 @@ pub mod spec {
         #[doc = "End Range"]
         #[doc = ""]
         #[doc = "Remark: Adjust with scaling factor '100/F'"]
+        #[doc = "Signedness: Unsigned."]
         pub fn endr(&self) -> Option<u8> {
             self.endr_bits().and_then(|bits| bits_to_u64(bits.bytes(), bits.bit_offset(), bits.bit_len())).and_then(|value| u8::try_from(value).ok())
         }
@@ -2776,8 +2782,9 @@ pub mod spec {
         }
     
         #[doc = "Adjust with scaling factor '100/F'"]
-        pub fn x1(&self) -> Option<u8> {
-            self.x1_bits().and_then(|bits| bits_to_u64(bits.bytes(), bits.bit_offset(), bits.bit_len())).and_then(|value| u8::try_from(value).ok())
+        #[doc = "Signedness: Signed."]
+        pub fn x1(&self) -> Option<i8> {
+            self.x1_bits().and_then(|bits| bits_to_i64(bits.bytes(), bits.bit_offset(), bits.bit_len())).and_then(|value| i8::try_from(value).ok())
         }
     
         #[doc = "Raw bit-slice accessor for `x1`."]
@@ -2786,8 +2793,9 @@ pub mod spec {
         }
     
         #[doc = "Adjust with scaling factor '100/F'"]
-        pub fn y1(&self) -> Option<u8> {
-            self.y1_bits().and_then(|bits| bits_to_u64(bits.bytes(), bits.bit_offset(), bits.bit_len())).and_then(|value| u8::try_from(value).ok())
+        #[doc = "Signedness: Signed."]
+        pub fn y1(&self) -> Option<i8> {
+            self.y1_bits().and_then(|bits| bits_to_i64(bits.bytes(), bits.bit_offset(), bits.bit_len())).and_then(|value| i8::try_from(value).ok())
         }
     
         #[doc = "Raw bit-slice accessor for `y1`."]
@@ -2872,12 +2880,13 @@ pub mod spec {
         }
     
         #[doc = "Scaling Factor"]
-        pub fn f(&self) -> Option<u8> {
-            self.f_bits().and_then(|bits| bits_to_u64(bits.bytes(), bits.bit_offset(), bits.bit_len())).and_then(|value| u8::try_from(value).ok())
+        #[doc = "Signedness: Signed."]
+        pub fn f(&self) -> Option<i8> {
+            self.f_bits().and_then(|bits| bits_to_i64(bits.bytes(), bits.bit_offset(), bits.bit_len())).and_then(|value| i8::try_from(value).ok())
         }
     
         #[doc = "Semantic alias for [`Self::f`]."]
-        pub fn scaling_factor(&self) -> Option<u8> {
+        pub fn scaling_factor(&self) -> Option<i8> {
             self.f()
         }
     
@@ -3016,6 +3025,7 @@ pub mod spec {
         #[doc = ""]
         #[doc = "Definition: Total number of vectors, respectively contour points, constituting"]
         #[doc = "the total weather image, provided with the EOP message."]
+        #[doc = "Signedness: Unsigned."]
         pub fn i120(&self) -> Option<u16> {
             bits_to_u64(self.raw, 0u16, 16u16).and_then(|value| u16::try_from(value).ok())
         }
@@ -3092,12 +3102,13 @@ pub mod spec {
         #[doc = "X1-Component"]
         #[doc = ""]
         #[doc = "Remark: Adjust with scaling factor '100/F'"]
-        pub fn x1(&self) -> Option<u8> {
-            self.x1_bits().and_then(|bits| bits_to_u64(bits.bytes(), bits.bit_offset(), bits.bit_len())).and_then(|value| u8::try_from(value).ok())
+        #[doc = "Signedness: Signed."]
+        pub fn x1(&self) -> Option<i8> {
+            self.x1_bits().and_then(|bits| bits_to_i64(bits.bytes(), bits.bit_offset(), bits.bit_len())).and_then(|value| i8::try_from(value).ok())
         }
     
         #[doc = "Semantic alias for [`Self::x1`]."]
-        pub fn x1_component(&self) -> Option<u8> {
+        pub fn x1_component(&self) -> Option<i8> {
             self.x1()
         }
     
@@ -3109,12 +3120,13 @@ pub mod spec {
         #[doc = "Y1-Component"]
         #[doc = ""]
         #[doc = "Remark: Adjust with scaling factor '100/F'"]
-        pub fn y1(&self) -> Option<u8> {
-            self.y1_bits().and_then(|bits| bits_to_u64(bits.bytes(), bits.bit_offset(), bits.bit_len())).and_then(|value| u8::try_from(value).ok())
+        #[doc = "Signedness: Signed."]
+        pub fn y1(&self) -> Option<i8> {
+            self.y1_bits().and_then(|bits| bits_to_i64(bits.bytes(), bits.bit_offset(), bits.bit_len())).and_then(|value| i8::try_from(value).ok())
         }
     
         #[doc = "Semantic alias for [`Self::y1`]."]
-        pub fn y1_component(&self) -> Option<u8> {
+        pub fn y1_component(&self) -> Option<i8> {
             self.y1()
         }
     
@@ -3126,12 +3138,13 @@ pub mod spec {
         #[doc = "X2-Component"]
         #[doc = ""]
         #[doc = "Remark: Adjust with scaling factor '100/F'"]
-        pub fn x2(&self) -> Option<u8> {
-            self.x2_bits().and_then(|bits| bits_to_u64(bits.bytes(), bits.bit_offset(), bits.bit_len())).and_then(|value| u8::try_from(value).ok())
+        #[doc = "Signedness: Signed."]
+        pub fn x2(&self) -> Option<i8> {
+            self.x2_bits().and_then(|bits| bits_to_i64(bits.bytes(), bits.bit_offset(), bits.bit_len())).and_then(|value| i8::try_from(value).ok())
         }
     
         #[doc = "Semantic alias for [`Self::x2`]."]
-        pub fn x2_component(&self) -> Option<u8> {
+        pub fn x2_component(&self) -> Option<i8> {
             self.x2()
         }
     
@@ -3143,12 +3156,13 @@ pub mod spec {
         #[doc = "Y2-Component"]
         #[doc = ""]
         #[doc = "Remark: Adjust with scaling factor '100/F'"]
-        pub fn y2(&self) -> Option<u8> {
-            self.y2_bits().and_then(|bits| bits_to_u64(bits.bytes(), bits.bit_offset(), bits.bit_len())).and_then(|value| u8::try_from(value).ok())
+        #[doc = "Signedness: Signed."]
+        pub fn y2(&self) -> Option<i8> {
+            self.y2_bits().and_then(|bits| bits_to_i64(bits.bytes(), bits.bit_offset(), bits.bit_len())).and_then(|value| i8::try_from(value).ok())
         }
     
         #[doc = "Semantic alias for [`Self::y2`]."]
-        pub fn y2_component(&self) -> Option<u8> {
+        pub fn y2_component(&self) -> Option<i8> {
             self.y2()
         }
     

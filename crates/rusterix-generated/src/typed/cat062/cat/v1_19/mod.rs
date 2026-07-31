@@ -7024,6 +7024,8 @@ pub mod spec {
         }
     
         #[doc = "Turbulence"]
+        #[doc = "Signedness: Unsigned."]
+        #[doc = "Constraint count: 2."]
         pub fn trbd(&self) -> Option<u8> {
             self.trbd_bits().and_then(|bits| bits_to_u64(bits.bytes(), bits.bit_offset(), bits.bit_len())).and_then(|value| u8::try_from(value).ok())
         }
@@ -8962,6 +8964,8 @@ pub mod spec {
         }
     
         #[doc = "Number from 0 to 99 999 999"]
+        #[doc = "Signedness: Unsigned."]
+        #[doc = "Constraint count: 2."]
         pub fn nbr(&self) -> Option<u32> {
             self.nbr_bits().and_then(|bits| bits_to_u64(bits.bytes(), bits.bit_offset(), bits.bit_len())).and_then(|value| u32::try_from(value).ok())
         }
@@ -9181,6 +9185,8 @@ pub mod spec {
         }
     
         #[doc = "Hours"]
+        #[doc = "Signedness: Unsigned."]
+        #[doc = "Constraint count: 2."]
         pub fn hor(&self) -> Option<u8> {
             self.hor_bits().and_then(|bits| bits_to_u64(bits.bytes(), bits.bit_offset(), bits.bit_len())).and_then(|value| u8::try_from(value).ok())
         }
@@ -9196,6 +9202,8 @@ pub mod spec {
         }
     
         #[doc = "Minutes"]
+        #[doc = "Signedness: Unsigned."]
+        #[doc = "Constraint count: 2."]
         pub fn min(&self) -> Option<u8> {
             self.min_bits().and_then(|bits| bits_to_u64(bits.bytes(), bits.bit_offset(), bits.bit_len())).and_then(|value| u8::try_from(value).ok())
         }
@@ -9226,6 +9234,8 @@ pub mod spec {
         }
     
         #[doc = "Seconds"]
+        #[doc = "Signedness: Unsigned."]
+        #[doc = "Constraint count: 2."]
         pub fn sec(&self) -> Option<u8> {
             self.sec_bits().and_then(|bits| bits_to_u64(bits.bytes(), bits.bit_offset(), bits.bit_len())).and_then(|value| u8::try_from(value).ok())
         }

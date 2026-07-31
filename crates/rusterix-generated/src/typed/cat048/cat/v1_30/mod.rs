@@ -6421,6 +6421,7 @@ pub mod spec {
         #[doc = "Number of Received Replies for (M)SSR"]
         #[doc = ""]
         #[doc = "Description: Number of Received Replies for (M)SSR"]
+        #[doc = "Signedness: Unsigned."]
         pub fn srr(&self) -> Option<u8> {
             self.srr_bits().and_then(|bits| bits_to_u64(bits.bytes(), bits.bit_offset(), bits.bit_len())).and_then(|value| u8::try_from(value).ok())
         }

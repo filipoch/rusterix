@@ -304,7 +304,7 @@ pub const SELECTOR_ENTRY_SIGNEDNESS: &[&str] = &[
     "signed",
     "signed",
     "unsigned",
-    "unknown",
+    "unsigned",
     "unknown",
     "signed",
     "signed",
